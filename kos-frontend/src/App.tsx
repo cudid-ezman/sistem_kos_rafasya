@@ -93,6 +93,7 @@ function App() {
         }
       />
 
+      <Route path="/login" element={<Navigate to="/" replace />} />
       <Route path="/daftar" element={<Navigate to="/" replace />} />
       <Route
         path="/lupa-kata-sandi"
@@ -185,6 +186,7 @@ function App() {
           <Route path="/dashboard/kelola-akun" element={<KelolaAkun />} />
         </Route>
       </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </>
   );
