@@ -76,6 +76,12 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
         with urllib.request.urlopen(req, timeout=15) as resp:
             resp_text = resp.read().decode("utf-8", errors="ignore")[:1000]
             status_kirim = "terkirim" if 200 <= resp.status < 300 else "gagal"
+            try:
+                parsed = json.loads(resp_text)
+                if isinstance(parsed, dict) and parsed.get("status") is False:
+                    status_kirim = "gagal"
+            except Exception:
+                pass
     except Exception as exc:
         resp_text = str(exc)[:1000]
         status_kirim = "gagal"
@@ -111,6 +117,22 @@ def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: st
         t.start()
 
 
+
+
+def _render_template_db(kode: str, default_judul: str, default_isi: str, context: dict) -> str:
+    from .models import TemplatePesanWA
+    tpl, _ = TemplatePesanWA.objects.get_or_create(
+        kode=kode,
+        defaults={
+            "judul": default_judul,
+            "isi": default_isi,
+        },
+    )
+    teks = tpl.isi or default_isi
+    for k, v in context.items():
+        teks = teks.replace("{" + k + "}", str(v))
+    return teks
+
 # === TEMPLATE EVENT NOTIFIKASI ===
 
 def wa_bukti_diunggah(bukti):
@@ -143,18 +165,22 @@ def wa_verifikasi_pembayaran(bukti, aksi: str, catatan: str = ""):
     for p in _penerima_kamar(t):
         nama = p.user.first_name or p.user.username
         if aksi == "terima":
-            pesan = (
-                f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, pembayaran sewa *Kamar {kamar}* periode *{t.periode}* sebesar *{_rp(total)}* telah *DIVERIFIKASI & LUNAS*.\n"
-                f"Terima kasih."
+            from django.utils.timezone import localdate
+            tgl_bayar = localdate().strftime("%d-%m-%Y")
+            pesan = _render_template_db(
+                "kuitansi",
+                "Kuitansi Pembayaran Lunas",
+                "*[Kos Putra Raffasya - KUITANSI LUNAS]*\nHalo *{nama}*, pembayaran sewa *Kamar {kamar}* periode *{periode}* sebesar *{total}* telah *DIVERIFIKASI & LUNAS* pada tanggal *{tanggal_bayar}*.\n\nTerima kasih telah melakukan pembayaran tepat waktu.",
+                {"nama": nama, "kamar": kamar, "periode": t.periode, "total": _rp(total), "tanggal_bayar": tgl_bayar},
             )
             kirim_wa_async("penghuni", p.no_kontak, "pembayaran_lunas", pesan)
         else:
             alasan = f"\nCatatan: {catatan}" if catatan else ""
-            pesan = (
-                f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, bukti pembayaran *Kamar {kamar}* periode *{t.periode}* *DITOLAK* pengurus.{alasan}\n"
-                f"Silakan unggah ulang bukti pembayaran yang sesuai di portal penghuni."
+            pesan = _render_template_db(
+                "pembayaran_ditolak",
+                "Notifikasi Bukti Pembayaran Ditolak",
+                "*[Kos Putra Raffasya]*\nHalo *{nama}*, bukti pembayaran *Kamar {kamar}* periode *{periode}* *DITOLAK* pengurus.{catatan}\nSilakan unggah ulang bukti pembayaran yang sesuai di portal penghuni.",
+                {"nama": nama, "kamar": kamar, "periode": t.periode, "catatan": alasan},
             )
             kirim_wa_async("penghuni", p.no_kontak, "pembayaran_ditolak", pesan)
 
@@ -181,9 +207,12 @@ def wa_respon_perpanjangan(tagihan, aksi: str):
     for p in _penerima_kamar(tagihan):
         nama = p.user.first_name or p.user.username
         if aksi == "setujui":
-            pesan = (
-                f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({tagihan.periode}) *DISETUJUI* hingga *{tagihan.tanggal_perpanjangan or tagihan.jatuh_tempo}*."
+            jt_baru = tagihan.tanggal_perpanjangan or tagihan.jatuh_tempo
+            pesan = _render_template_db(
+                "dispensasi_disetujui",
+                "Persetujuan Perpanjangan Jatuh Tempo",
+                "*[Kos Putra Raffasya]*\nHalo *{nama}*, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({periode}) *DISETUJUI* hingga *{jatuh_tempo}*.",
+                {"nama": nama, "kamar": kamar, "periode": tagihan.periode, "jatuh_tempo": jt_baru},
             )
             kirim_wa_async("penghuni", p.no_kontak, "dispensasi_disetujui", pesan)
         else:
@@ -262,3 +291,39 @@ def wa_keluhan_respon_pemilik(keluhan):
         f"• Keputusan: *{status_label}*{catatan}"
     )
     kirim_wa_async("pengurus", no_pengurus, "respon_keluhan_pemilik", pesan)
+
+
+def wa_pengingat_tagihan_manual(tagihan) -> int:
+    kamar = tagihan.kamar.nomor_kamar if tagihan.kamar else "-"
+    pokok = float(tagihan.nominal or 0)
+    denda = float(tagihan.denda or 0)
+    total = pokok + denda
+    jatuh_tempo_efektif = tagihan.tanggal_perpanjangan or tagihan.jatuh_tempo
+    penerima = _penerima_kamar(tagihan)
+    terkirim = 0
+    for p in penerima:
+        if not p.no_kontak:
+            continue
+        nama = p.user.first_name or p.user.username
+        info_denda = f" (termasuk denda keterlambatan {_rp(denda)})" if denda > 0 else ""
+        status_txt = " *TERLAMBAT*" if denda > 0 or tagihan.status == "terlambat" else ""
+        from django.conf import settings as dj_settings
+        link_login = getattr(dj_settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/") + "/login"
+        pesan = _render_template_db(
+            "tagihan",
+            "Pengingat & Rincian Tagihan",
+            "*[Kos Putra Raffasya]*\nHalo *{nama}*, berikut rincian tagihan sewa *Kamar {kamar}* periode *{periode}*:\n\n• Pokok Sewa: {nominal}\n• Denda Keterlambatan: {denda}\n• Total Tagihan: *{total}*\n• Jatuh Tempo: *{jatuh_tempo}*\n\nSilakan lakukan pembayaran dan unggah bukti transfer melalui portal penghuni: {link_login}",
+            {
+                "nama": nama,
+                "kamar": kamar,
+                "periode": tagihan.periode,
+                "nominal": _rp(pokok),
+                "denda": _rp(denda),
+                "total": _rp(total),
+                "jatuh_tempo": jatuh_tempo_efektif,
+                "link_login": link_login,
+            },
+        )
+        kirim_wa_async("penghuni", p.no_kontak, "pengingat_tagihan_manual", pesan)
+        terkirim += 1
+    return terkirim

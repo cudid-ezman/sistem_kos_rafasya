@@ -31,6 +31,9 @@ export const tagihanService = {
   responPerpanjangan: (id: number, aksi: 'setujui' | 'tolak') =>
     api.post<Tagihan>(`/tagihan/${id}/respon-perpanjangan/`, { aksi }),
 
+  ingatkanTagihan: (id: number) =>
+    api.post<{ detail: string }>(`/tagihan/${id}/ingatkan/`),
+
   getLaporanKeuangan: () =>
     api.get<LaporanKeuanganResponse>('/laporan-keuangan/'),
 };

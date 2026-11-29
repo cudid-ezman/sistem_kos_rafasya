@@ -81,7 +81,7 @@ export default function PortalFrame({
 
             <div className="flex items-center gap-1.5">
               {bell}
-              <div className="relative">
+              <div className="relative z-50">
                 <button
                   type="button"
                   onClick={() => setAkunBuka((v) => !v)}

@@ -76,26 +76,31 @@ export default function DashboardLayout({ user, onLogout }: Props) {
   ).length;
   const keluhanAktif = keluhanList.filter((x) => x.status !== "selesai").length;
 
-  // Data notifikasi & badge menu (pengurus & pemilik): diperbarui setiap pindah halaman
+  // Data notifikasi & badge menu (pengurus & pemilik): diperbarui setiap pindah halaman atau aksi respon
   useEffect(() => {
     if (isSuperadmin || isPenghuni) return;
     let batal = false;
-    Promise.all([
-      tagihanService.getAll(),
-      tagihanService.getBuktiPembayaran(),
-      keluhanService.getAll(),
-    ])
-      .then(([t, b, k]) => {
-        if (batal) return;
-        setTagihanList(t.data);
-        setBuktiList(b.data);
-        setKeluhanList(k.data);
-      })
-      .catch(() => {
-        /* notifikasi & badge opsional, abaikan jika gagal */
-      });
+    const muatBadge = () => {
+      Promise.all([
+        tagihanService.getAll(),
+        tagihanService.getBuktiPembayaran(),
+        keluhanService.getAll(),
+      ])
+        .then(([t, b, k]) => {
+          if (batal) return;
+          setTagihanList(t.data);
+          setBuktiList(b.data);
+          setKeluhanList(k.data);
+        })
+        .catch(() => {
+          /* notifikasi & badge opsional, abaikan jika gagal */
+        });
+    };
+    muatBadge();
+    window.addEventListener("kos:refresh-badge", muatBadge);
     return () => {
       batal = true;
+      window.removeEventListener("kos:refresh-badge", muatBadge);
     };
   }, [location.pathname, isSuperadmin, isPenghuni]);
 

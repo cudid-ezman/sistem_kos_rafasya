@@ -30,6 +30,7 @@ from administrasi.whatsapp import (
     wa_verifikasi_pembayaran,
     wa_ajukan_perpanjangan,
     wa_respon_perpanjangan,
+    wa_pengingat_tagihan_manual,
     wa_keluhan_baru,
     wa_keluhan_update_pengurus,
     wa_keluhan_respon_pemilik,
@@ -1391,6 +1392,26 @@ def respon_perpanjangan_api(request, pk):
     is_staff_kos = (hasattr(user, 'profiluser') and user.profiluser.role in ['pengurus', 'pemilik']) or user.is_superuser
     if not is_staff_kos:
         return Response({'detail': 'Hanya pengurus atau pemilik yang dapat memproses pengajuan ini.'}, status=status.HTTP_403_FORBIDDEN)
+
+@api_view(['POST'])
+@permission_classes([IsPengurus])
+def ingatkan_tagihan_api(request, pk):
+    try:
+        tagihan = Tagihan.objects.select_related('kamar', 'penghuni__user', 'penghuni__kamar').get(pk=pk)
+    except Tagihan.DoesNotExist:
+        return Response({'detail': 'Tagihan tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
+
+    if tagihan.status == 'lunas':
+        return Response({'detail': 'Tagihan ini sudah berstatus lunas.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    jumlah = wa_pengingat_tagihan_manual(tagihan)
+    if jumlah == 0:
+        return Response(
+            {'detail': 'Nomor WhatsApp penghuni pada kamar ini belum terdaftar.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return Response({'detail': f'Pengingat WhatsApp berhasil dikirim ke {jumlah} penghuni kamar.'})
+
 
     tagihan = Tagihan.objects.filter(pk=pk).first()
     if not tagihan:

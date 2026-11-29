@@ -116,6 +116,7 @@ export default function KeluhanPemilik() {
       toast.success('Feedback & pencairan dana berhasil dikirim ke pengurus.');
       setTerpilih(null);
       await muatData();
+      window.dispatchEvent(new Event('kos:refresh-badge'));
     } catch (err) {
       console.error('Gagal mengirim feedback pemilik', err);
       toast.error('Gagal menyimpan respon pemilik.');
@@ -194,9 +195,12 @@ export default function KeluhanPemilik() {
               </thead>
               <tbody className="divide-y divide-field-line">
                 {tersaring.map((k) => {
-                  const badge = LABEL_RESPON[k.status_pemilik || 'menunggu'] || LABEL_RESPON.menunggu;
                   const ajuan = Number(k.nominal_pengajuan || 0);
                   const cair = Number(k.nominal_pencairan || 0);
+                  const tanpaDana = k.status_pemilik === 'dicairkan' && ajuan === 0 && cair === 0;
+                  const badge = tanpaDana
+                    ? { label: 'Disetujui / Diketahui', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' }
+                    : LABEL_RESPON[k.status_pemilik || 'menunggu'] || LABEL_RESPON.menunggu;
                   return (
                     <tr key={k.id} className="align-top transition hover:bg-cream/40">
                       <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>{tglPendek(k.tanggal_kirim)}</td>
@@ -297,12 +301,18 @@ export default function KeluhanPemilik() {
 
             <fieldset>
               <legend className={labelCls}>Keputusan Pemilik</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { key: 'dicairkan', label: 'Setujui & Cairkan' },
-                  { key: 'dicairkan_sebagian', label: 'Cairkan Sebagian' },
-                  { key: 'ditolak', label: 'Tolak / Tunda' },
-                ].map((opt) => (
+              <div className={`grid gap-2 ${Number(terpilih.nominal_pengajuan || 0) > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {(Number(terpilih.nominal_pengajuan || 0) > 0
+                  ? [
+                      { key: 'dicairkan', label: 'Setujui & Cairkan' },
+                      { key: 'dicairkan_sebagian', label: 'Cairkan Sebagian' },
+                      { key: 'ditolak', label: 'Tolak / Tunda' },
+                    ]
+                  : [
+                      { key: 'dicairkan', label: 'Setujui Laporan' },
+                      { key: 'ditolak', label: 'Tolak / Tunda' },
+                    ]
+                ).map((opt) => (
                   <label
                     key={opt.key}
                     className={`cursor-pointer rounded-lg border px-2.5 py-2.5 text-center text-xs font-semibold transition ${
@@ -329,7 +339,7 @@ export default function KeluhanPemilik() {
               </div>
             </fieldset>
 
-            {statusRespon !== 'ditolak' && (
+            {statusRespon !== 'ditolak' && Number(terpilih.nominal_pengajuan || 0) > 0 && (
               <div>
                 <label htmlFor="nom-cair" className={labelCls}>
                   Nominal Pencairan Dana (Rp) — Transfer Manual ke Pengurus

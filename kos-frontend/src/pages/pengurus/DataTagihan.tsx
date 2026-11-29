@@ -55,6 +55,7 @@ export default function DataTagihan() {
   const [periode, setPeriode] = useState(periodeSekarang());
   const [isGenerating, setIsGenerating] = useState(false);
   const [memprosesDispensasiId, setMemprosesDispensasiId] = useState<number | null>(null);
+  const [mengingatkanId, setMengingatkanId] = useState<number | null>(null);
 
   const fetchTagihan = async () => {
     try {
@@ -110,6 +111,21 @@ export default function DataTagihan() {
       toast.error(msg);
     } finally {
       setMemprosesDispensasiId(null);
+    }
+  };
+
+  const ingatkanWA = async (t: Tagihan) => {
+    setMengingatkanId(t.id);
+    try {
+      const res = await tagihanService.ingatkanTagihan(t.id);
+      toast.success(res.data?.detail || `Pengingat WA terkirim ke ${t.nama_penghuni || "penghuni"}.`);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data
+          ?.detail || "Gagal mengirim pengingat WhatsApp.";
+      toast.error(msg);
+    } finally {
+      setMengingatkanId(null);
     }
   };
 
@@ -365,6 +381,17 @@ export default function DataTagihan() {
                       <td className={tdCls}>
                         <div className="flex flex-col items-start gap-1">
                           <StatusPill status={statusTampil(t)} />
+                          {(t.status === "belum_dibayar" || t.status === "terlambat" || t.status === "ditolak") &&
+                            sudahTerbitH7(t) && (
+                              <button
+                                type="button"
+                                disabled={mengingatkanId === t.id}
+                                onClick={() => ingatkanWA(t)}
+                                className="mt-0.5 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                              >
+                                {mengingatkanId === t.id ? "Mengirim..." : "Ingatkan WA"}
+                              </button>
+                            )}
                           {t.status === "belum_dibayar" && !sudahTerbitH7(t) && (
                             <span
                               title={`Otomatis muncul di portal penghuni mulai ${tglPendek(tanggalTerbitH7(t.jatuh_tempo))}`}
