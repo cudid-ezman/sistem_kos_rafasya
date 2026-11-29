@@ -77,7 +77,7 @@ export default function DataKamar() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void fetchKamar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

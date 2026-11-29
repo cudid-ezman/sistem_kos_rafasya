@@ -71,7 +71,7 @@ export default function DataTagihan() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void fetchTagihan();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

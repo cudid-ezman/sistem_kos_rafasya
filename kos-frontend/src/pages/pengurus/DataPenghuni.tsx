@@ -139,7 +139,7 @@ export default function DataPenghuni() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void fetchData();
     void templateWaService.getAll().then((res) => {
       const t = res.data.find((x) => x.kode === "sambutan");
