@@ -10,6 +10,7 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import DashboardLayout from "./layouts/DashboardLayout";
 import PenghuniLayout from "./layouts/PenghuniLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import PwaUpdatePrompt from "./components/common/PwaUpdatePrompt";
 import BerandaPenghuni from "./pages/penghuni/BerandaPenghuni";
 import TagihanSaya from "./pages/penghuni/TagihanSaya";
 import RincianTagihan from "./pages/penghuni/RincianTagihan";
@@ -77,7 +78,9 @@ function App() {
   }
 
   return (
-    <Routes>
+    <>
+      <PwaUpdatePrompt />
+      <Routes>
       {/* Route Publik */}
       <Route
         path="/"
@@ -183,6 +186,7 @@ function App() {
         </Route>
       </Route>
     </Routes>
+    </>
   );
 }
 
