@@ -1,3 +1,4 @@
+import dj_database_url
 """
 Django settings for config project.
 
@@ -61,6 +62,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -93,14 +95,11 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'kos_rafasya_db',
-        'USER': 'kos_admin',
-        'PASSWORD': 'admin123',
-        'HOST': 'localhost',
-        'PORT': '5432',
-    }
+    'default': dj_database_url.config(
+        default='postgresql://kos_admin:admin123@localhost:5432/kos_rafasya_db',
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
 }
 
 
@@ -218,3 +217,5 @@ WA_GATEWAY_URL = os.environ.get('WA_GATEWAY_URL', 'https://api.fonnte.com/send')
 WA_GATEWAY_TOKEN = os.environ.get('WA_GATEWAY_TOKEN', '').strip()
 WA_PENGURUS = os.environ.get('WA_PENGURUS', '').strip()
 WA_PEMILIK = os.environ.get('WA_PEMILIK', '').strip()
+
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')

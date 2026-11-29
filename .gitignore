@@ -18,3 +18,4 @@ kos-frontend/node_modules/
 kos-frontend/dist/
 .env
 *.env
+backup_data_awal.json
