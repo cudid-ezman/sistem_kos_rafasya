@@ -15,6 +15,7 @@ import SearchInput from '../../components/admin/SearchInput';
 import FilterTabs from '../../components/admin/FilterTabs';
 import EmptyState from '../../components/admin/EmptyState';
 import { inputCls, labelCls, tdCls, thCls } from '../../components/admin/styles';
+import Spinner from '../../components/portal/Spinner';
 
 type Status = Keluhan['status'];
 type Filter = 'perlu' | 'semua' | Status;
@@ -79,7 +80,7 @@ export default function DaftarKeluhan() {
       setKategoriList(kat.data);
     } catch (error) {
       console.error('Gagal mengambil daftar keluhan', error);
-      toast.error('Daftar keluhan belum bisa dimuat.');
+      toast.error('Daftar keluhan belum bisa dimuat.', { label: 'Coba lagi', onClick: () => void fetchKeluhan() });
     } finally {
       setIsLoading(false);
     }
@@ -563,7 +564,7 @@ export default function DaftarKeluhan() {
 
             <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
               <button type="button" onClick={() => setTerpilih(null)} className={btnOutline}>Batal</button>
-              <button type="submit" disabled={isSubmitting} className={btnPrimary}>{isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
+              <button type="submit" disabled={isSubmitting} className={btnPrimary}>{isSubmitting ? <><Spinner className="mr-1.5" />Menyimpan...</> : 'Simpan Perubahan'}</button>
             </div>
           </form>
         )}

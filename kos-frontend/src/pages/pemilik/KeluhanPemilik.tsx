@@ -13,6 +13,7 @@ import FilterTabs from '../../components/admin/FilterTabs';
 import SearchInput from '../../components/admin/SearchInput';
 import EmptyState from '../../components/admin/EmptyState';
 import { inputCls, labelCls, tdCls, thCls } from '../../components/admin/styles';
+import Spinner from '../../components/portal/Spinner';
 
 type Filter = 'semua' | 'menunggu' | 'selesai_respon';
 
@@ -42,7 +43,7 @@ export default function KeluhanPemilik() {
       setList(res.data);
     } catch (err) {
       console.error('Gagal memuat keluhan eskalasi', err);
-      toast.error('Daftar keluhan belum bisa dimuat.');
+      toast.error('Daftar keluhan belum bisa dimuat.', { label: 'Coba lagi', onClick: () => void muatData() });
     } finally {
       setLoading(false);
     }
@@ -382,7 +383,7 @@ export default function KeluhanPemilik() {
                 Batal
               </button>
               <button type="submit" disabled={submitting} className={btnPrimary}>
-                {submitting ? 'Mengirim...' : 'Kirim Feedback'}
+                {submitting ? <><Spinner className="mr-1.5" />Mengirim...</> : 'Kirim Feedback'}
               </button>
             </div>
           </form>

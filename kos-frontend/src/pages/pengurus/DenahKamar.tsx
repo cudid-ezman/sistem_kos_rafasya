@@ -154,6 +154,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
   const [keluhan, setKeluhan] = useState<Keluhan[]>([]);
   const [loading, setLoading] = useState(true);
   const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
   const [terpilih, setTerpilih] = useState<number | null>(null);
   const [slotKosongTerpilih, setSlotKosongTerpilih] = useState<{ kode: string; blok: string; nomor: number } | null>(null);
   const [filter, setFilter] = useState<StatusDenah | null>(null);
@@ -174,7 +175,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
     return () => {
       batal = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, percobaan]);
 
   // Daftar periode (terbaru dulu)
   const daftarPeriode = useMemo(() => {
@@ -290,7 +291,18 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
       <div className="rounded-2xl border border-field-line bg-white p-10 text-center">
         <WarningIcon size={28} className="mx-auto text-rose-500" />
         <p className="mt-3 font-semibold text-ink">Denah belum bisa dimuat</p>
-        <p className="mt-1 text-sm text-ink-soft">Periksa koneksi atau pastikan server menyala, lalu muat ulang halaman.</p>
+        <p className="mt-1 text-sm text-ink-soft">Periksa koneksi atau pastikan server menyala, lalu coba lagi.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setGalat(false);
+            setLoading(true);
+            setPercobaan((n) => n + 1);
+          }}
+          className={`${btnPrimary} mt-4`}
+        >
+          Coba lagi
+        </button>
       </div>
     );
   }

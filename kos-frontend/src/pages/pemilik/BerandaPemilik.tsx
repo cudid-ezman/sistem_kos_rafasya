@@ -19,6 +19,7 @@ import FilterPeriode from '../../components/admin/FilterPeriode';
 import GrafikPemasukan from '../../components/admin/GrafikPemasukan';
 import { Skeleton } from '../../components/portal/Skeleton';
 import { ArrowRightIcon, CheckCircleIcon, } from '../../components/portal/icons';
+import GagalMuat from '../../components/common/GagalMuat';
 
 const JUDUL_GRAFIK = {
   semua: 'Pemasukan per bulan',
@@ -32,6 +33,8 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
   const [transaksi, setTransaksi] = useState<TransaksiLaporan[]>([]);
   const [kamar, setKamar] = useState<Kamar[]>([]);
   const [loading, setLoading] = useState(true);
+  const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
 
   useEffect(() => {
     let batal = false;
@@ -41,12 +44,15 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
         setTransaksi(lap.data.transaksi || []);
         setKamar(km.data);
       })
-      .catch((e) => console.error('Gagal memuat ringkasan pemilik', e))
+      .catch((e) => {
+        console.error('Gagal memuat ringkasan pemilik', e);
+        if (!batal) setGalat(true);
+      })
       .finally(() => !batal && setLoading(false));
     return () => {
       batal = true;
     };
-  }, []);
+  }, [percobaan]);
 
   const terfilter = useMemo(() => filterPeriode(transaksi, mode, anchor), [transaksi, mode, anchor]);
   const total = useMemo(() => totalNominal(terfilter), [terfilter]);
@@ -71,6 +77,19 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
     const terakhir = new Date(Math.max(...transaksi.map((t) => tanggalTransaksi(t).getTime())));
     ubah(mode, terakhir);
   };
+
+  if (galat) {
+    return (
+      <GagalMuat
+        judul="Beranda belum bisa dimuat"
+        onCoba={() => {
+          setGalat(false);
+          setLoading(true);
+          setPercobaan((n) => n + 1);
+        }}
+      />
+    );
+  }
 
   if (loading) {
     return (
@@ -152,7 +171,7 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
               <h3 className="font-display text-base font-bold text-ink">{JUDUL_GRAFIK[mode]}</h3>
               <span className="text-xs text-ink-soft">{labelPeriode(mode, anchor)}</span>
             </div>
-            <GrafikPemasukan data={grafik} judul={JUDUL_GRAFIK[mode]} />
+            <GrafikPemasukan data={grafik} judul={JUDUL_GRAFIK[mode]} pesanKosong={mode === 'minggu' ? 'Belum ada transaksi minggu ini.' : 'Belum ada transaksi pada periode ini.'} />
           </div>
         </div>
 

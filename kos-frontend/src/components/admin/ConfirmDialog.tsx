@@ -1,5 +1,6 @@
 import Modal from './Modal';
 import { btnDanger, btnOutline, btnPrimary } from '../portal/buttons';
+import Spinner from '../portal/Spinner';
 
 interface Props {
   open: boolean;
@@ -30,7 +31,7 @@ export default function ConfirmDialog({
           Batal
         </button>
         <button type="button" onClick={onConfirm} disabled={loading} className={tone === 'danger' ? btnDanger : btnPrimary}>
-          {loading ? 'Memproses...' : confirmLabel}
+          {loading ? <><Spinner className="mr-1.5" />Memproses...</> : confirmLabel}
         </button>
       </div>
     </Modal>

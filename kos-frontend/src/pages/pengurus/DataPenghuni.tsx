@@ -32,6 +32,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 const PER_HALAMAN = 10;
 const hariIni = () => new Date().toISOString().split("T")[0];
@@ -131,7 +132,7 @@ export default function DataPenghuni() {
       }));
     } catch (error) {
       console.error("Gagal memuat data penghuni", error);
-      toast.error("Data penghuni belum bisa dimuat.");
+      toast.error("Data penghuni belum bisa dimuat.", { label: 'Coba lagi', onClick: () => void fetchData() });
     } finally {
       setIsLoading(false);
     }
@@ -447,8 +448,8 @@ export default function DataPenghuni() {
                         </div>
                       </div>
                     </td>
-                    <td className={`${tdCls} text-xs text-ink-soft`}>
-                      {p.email || p.no_identitas}
+                    <td className={`${tdCls} max-w-[220px] truncate text-xs text-ink-soft`} title={p.email || undefined}>
+                      {p.email || <span className="text-slate-400">Belum ada email</span>}
                     </td>
                     <td className={tdCls}>{p.no_kontak}</td>
                     <td className={`${tdCls} font-semibold`}>
@@ -656,7 +657,7 @@ export default function DataPenghuni() {
                 disabled={isSubmitting}
                 className={btnPrimary}
               >
-                {isSubmitting ? "Menyimpan..." : "Daftarkan Penghuni"}
+                {isSubmitting ? <><Spinner className="mr-1.5" />Menyimpan...</> : "Daftarkan Penghuni"}
               </button>
             </div>
           </form>
@@ -831,7 +832,7 @@ export default function DataPenghuni() {
                 className={btnPrimary}
               >
                 {isUpdating
-                  ? "Menyimpan..."
+                  ? <><Spinner className="mr-1.5" />Menyimpan...</>
                   : modeAktifkan
                     ? "Aktifkan Penghuni"
                     : "Simpan Perubahan"}

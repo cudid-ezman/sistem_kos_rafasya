@@ -13,6 +13,7 @@ import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import FilterTabs from '../../components/admin/FilterTabs';
 import EmptyState from '../../components/admin/EmptyState';
 import { inputCls, labelCls } from '../../components/admin/styles';
+import Spinner from '../../components/portal/Spinner';
 
 type Tab = 'menunggu' | 'semua';
 
@@ -39,7 +40,7 @@ export default function VerifikasiPembayaran() {
       setList(res.data);
     } catch (error) {
       console.error('Gagal mengambil data bukti pembayaran', error);
-      toast.error('Data bukti pembayaran belum bisa dimuat.');
+      toast.error('Data bukti pembayaran belum bisa dimuat.', { label: 'Coba lagi', onClick: () => void fetchData() });
     } finally {
       setIsLoading(false);
     }
@@ -268,7 +269,7 @@ export default function VerifikasiPembayaran() {
           <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
             <button type="button" onClick={() => setTolakOpen(false)} className={btnOutline}>Batal</button>
             <button type="submit" disabled={memproses || alasan.trim().length < 3} className="inline-flex h-10 cursor-pointer items-center justify-center rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
-              {memproses ? 'Memproses...' : 'Tolak Pembayaran'}
+              {memproses ? <><Spinner className="mr-1.5" />Memproses...</> : 'Tolak Pembayaran'}
             </button>
           </div>
         </form>

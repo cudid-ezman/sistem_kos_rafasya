@@ -29,6 +29,7 @@ import EmptyState from '../../components/admin/EmptyState';
 import FilterPeriode from '../../components/admin/FilterPeriode';
 import GrafikPemasukan from '../../components/admin/GrafikPemasukan';
 import { tdCls, thCls } from '../../components/admin/styles';
+import GagalMuat from '../../components/common/GagalMuat';
 
 const PER_HALAMAN = 10;
 
@@ -45,6 +46,8 @@ export default function LaporanKeuangan() {
   const [cari, setCari] = useState('');
   const [halaman, setHalaman] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
   const [menuCetakTerbuka, setMenuCetakTerbuka] = useState(false);
   const menuCetakRef = useRef<HTMLDivElement | null>(null);
 
@@ -53,12 +56,15 @@ export default function LaporanKeuangan() {
     tagihanService
       .getLaporanKeuangan()
       .then((res) => !batal && setTransaksi(res.data.transaksi || []))
-      .catch((error) => console.error('Gagal memuat laporan keuangan', error))
+      .catch((error) => {
+        console.error('Gagal memuat laporan keuangan', error);
+        if (!batal) setGalat(true);
+      })
       .finally(() => !batal && setIsLoading(false));
     return () => {
       batal = true;
     };
-  }, []);
+  }, [percobaan]);
 
   useEffect(() => {
     if (!menuCetakTerbuka) return;
@@ -211,6 +217,19 @@ export default function LaporanKeuangan() {
     setMenuCetakTerbuka(false);
     window.setTimeout(() => window.print(), 100);
   };
+
+  if (galat) {
+    return (
+      <GagalMuat
+        judul="Laporan keuangan belum bisa dimuat"
+        onCoba={() => {
+          setGalat(false);
+          setIsLoading(true);
+          setPercobaan((n) => n + 1);
+        }}
+      />
+    );
+  }
 
   if (isLoading) {
     return (

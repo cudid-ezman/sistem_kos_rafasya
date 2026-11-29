@@ -32,6 +32,7 @@ import {
   WarningIcon,
   XCircleIcon,
 } from '../../components/portal/icons';
+import Spinner from '../../components/portal/Spinner';
 
 function Baris({ label, sub, children }: { label: string; sub?: ReactNode; children: ReactNode }) {
   return (
@@ -399,7 +400,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                       Batal
                     </button>
                     <button type="submit" disabled={mengajukan} className={`${btnPrimary} flex-1`}>
-                      {mengajukan ? 'Mengirim...' : 'Kirim Pengajuan'}
+                      {mengajukan ? <><Spinner className="mr-1.5" />Mengirim...</> : 'Kirim Pengajuan'}
                     </button>
                   </div>
                 </form>

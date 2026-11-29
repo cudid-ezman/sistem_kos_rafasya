@@ -4,6 +4,7 @@ import { inputCls, labelCls } from "../admin/styles";
 import { btnOutline, btnPrimary } from "./buttons";
 import { useToast } from "./toastContext";
 import { extractMessages, gantiPassword } from "../../services/authService";
+import Spinner from './Spinner';
 
 interface Props {
   open: boolean;
@@ -136,7 +137,7 @@ export default function UbahPasswordModal({ open, onClose }: Props) {
             Batal
           </button>
           <button type="submit" disabled={loading} className={btnPrimary}>
-            {loading ? "Menyimpan..." : "Simpan Kata Sandi"}
+            {loading ? <><Spinner className="mr-1.5" />Menyimpan...</> : "Simpan Kata Sandi"}
           </button>
         </div>
       </form>

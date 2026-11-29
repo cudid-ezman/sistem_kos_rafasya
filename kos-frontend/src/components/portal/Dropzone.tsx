@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ukuranBerkas, validasiGambar } from '../../lib/format';
+import { kecilkanGambar } from '../../lib/gambar';
+import Spinner from './Spinner';
 import { CheckCircleIcon, EyeIcon, FileImageIcon, TrashIcon, UploadCloudIcon, WarningIcon } from './icons';
 
 interface Props {
@@ -16,6 +18,7 @@ export default function Dropzone({ file, onChange, error, title = 'Pilih berkas 
   const [drag, setDrag] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [memperkecil, setMemperkecil] = useState(false);
 
   useEffect(() => {
     if (!file) {
@@ -28,11 +31,14 @@ export default function Dropzone({ file, onChange, error, title = 'Pilih berkas 
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const terima = (f?: File | null) => {
+  const terima = async (f?: File | null) => {
     if (!f) return;
-    const msg = validasiGambar(f);
+    setMemperkecil(true);
+    const hasil = await kecilkanGambar(f);
+    setMemperkecil(false);
+    const msg = validasiGambar(hasil);
     setLocalError(msg);
-    onChange(msg ? null : f);
+    onChange(msg ? null : hasil);
     if (inputRef.current) inputRef.current.value = '';
   };
 
@@ -64,7 +70,15 @@ export default function Dropzone({ file, onChange, error, title = 'Pilih berkas 
           <UploadCloudIcon size={24} />
         </span>
         <span className="text-sm font-semibold text-ink">{title}</span>
-        <span className="mt-1 text-xs text-ink-soft">JPG, PNG, maks. 2 MB</span>
+        <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+          {memperkecil ? (
+            <>
+              <Spinner /> Memperkecil foto...
+            </>
+          ) : (
+            'JPG atau PNG. Foto besar dikecilkan otomatis.'
+          )}
+        </span>
         <input
           id={inputId}
           ref={inputRef}

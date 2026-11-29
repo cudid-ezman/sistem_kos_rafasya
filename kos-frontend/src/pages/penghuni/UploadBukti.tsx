@@ -233,7 +233,7 @@ export default function UploadBukti() {
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-ink-soft">
-                {t.penghuni?.kamar?.tipe === 'berdua' ? 'Bagianmu (kamar berdua dibagi rata) ' : 'Tagihan sewa '}
+                {t.penghuni?.kamar?.tipe === 'berdua' ? 'Tagihan sewa kamar berdua ' : 'Tagihan sewa '}
                 {rupiah(t.nominal)}
                 {denda > 0 ? ` + denda ${rupiah(denda)}` : ''}
               </p>

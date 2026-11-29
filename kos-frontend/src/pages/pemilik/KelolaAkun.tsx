@@ -27,6 +27,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 export default function KelolaAkun() {
   const toast = useToast();
@@ -314,7 +315,7 @@ export default function KelolaAkun() {
               disabled={isSubmitting}
               className={btnPrimary}
             >
-              {isSubmitting ? "Menyimpan..." : `Buat Akun ${labelRole}`}
+              {isSubmitting ? <><Spinner className="mr-1.5" />Menyimpan...</> : `Buat Akun ${labelRole}`}
             </button>
           </div>
         </form>

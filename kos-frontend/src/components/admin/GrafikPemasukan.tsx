@@ -4,9 +4,10 @@ import { rpRingkas, type BatangGrafik } from '../../lib/periode';
 interface Props {
   data: BatangGrafik[];
   judul: string;
+  pesanKosong?: string;
 }
 
-export default function GrafikPemasukan({ data, judul }: Props) {
+export default function GrafikPemasukan({ data, judul, pesanKosong = 'Belum ada transaksi pada periode ini.' }: Props) {
   const maks = Math.max(1, ...data.map((d) => d.nilai));
   const total = data.reduce((s, d) => s + d.nilai, 0);
 
@@ -14,9 +15,13 @@ export default function GrafikPemasukan({ data, judul }: Props) {
     return <p className="py-10 text-center text-sm text-ink-soft">Belum ada data pemasukan untuk digambar.</p>;
   }
 
+  if (total === 0) {
+    return <p className="py-10 text-center text-sm text-ink-soft">{pesanKosong}</p>;
+  }
+
   return (
     <figure aria-label={`${judul}. Total ${rupiah(total)}`} className="m-0">
-      <div className="overflow-x-auto print:overflow-visible">
+      <div className="overflow-x-auto overflow-y-hidden print:overflow-visible">
         <div className="flex h-52 items-stretch gap-2" style={{ minWidth: data.length * 42 }}>
           {data.map((d) => (
             <div

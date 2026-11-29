@@ -10,18 +10,19 @@ import { useToast } from '../../components/portal/toastContext';
 import { btnOutline, btnPrimary } from '../../components/portal/buttons';
 import { CheckCircleIcon } from '../../components/portal/icons';
 import { labelCls } from '../../components/admin/styles';
+import Spinner from '../../components/portal/Spinner';
 
 const CONTOH_KONTEKS: Record<TemplatePesanWAItem['kode'], Record<string, string>> = {
   sambutan: {
-    nama: 'Ahmad Hadid',
+    nama: 'Budi Santoso',
     kamar: 'A03',
     jatuh_tempo: '25',
     link_login: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173',
-    email: 'ahmadhadid058@gmail.com',
-    password: 'PasswordBaru123',
+    email: 'penghuni@contoh.com',
+    password: 'KataSandiContoh',
   },
   tagihan: {
-    nama: 'Ahmad Hadid',
+    nama: 'Budi Santoso',
     kamar: 'A03',
     periode: 'November 2026',
     nominal: 'Rp 750.000',
@@ -31,7 +32,7 @@ const CONTOH_KONTEKS: Record<TemplatePesanWAItem['kode'], Record<string, string>
     link_login: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173',
   },
   kuitansi: {
-    nama: 'Ahmad Hadid',
+    nama: 'Budi Santoso',
     kamar: 'A03',
     periode: 'November 2026',
     nominal: 'Rp 750.000',
@@ -244,7 +245,7 @@ export default function PengaturanTemplateWA() {
                 className={btnPrimary}
               >
                 <CheckCircleIcon size={16} />
-                {isSaving ? 'Menyimpan...' : 'Simpan Template'}
+                {isSaving ? <><Spinner className="mr-1.5" />Menyimpan...</> : 'Simpan Template'}
               </button>
             </div>
           </section>

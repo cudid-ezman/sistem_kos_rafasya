@@ -31,6 +31,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 type Filter =
   | "semua"
@@ -63,7 +64,7 @@ export default function DataTagihan() {
       setList(res.data);
     } catch (error) {
       console.error("Gagal mengambil data tagihan", error);
-      toast.error("Data tagihan belum bisa dimuat.");
+      toast.error("Data tagihan belum bisa dimuat.", { label: 'Coba lagi', onClick: () => void fetchTagihan() });
     } finally {
       setIsLoading(false);
     }
@@ -389,7 +390,7 @@ export default function DataTagihan() {
                                 onClick={() => ingatkanWA(t)}
                                 className="mt-0.5 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
                               >
-                                {mengingatkanId === t.id ? "Mengirim..." : "Ingatkan WA"}
+                                {mengingatkanId === t.id ? <><Spinner className="mr-1.5" />Mengirim...</> : "Ingatkan WA"}
                               </button>
                             )}
                           {t.status === "belum_dibayar" && !sudahTerbitH7(t) && (
@@ -476,7 +477,7 @@ export default function DataTagihan() {
               disabled={isGenerating || !periode.trim()}
               className={btnPrimary}
             >
-              {isGenerating ? "Memproses..." : "Terbitkan Tagihan"}
+              {isGenerating ? <><Spinner className="mr-1.5" />Memproses...</> : "Terbitkan Tagihan"}
             </button>
           </div>
         </form>

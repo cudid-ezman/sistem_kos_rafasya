@@ -23,6 +23,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 const PILIHAN_IKON = [
   { value: "aturan-kos", label: "Buku / Aturan Kos", icon: BookIcon },
@@ -56,7 +57,7 @@ export default function KelolaInformasi() {
       setList(res.data);
     } catch (error) {
       console.error("Gagal memuat data informasi", error);
-      toast.error("Data pusat informasi belum bisa dimuat.");
+      toast.error("Data pusat informasi belum bisa dimuat.", { label: 'Coba lagi', onClick: () => void fetchInformasi() });
     } finally {
       setIsLoading(false);
     }
@@ -351,7 +352,7 @@ export default function KelolaInformasi() {
               className={btnPrimary}
             >
               {isSubmitting
-                ? "Menyimpan..."
+                ? <><Spinner className="mr-1.5" />Menyimpan...</>
                 : editItem
                   ? "Simpan Perubahan"
                   : "Tambah Informasi"}
@@ -387,7 +388,7 @@ export default function KelolaInformasi() {
               onClick={() => void konfirmasiHapus()}
               className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
             >
-              {isSubmitting ? "Menghapus..." : "Ya, Hapus"}
+              {isSubmitting ? <><Spinner className="mr-1.5" />Menghapus...</> : "Ya, Hapus"}
             </button>
           </div>
         </div>

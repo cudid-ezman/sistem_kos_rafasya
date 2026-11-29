@@ -33,6 +33,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 const KOSONG: CreateKamarPayload = {
   nomor_kamar: "",
@@ -69,7 +70,7 @@ export default function DataKamar() {
       setKamarList(res.data);
     } catch (error) {
       console.error("Gagal mengambil data kamar", error);
-      toast.error("Data kamar belum bisa dimuat.");
+      toast.error("Data kamar belum bisa dimuat.", { label: 'Coba lagi', onClick: () => void fetchKamar() });
     } finally {
       setIsLoading(false);
     }
@@ -542,7 +543,7 @@ export default function DataKamar() {
               disabled={isSubmitting}
               className={btnPrimary}
             >
-              {isSubmitting ? "Menyimpan..." : "Simpan"}
+              {isSubmitting ? <><Spinner className="mr-1.5" />Menyimpan...</> : "Simpan"}
             </button>
           </div>
         </form>
