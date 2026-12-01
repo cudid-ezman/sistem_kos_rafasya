@@ -246,7 +246,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
 
   const menu = (
     <nav
-      className="sidebar-scroll -mr-2 flex flex-1 flex-col gap-4 overflow-y-auto pr-2"
+      className="sidebar-scroll -mr-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-2"
       aria-label="Menu utama"
     >
       {grup.map((g) => (
@@ -433,7 +433,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-page lg:grid lg:grid-cols-[264px_minmax(0,1fr)] print:block">
+      <div className="min-h-screen w-full overflow-x-clip bg-page lg:grid lg:grid-cols-[264px_minmax(0,1fr)] print:block">
         <a
           href="#konten"
           className="sr-only z-[90] rounded-lg bg-white px-3 py-2 text-sm font-semibold text-kos-700 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -447,7 +447,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
           {akun}
         </aside>
 
-        <div className="min-w-0">
+        <div className="min-w-0 w-full overflow-x-clip">
           <header className="sticky top-0 z-40 border-b border-field-line bg-page print:hidden">
             <div className="flex h-16 items-center justify-between px-4 lg:px-8">
               <div className="flex items-center gap-3">
@@ -493,7 +493,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
               className="absolute inset-0 bg-gerbang/60 backdrop-blur-sm"
               onClick={() => setDrawer(false)}
             />
-            <div className="absolute inset-y-0 left-0 flex w-[284px] flex-col bg-hijau-tua p-4 shadow-2xl motion-safe:animate-[pop-in_.18s_ease-out]">
+            <div className="fixed inset-y-0 left-0 flex h-dvh max-h-dvh w-[284px] flex-col bg-hijau-tua p-4 shadow-2xl motion-safe:animate-[pop-in_.18s_ease-out]">
               <div className="mb-4 flex items-center justify-between">
                 {merek}
                 <button
