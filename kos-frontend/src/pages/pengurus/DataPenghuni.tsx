@@ -39,7 +39,6 @@ const hariIni = () => new Date().toISOString().split("T")[0];
 
 const formKosong = (kamar = 0): CreatePenghuniPayload => ({
   nama_lengkap: "",
-  email: "",
   password: "",
   no_identitas: "",
   no_kontak: "",
@@ -49,7 +48,6 @@ const formKosong = (kamar = 0): CreatePenghuniPayload => ({
 
 interface EditFormState {
   nama_lengkap: string;
-  email: string;
   no_identitas: string;
   no_kontak: string;
   kamar: number;
@@ -76,8 +74,7 @@ export default function DataPenghuni() {
   const [templateSambutan, setTemplateSambutan] = useState<string>(DEFAULT_TEMPLATE_LOKAL.sambutan);
   const [akunBaru, setAkunBaru] = useState<{
     nama: string;
-    email: string;
-    password: string;
+      password: string;
     noKontak: string;
     nomorKamar: string;
     tanggalMasuk: string;
@@ -88,8 +85,7 @@ export default function DataPenghuni() {
   const [modeAktifkan, setModeAktifkan] = useState(false);
   const [editForm, setEditForm] = useState<EditFormState>({
     nama_lengkap: "",
-    email: "",
-    no_identitas: "",
+      no_identitas: "",
     no_kontak: "",
     kamar: 0,
     tanggal_masuk: hariIni(),
@@ -173,7 +169,7 @@ export default function DataPenghuni() {
       }
       return (
         p.nama_lengkap.toLowerCase().includes(q) ||
-        (p.email || "").toLowerCase().includes(q) ||
+        (p.no_kontak || "").toLowerCase().includes(q) ||
         (p.no_identitas || "").toLowerCase().includes(q) ||
         kamar.includes(q) ||
         (kamar !== "" && `kamar ${kamar}`.includes(q))
@@ -208,7 +204,6 @@ export default function DataPenghuni() {
       const kamarTerpilih = kamarList.find((k) => k.id === form.kamar);
       setAkunBaru({
         nama: form.nama_lengkap.trim(),
-        email: form.email.trim().toLowerCase(),
         password: form.password,
         noKontak: form.no_kontak.trim(),
         nomorKamar: kamarTerpilih?.nomor_kamar || "-",
@@ -223,7 +218,7 @@ export default function DataPenghuni() {
         ? error.response?.data?.detail
         : undefined;
       toast.error(
-        msg || "Gagal menambah penghuni. Pastikan email belum terdaftar.",
+        msg || "Gagal menambah penghuni. Pastikan nomor WhatsApp belum terdaftar.",
       );
     } finally {
       setIsSubmitting(false);
@@ -238,7 +233,6 @@ export default function DataPenghuni() {
       : (p.kamar ?? kamarTersedia[0]?.id ?? 0);
     setEditForm({
       nama_lengkap: p.nama_lengkap,
-      email: p.email || "",
       no_identitas: p.no_identitas === "-" ? "" : p.no_identitas,
       no_kontak: p.no_kontak,
       kamar: kamarDefault,
@@ -263,7 +257,6 @@ export default function DataPenghuni() {
     try {
       const payload: UpdatePenghuniPayload = {
         nama_lengkap: editForm.nama_lengkap.trim(),
-        email: editForm.email.trim().toLowerCase(),
         no_identitas: editForm.no_identitas.trim() || "-",
         no_kontak: editForm.no_kontak.trim(),
         kamar: editForm.kamar,
@@ -396,7 +389,7 @@ export default function DataPenghuni() {
               setCari(v);
               setHalaman(1);
             }}
-            placeholder="Cari nama, email, atau kamar..."
+            placeholder="Cari nama, no. WhatsApp, atau kamar..."
           />
         </div>
 
@@ -410,7 +403,7 @@ export default function DataPenghuni() {
             }
             text={
               penghuniList.length === 0
-                ? "Tambahkan penghuni pertama, akun login email akan dibuat otomatis."
+                ? "Tambahkan penghuni pertama, akun login WhatsApp akan dibuat otomatis."
                 : "Coba ubah filter atau kata kunci pencarian."
             }
           />
@@ -420,8 +413,7 @@ export default function DataPenghuni() {
               <thead className="bg-cream/50">
                 <tr>
                   <th className={thCls}>Nama Lengkap</th>
-                  <th className={thCls}>Email Akun</th>
-                  <th className={thCls}>No. Kontak</th>
+                  <th className={thCls}>No. WhatsApp (Login)</th>
                   <th className={thCls}>Kamar</th>
                   <th className={thCls}>Tanggal Masuk</th>
                   <th className={thCls}>Status</th>
@@ -447,9 +439,6 @@ export default function DataPenghuni() {
                           )}
                         </div>
                       </div>
-                    </td>
-                    <td className={`${tdCls} max-w-[220px] truncate text-xs text-ink-soft`} title={p.email || undefined}>
-                      {p.email || <span className="text-slate-400">Belum ada email</span>}
                     </td>
                     <td className={tdCls}>{p.no_kontak}</td>
                     <td className={`${tdCls} font-semibold`}>
@@ -512,7 +501,7 @@ export default function DataPenghuni() {
         open={formOpen}
         onClose={tutupForm}
         title="Registrasi Penghuni Baru"
-        description="Masukkan email penghuni dan tentukan kata sandi awal untuk login."
+        description="Masukkan nomor WhatsApp aktif penghuni dan kata sandi awal untuk login."
       >
         {kamarTersedia.length === 0 ? (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-800">
@@ -541,23 +530,6 @@ export default function DataPenghuni() {
                 }
                 className={inputCls}
               />
-            </div>
-            <div>
-              <label htmlFor="email" className={labelCls}>
-                Email Penghuni
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                placeholder="penghuni@email.com"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className={inputCls}
-              />
-              <p className="mt-1.5 text-xs text-ink-soft">
-                Digunakan untuk login dan fitur lupa kata sandi.
-              </p>
             </div>
             <div>
               <label htmlFor="password" className={labelCls}>
@@ -696,21 +668,6 @@ export default function DataPenghuni() {
                 value={editForm.nama_lengkap}
                 onChange={(e) =>
                   setEditForm({ ...editForm, nama_lengkap: e.target.value })
-                }
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-email" className={labelCls}>
-                Email Login
-              </label>
-              <input
-                id="edit-email"
-                type="email"
-                required
-                value={editForm.email}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, email: e.target.value })
                 }
                 className={inputCls}
               />
@@ -875,7 +832,7 @@ export default function DataPenghuni() {
             kamar: akunBaru.nomorKamar,
             jatuh_tempo: tglJatuhTempo,
             link_login: loginUrl,
-            email: akunBaru.email,
+            no_wa: akunBaru.noKontak,
             password: akunBaru.password,
           });
           const waHref = waNumber
@@ -894,7 +851,7 @@ export default function DataPenghuni() {
               <dl className="space-y-2.5">
                 {[
                   ["Link Login", loginUrl],
-                  ["Email Login", akunBaru.email],
+                  ["Nomor WA Login", akunBaru.noKontak],
                   ["Kata Sandi Awal", akunBaru.password],
                 ].map(([k, v]) => (
                   <div

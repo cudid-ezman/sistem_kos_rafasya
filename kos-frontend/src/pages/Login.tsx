@@ -65,7 +65,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         Masuk ke Sistem
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-        Silakan masukkan username, atau email beserta kata sandi Anda.
+        Silakan masukkan nomor WhatsApp atau username beserta kata sandi Anda.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
@@ -80,11 +80,11 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         )}
 
         <Field
-          label="Username / Email"
+          label="Nomor WhatsApp / Username"
           icon={<MailIcon />}
           value={identifier}
           onChange={setIdentifier}
-          placeholder="Masukkan username atau email"
+          placeholder="Contoh: 081234567890"
           autoComplete="username"
           disabled={isLoading}
         />
@@ -125,8 +125,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-field-line bg-cream/50 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-soft">
         <InfoIcon size={16} className="mt-0.5 shrink-0" />
         <span>
-          Akun dibuat oleh pengelola kos. Gunakan email &amp; kata sandi yang
-          diberikan.
+          Akun dibuat oleh pengelola kos. Gunakan nomor WhatsApp &amp; kata sandi awal yang diberikan.
         </span>
       </div>
     </AuthLayout>

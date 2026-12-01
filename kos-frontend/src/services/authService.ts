@@ -4,7 +4,7 @@ import api from "./api";
 export interface AkunStaffItem {
   id: number;
   username: string;
-  email: string;
+  no_wa: string;
   nama_lengkap: string;
   role: "pemilik" | "pengurus";
   date_joined: string;
@@ -22,39 +22,28 @@ export const getAkunStaff = () => api.get<KelolaAkunResponse>("/kelola-akun/");
 
 export const createAkunStaff = (payload: {
   nama_lengkap: string;
-  email: string;
+  no_wa: string;
   password: string;
 }) => api.post<AkunStaffItem>("/kelola-akun/", payload);
 
 export const deleteAkunStaff = (userId: number) =>
   api.delete(`/kelola-akun/${userId}/`);
 
-export interface RegisterPayload {
-  nama_lengkap: string;
-  no_identitas: string;
-  email: string;
-  password: string;
-  password_confirm: string;
-}
+export const requestPasswordReset = (no_wa: string) =>
+  api.post("/password-reset/", { no_wa });
 
-export const registerPenghuni = (payload: RegisterPayload) =>
-  api.post("/register/", payload);
-
-export const requestPasswordReset = (email: string) =>
-  api.post("/password-reset/", { email });
-
-export const verifyPasswordResetOtp = (email: string, otp: string) =>
-  api.post("/password-reset/verify-otp/", { email, otp });
+export const verifyPasswordResetOtp = (no_wa: string, otp: string) =>
+  api.post("/password-reset/verify-otp/", { no_wa, otp });
 
 export const confirmPasswordReset = (
-  email: string,
+  no_wa: string,
   otp: string,
   password: string,
-) => api.post("/password-reset/confirm/", { email, otp, password });
+) => api.post("/password-reset/confirm/", { no_wa, otp, password });
 
 /**
- * Ambil pesan error dari respons Django REST Framework.
- * Mendukung bentuk { detail }, { errors: [] }, dan { field: [pesan] }.
+- Ambil pesan error dari respons Django REST Framework.
+- Mendukung bentuk { detail }, { errors: [] }, dan { field: [pesan] }.
  */
 export function extractMessages(err: unknown, fallback: string): string[] {
   if (!axios.isAxiosError(err)) return [fallback];

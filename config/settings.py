@@ -183,32 +183,6 @@ SIMPLE_JWT = {
 }
 
 
-# Konfigurasi Pengiriman Email (Django 6 MAILERS)
-_EMAIL_USER = os.environ.get('EMAIL_HOST_USER', '')
-_EMAIL_PASS = os.environ.get('EMAIL_HOST_PASSWORD', '')
-
-if _EMAIL_USER and _EMAIL_PASS:
-    MAILERS = {
-        'default': {
-            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
-            'OPTIONS': {
-                'host': 'smtp.gmail.com',
-                'port': 465,
-                'use_ssl': True,
-                'username': _EMAIL_USER.strip(),
-                'password': _EMAIL_PASS.replace(' ', '').strip(),
-                'timeout': 15,
-            },
-        }
-    }
-    DEFAULT_FROM_EMAIL = f'Kos Rafasya <{_EMAIL_USER.strip()}>'
-else:
-    MAILERS = {
-        'default': {
-            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-        }
-    }
-    DEFAULT_FROM_EMAIL = 'admin@kosrafasya.id'
 
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
 

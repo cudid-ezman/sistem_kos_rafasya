@@ -18,7 +18,7 @@ const CONTOH_KONTEKS: Record<TemplatePesanWAItem['kode'], Record<string, string>
     kamar: 'A03',
     jatuh_tempo: '25',
     link_login: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173',
-    email: 'penghuni@contoh.com',
+    no_wa: '081234567890',
     password: 'KataSandiContoh',
   },
   tagihan: {

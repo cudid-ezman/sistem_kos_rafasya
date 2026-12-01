@@ -40,13 +40,13 @@ export default function KelolaAkun() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [namaLengkap, setNamaLengkap] = useState("");
-  const [email, setEmail] = useState("");
+  const [noWa, setNoWa] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [akunBaru, setAkunBaru] = useState<{
     nama: string;
-    email: string;
+    no_wa: string;
     password: string;
   } | null>(null);
   const [hapusTarget, setHapusTarget] = useState<AkunStaffItem | null>(null);
@@ -77,7 +77,7 @@ export default function KelolaAkun() {
     return akunList.filter(
       (a) =>
         (a.nama_lengkap || "").toLowerCase().includes(q) ||
-        (a.email || "").toLowerCase().includes(q),
+        (a.no_wa || a.username || "").toLowerCase().includes(q),
     );
   }, [akunList, cari]);
 
@@ -92,17 +92,17 @@ export default function KelolaAkun() {
     try {
       await createAkunStaff({
         nama_lengkap: namaLengkap.trim(),
-        email: email.trim().toLowerCase(),
+        no_wa: noWa.trim(),
         password,
       });
       setAkunBaru({
         nama: namaLengkap.trim(),
-        email: email.trim().toLowerCase(),
+        no_wa: noWa.trim(),
         password,
       });
       setFormOpen(false);
       setNamaLengkap("");
-      setEmail("");
+      setNoWa("");
       setPassword("");
       await fetchData();
     } catch (err) {
@@ -118,7 +118,7 @@ export default function KelolaAkun() {
     try {
       await deleteAkunStaff(hapusTarget.id);
       toast.success(
-        `Akun ${hapusTarget.nama_lengkap || hapusTarget.email} berhasil dihapus.`,
+        `Akun ${hapusTarget.nama_lengkap || hapusTarget.no_wa || hapusTarget.username} berhasil dihapus.`,
       );
       setHapusTarget(null);
       await fetchData();
@@ -156,7 +156,7 @@ export default function KelolaAkun() {
           { label: `Kelola Akun ${labelRole}` },
         ]}
         title={`Kelola Akun ${labelRole}`}
-        subtitle={`Tambahkan akun ${labelRole} baru menggunakan email dan tentukan kata sandi awal untuk login.`}
+        subtitle={`Tambahkan akun ${labelRole} baru menggunakan nomor WhatsApp dan tentukan kata sandi awal untuk login.`}
         action={
           <button
             type="button"
@@ -179,7 +179,7 @@ export default function KelolaAkun() {
           <SearchInput
             value={cari}
             onChange={setCari}
-            placeholder="Cari nama atau email..."
+            placeholder="Cari nama atau nomor WhatsApp..."
           />
         </div>
 
@@ -203,7 +203,7 @@ export default function KelolaAkun() {
               <thead className="bg-cream/50">
                 <tr>
                   <th className={thCls}>Nama Lengkap</th>
-                  <th className={thCls}>Email Login</th>
+                  <th className={thCls}>Nomor WA Login</th>
                   <th className={thCls}>Peran</th>
                   <th className={thCls}>Tanggal Dibuat</th>
                   <th className={`${thCls} text-right`}>Aksi</th>
@@ -215,7 +215,7 @@ export default function KelolaAkun() {
                     <td className={tdCls}>
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
-                          {inisial(a.nama_lengkap || a.email)}
+                          {inisial(a.nama_lengkap || a.no_wa || a.username)}
                         </span>
                         <span className="font-semibold">
                           {a.nama_lengkap || a.username}
@@ -223,7 +223,7 @@ export default function KelolaAkun() {
                       </div>
                     </td>
                     <td className={`${tdCls} text-xs text-ink-soft`}>
-                      {a.email}
+                      {a.no_wa || a.username}
                     </td>
                     <td className={tdCls}>
                       <span className="inline-block rounded-full bg-kos-100/70 px-2.5 py-0.5 text-xs font-semibold text-kos-700 capitalize">
@@ -254,7 +254,7 @@ export default function KelolaAkun() {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={`Buat Akun ${labelRole}`}
-        description={`Masukkan email ${labelRole.toLowerCase()} dan tentukan kata sandi awal untuk masuk.`}
+        description={`Masukkan nomor WhatsApp ${labelRole.toLowerCase()} dan tentukan kata sandi awal untuk masuk.`}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -271,16 +271,16 @@ export default function KelolaAkun() {
             />
           </div>
           <div>
-            <label htmlFor="staff-email" className={labelCls}>
-              Email
+            <label htmlFor="staff-wa" className={labelCls}>
+              Nomor WhatsApp
             </label>
             <input
-              id="staff-email"
-              type="email"
+              id="staff-wa"
+              type="tel"
               required
-              placeholder="nama@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              placeholder="081234567890"
+              value={noWa}
+              onChange={(e) => setNoWa(e.target.value)}
               className={inputCls}
             />
           </div>
@@ -335,7 +335,7 @@ export default function KelolaAkun() {
         </div>
         <dl className="space-y-3">
           {[
-            ["Email Login", akunBaru?.email ?? ""],
+            ["Nomor WA Login", akunBaru?.no_wa ?? ""],
             ["Kata Sandi Awal", akunBaru?.password ?? ""],
           ].map(([k, v]) => (
             <div
@@ -380,7 +380,7 @@ export default function KelolaAkun() {
         onConfirm={handleHapus}
         loading={isDeleting}
         title={`Hapus Akun ${labelRole}`}
-        message={`Yakin ingin menghapus akun ${hapusTarget?.nama_lengkap || hapusTarget?.email}? Akun ini tidak akan bisa lagi masuk ke sistem.`}
+        message={`Yakin ingin menghapus akun ${hapusTarget?.nama_lengkap || hapusTarget?.no_wa || hapusTarget?.username}? Akun ini tidak akan bisa lagi masuk ke sistem.`}
         confirmLabel="Ya, Hapus Akun"
       />
     </div>

@@ -15,7 +15,7 @@ export const DEFAULT_TEMPLATE_LOKAL: Record<TemplatePesanWAItem['kode'], string>
     'Halo *{nama}*, selamat datang di *Kost Putra Raffasya*!\n\n' +
     'Akun portal penghuni Anda telah aktif untuk *Kamar {kamar}* (jatuh tempo setiap tanggal *{jatuh_tempo}*).\n\n' +
     'Link Login: {link_login}\n' +
-    'Email Login: {email}\n' +
+    'Nomor WA Login: {no_wa}\n' +
     'Kata Sandi Awal: {password}\n\n' +
     'Tagihan bulan pertama Anda sudah diterbitkan otomatis dan dapat dilihat pada menu *Tagihan Saya*.\n' +
     'Demi keamanan akun, mohon segera ubah kata sandi Anda secara mandiri melalui tombol *Ubah Sandi* setelah berhasil login.',

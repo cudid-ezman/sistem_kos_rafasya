@@ -14,7 +14,6 @@ export interface CreateKamarPayload {
 
 export interface CreatePenghuniPayload {
   nama_lengkap: string;
-  email: string;
   password: string;
   no_identitas?: string;
   no_kontak: string;
@@ -24,7 +23,6 @@ export interface CreatePenghuniPayload {
 
 export interface UpdatePenghuniPayload {
   nama_lengkap?: string;
-  email?: string;
   no_identitas?: string;
   no_kontak?: string;
   kamar?: number | null;

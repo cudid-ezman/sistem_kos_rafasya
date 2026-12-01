@@ -39,13 +39,12 @@ class KamarSerializer(serializers.ModelSerializer):
 class PenghuniSerializer(serializers.ModelSerializer):
     nama_lengkap = serializers.CharField(source='user.first_name', read_only=True)
     nomor_kamar = serializers.CharField(source='kamar.nomor_kamar', read_only=True)
-    email = serializers.EmailField(source='user.email', read_only=True)
 
     class Meta:
         model = Penghuni
         fields = [
             'id', 'user', 'nama_lengkap', 'kamar', 'nomor_kamar',
-            'no_identitas', 'email', 'no_kontak', 'tanggal_masuk', 'status_aktif'
+            'no_identitas', 'no_kontak', 'tanggal_masuk', 'status_aktif'
         ]
         read_only_fields = ['user']
 
@@ -189,12 +188,18 @@ class KeluhanSerializer(serializers.ModelSerializer):
         return terakhir.waktu if terakhir else None
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Mengizinkan login menggunakan Email, Username, maupun Nama Lengkap (case-insensitive)."""
+    """Mengizinkan login menggunakan Nomor WhatsApp, Username, maupun Nama Lengkap (case-insensitive)."""
     def validate(self, attrs):
         identifier = (attrs.get('username') or '').strip()
         if identifier:
             if '@' in identifier:
-                user_match = User.objects.filter(email__iexact=identifier).first() or User.objects.filter(username__iexact=identifier).first()
+                digits_id = re.sub(r'\D', '', identifier)
+                wa_lokal = ('0' + digits_id[2:]) if digits_id.startswith('62') else (('0' + digits_id) if digits_id.startswith('8') else digits_id)
+                user_match = (
+                    User.objects.filter(username__iexact=identifier).first()
+                    or (User.objects.filter(username=wa_lokal).first() if wa_lokal else None)
+                    or (User.objects.filter(penghuni__no_kontak__in=[identifier, digits_id, wa_lokal]).first() if wa_lokal else None)
+                )
                 if user_match:
                     attrs['username'] = user_match.username
             else:
@@ -210,12 +215,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         return super().validate(attrs)
 
 class AkunStaffSerializer(serializers.ModelSerializer):
+    no_wa = serializers.CharField(source='username', read_only=True)
     nama_lengkap = serializers.CharField(source='first_name', read_only=True)
     role = serializers.CharField(source='profiluser.role', read_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'nama_lengkap', 'role', 'date_joined']
+        fields = ['id', 'username', 'no_wa', 'nama_lengkap', 'role', 'date_joined']
 
 class InformasiSerializer(serializers.ModelSerializer):
     class Meta:

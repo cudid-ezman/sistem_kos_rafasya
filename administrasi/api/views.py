@@ -1,3 +1,42 @@
+
+def _norm_wa_lokal(nomor: str) -> str:
+    digits = re.sub(r'\D', '', str(nomor or ''))
+    if not digits:
+        return ''
+    if digits.startswith('62'):
+        return '0' + digits[2:]
+    if digits.startswith('8'):
+        return '0' + digits
+    return digits
+
+def _cari_user_dari_wa_atau_username(identitas: str):
+    raw = (identitas or '').strip()
+    if not raw:
+        return None
+    wa_lokal = _norm_wa_lokal(raw)
+    digits = re.sub(r'\D', '', raw)
+    kandidat = {raw}
+    if wa_lokal:
+        kandidat.add(wa_lokal)
+        if wa_lokal.startswith('0'):
+            kandidat.add('62' + wa_lokal[1:])
+    if digits:
+        kandidat.add(digits)
+    u = User.objects.filter(username__in=list(kandidat)).first()
+    if u:
+        return u
+    p = Penghuni.objects.select_related('user').filter(no_kontak__in=list(kandidat)).first()
+    return p.user if p else None
+
+def _ambil_nomor_wa_user(user) -> str:
+    p = getattr(user, 'penghuni', None)
+    if p and getattr(p, 'no_kontak', ''):
+        return p.no_kontak.strip()
+    digits = re.sub(r'\D', '', user.username or '')
+    if len(digits) >= 9:
+        return digits
+    return ''
+
 from administrasi.models import PasswordResetOTP
 from datetime import timedelta
 from django.utils.timezone import now
@@ -105,16 +144,21 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
 
     def create(self, request, *args, **kwargs):
         nama = (request.data.get('nama_lengkap') or '').strip()
-        email = (request.data.get('email') or '').strip().lower()
         password = request.data.get('password') or ''
         no_identitas = (request.data.get('no_identitas') or '').strip()
-        no_kontak = (request.data.get('no_kontak') or '').strip()
+        no_kontak_raw = (request.data.get('no_kontak') or request.data.get('no_wa') or '').strip()
+        no_kontak = _norm_wa_lokal(no_kontak_raw)
         kamar_id = request.data.get('kamar')
         tanggal_masuk = request.data.get('tanggal_masuk')
 
-        if not nama or not email or not password:
+        if not nama or not no_kontak or not password:
             return Response(
-                {'detail': 'Nama lengkap, email, dan kata sandi awal wajib diisi.'},
+                {'detail': 'Nama lengkap, nomor WhatsApp, dan kata sandi awal wajib diisi.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if len(no_kontak) < 9:
+            return Response(
+                {'detail': 'Nomor WhatsApp tidak valid (minimal 9 digit).'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         if len(password) < 8:
@@ -122,13 +166,13 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
                 {'detail': 'Kata sandi awal minimal 8 karakter.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
-            return Response({'detail': 'Email sudah terdaftar di sistem.'}, status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(username=no_kontak).exists() or Penghuni.objects.filter(no_kontak=no_kontak).exists():
+            return Response({'detail': 'Nomor WhatsApp sudah terdaftar di sistem.'}, status=status.HTTP_400_BAD_REQUEST)
 
         with transaction.atomic():
             user_baru = User.objects.create_user(
-                username=email,
-                email=email,
+                username=no_kontak,
+                email='',
                 password=password,
                 first_name=nama
             )
@@ -273,22 +317,21 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
         kamar_lama = penghuni.kamar
 
         nama = request.data.get('nama_lengkap')
-        email = request.data.get('email')
         no_identitas = request.data.get('no_identitas')
         no_kontak = request.data.get('no_kontak')
         tanggal_masuk = request.data.get('tanggal_masuk')
         aksi = request.data.get('aksi')  # opsional: 'checkout' | 'aktifkan'
 
         with transaction.atomic():
-            # 1. Validasi & update email jika diubah
-            if email is not None:
-                email_bersih = email.strip().lower()
-                if not email_bersih:
-                    return Response({'detail': 'Email tidak boleh kosong.'}, status=status.HTTP_400_BAD_REQUEST)
-                if User.objects.filter(email__iexact=email_bersih).exclude(pk=user.pk).exists():
-                    return Response({'detail': 'Email sudah digunakan oleh akun lain.'}, status=status.HTTP_400_BAD_REQUEST)
-                user.email = email_bersih
-                user.username = email_bersih
+            # 1. Validasi & update nomor WhatsApp login jika diubah
+            if no_kontak is not None:
+                wa_bersih = _norm_wa_lokal(no_kontak)
+                if not wa_bersih or len(wa_bersih) < 9:
+                    return Response({'detail': 'Nomor WhatsApp wajib diisi (minimal 9 digit).'}, status=status.HTTP_400_BAD_REQUEST)
+                if User.objects.filter(username=wa_bersih).exclude(pk=user.pk).exists() or Penghuni.objects.filter(no_kontak=wa_bersih).exclude(pk=penghuni.pk).exists():
+                    return Response({'detail': 'Nomor WhatsApp sudah digunakan oleh akun lain.'}, status=status.HTTP_400_BAD_REQUEST)
+                user.username = wa_bersih
+                no_kontak = wa_bersih
 
             if nama is not None:
                 nama_bersih = nama.strip()
@@ -1069,20 +1112,20 @@ def request_password_reset_api(request):
     from datetime import timedelta
     from django.utils.timezone import now
 
-    email = (request.data.get('email') or '').strip().lower()
-    if not email:
-        return Response({'detail': 'Email wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+    identitas = (request.data.get('no_wa') or '').strip()
+    if not identitas:
+        return Response({'detail': 'Nomor WhatsApp wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    user = (
-        User.objects.filter(email__iexact=email).first()
-        or User.objects.filter(username__iexact=email).first()
-    )
+    user = _cari_user_dari_wa_atau_username(identitas)
     if not user:
-        return Response({'detail': 'Email tidak terdaftar.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({'detail': 'Nomor WhatsApp tidak terdaftar.'}, status=status.HTTP_404_NOT_FOUND)
     if not user.is_active:
         return Response({'detail': 'Akun ini sudah dinonaktifkan (checkout). Hubungi pengurus.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    # Nonaktifkan kode OTP lama milik user ini
+    nomor_tujuan = _ambil_nomor_wa_user(user)
+    if not nomor_tujuan:
+        return Response({'detail': 'Akun ini belum memiliki nomor WhatsApp terdaftar. Hubungi pengurus.'}, status=status.HTTP_400_BAD_REQUEST)
+
     PasswordResetOTP.objects.filter(user=user, sudah_dipakai=False).update(sudah_dipakai=True)
 
     kode_otp = f"{secrets.randbelow(1000000):06d}"
@@ -1093,42 +1136,25 @@ def request_password_reset_api(request):
     )
 
     nama_sapaan = user.first_name or user.username
-    pesan_teks = (
-        f"Halo {nama_sapaan},\n\n"
-        f"Kode verifikasi (OTP) untuk mengatur ulang kata sandi akun Kost Putra Raffasya Anda adalah:\n\n"
-        f"{kode_otp}\n\n"
-        f"Kode ini berlaku selama 10 menit. Demi keamanan akun, jangan bagikan kode ini kepada siapa pun.\n"
-        f"Jika Anda tidak merasa meminta pengaturan ulang kata sandi, abaikan email ini."
-    )
-    pesan_html = f"""
-    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; color: #0f172a;">
-      <h2 style="margin: 0 0 12px; font-size: 20px; color: #064e3b;">Kost Putra Raffasya</h2>
-      <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6;">Halo <strong>{nama_sapaan}</strong>,</p>
-      <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6;">
-        Gunakan kode verifikasi (OTP) berikut untuk mengatur ulang kata sandi akun Anda:
-      </p>
-      <div style="margin: 20px 0; padding: 16px; background-color: #f0fdf4; border: 1px dashed #10b981; border-radius: 12px; text-align: center;">
-        <span style="font-size: 30px; font-weight: bold; letter-spacing: 8px; color: #065f46;">{kode_otp}</span>
-      </div>
-      <p style="margin: 0 0 8px; font-size: 13px; color: #475569;">
-        Kode berlaku selama <strong>10 menit</strong>. Jangan bagikan kode ini kepada siapa pun.
-      </p>
-      <p style="margin: 16px 0 0; font-size: 12px; color: #94a3b8;">
-        Jika Anda tidak merasa mengajukan permintaan ini, silakan abaikan email ini.
-      </p>
-    </div>
-    """
-
-    send_mail(
-        subject=f"{kode_otp} adalah kode verifikasi akun Kost Putra Raffasya Anda",
-        message=pesan_teks,
-        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'admin@kosrafasya.id'),
-        recipient_list=[user.email],
-        html_message=pesan_html,
-        fail_silently=False,
+    pesan_wa = (
+        f"*[Kost Putra Raffasya]*\n"
+        f"Halo *{nama_sapaan}*,\n\n"
+        f"Kode verifikasi (OTP) untuk mengatur ulang kata sandi akun Anda adalah:\n\n"
+        f"*{kode_otp}*\n\n"
+        f"Kode berlaku selama *10 menit*. Demi keamanan akun, jangan bagikan kode ini kepada siapa pun.\n"
+        f"Jika Anda tidak merasa meminta pengaturan ulang kata sandi, abaikan pesan ini."
     )
 
-    return Response({'detail': 'Kode OTP 6 digit telah dikirim ke email Anda.'}, status=status.HTTP_200_OK)
+    from administrasi.whatsapp import _eksekusi_kirim
+    profil_role = getattr(getattr(user, 'profiluser', None), 'role', 'penghuni')
+    ok_wa = _eksekusi_kirim(profil_role, nomor_tujuan, 'reset_password_otp', pesan_wa, f"OTP-{user.id}")
+    if not ok_wa:
+        return Response(
+            {'detail': 'Gagal mengirim kode OTP ke WhatsApp. Pastikan nomor aktif dan layanan WA terhubung.'},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    return Response({'detail': 'Kode OTP 6 digit telah dikirim ke WhatsApp Anda.'}, status=status.HTTP_200_OK)
 
 
 @api_view(['POST'])
@@ -1136,18 +1162,15 @@ def request_password_reset_api(request):
 def verify_password_reset_otp_api(request):
     from django.utils.timezone import now
 
-    email = (request.data.get('email') or '').strip().lower()
+    identitas = (request.data.get('no_wa') or '').strip()
     kode = re.sub(r'\D', '', str(request.data.get('otp') or ''))
 
-    if not email:
-        return Response({'detail': 'Email wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+    if not identitas:
+        return Response({'detail': 'Nomor WhatsApp wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
     if len(kode) != 6:
-        return Response({'detail': 'Masukkan 6 digit kode OTP yang dikirim ke email.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': 'Masukkan 6 digit kode OTP yang dikirim ke WhatsApp.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    user = (
-        User.objects.filter(email__iexact=email).first()
-        or User.objects.filter(username__iexact=email).first()
-    )
+    user = _cari_user_dari_wa_atau_username(identitas)
     if not user:
         return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1167,7 +1190,7 @@ def verify_password_reset_otp_api(request):
             otp_obj.save(update_fields=['percobaan_gagal', 'sudah_dipakai'])
             return Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
         otp_obj.save(update_fields=['percobaan_gagal'])
-        return Response({'detail': 'Kode OTP tidak sesuai. Periksa kembali email Anda.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': 'Kode OTP tidak sesuai. Periksa kembali pesan WhatsApp Anda.'}, status=status.HTTP_400_BAD_REQUEST)
 
     return Response({'detail': 'Kode OTP terverifikasi.'}, status=status.HTTP_200_OK)
 
@@ -1177,21 +1200,18 @@ def verify_password_reset_otp_api(request):
 def confirm_password_reset_api(request):
     from django.utils.timezone import now
 
-    email = (request.data.get('email') or '').strip().lower()
+    identitas = (request.data.get('no_wa') or '').strip()
     kode = re.sub(r'\D', '', str(request.data.get('otp') or ''))
     password = request.data.get('password', '')
 
-    if not email:
-        return Response({'detail': 'Email wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+    if not identitas:
+        return Response({'detail': 'Nomor WhatsApp wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
     if len(kode) != 6:
-        return Response({'detail': 'Masukkan 6 digit kode OTP yang dikirim ke email.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': 'Masukkan 6 digit kode OTP yang dikirim ke WhatsApp.'}, status=status.HTTP_400_BAD_REQUEST)
     if len(password) < 8:
         return Response({'password': ['Kata sandi minimal 8 karakter.']}, status=status.HTTP_400_BAD_REQUEST)
 
-    user = (
-        User.objects.filter(email__iexact=email).first()
-        or User.objects.filter(username__iexact=email).first()
-    )
+    user = _cari_user_dari_wa_atau_username(identitas)
     if not user:
         return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1211,7 +1231,7 @@ def confirm_password_reset_api(request):
             otp_obj.save(update_fields=['percobaan_gagal', 'sudah_dipakai'])
             return Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
         otp_obj.save(update_fields=['percobaan_gagal'])
-        return Response({'detail': 'Kode OTP tidak sesuai. Periksa kembali email Anda.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': 'Kode OTP tidak sesuai. Periksa kembali pesan WhatsApp Anda.'}, status=status.HTTP_400_BAD_REQUEST)
 
     otp_obj.sudah_dipakai = True
     otp_obj.save(update_fields=['sudah_dipakai'])
@@ -1220,6 +1240,510 @@ def confirm_password_reset_api(request):
     user.save()
 
     return Response({'detail': 'Kata sandi berhasil diperbarui.'}, status=status.HTTP_200_OK)
+
+
+
+BULAN_MAP = {
+    'januari': 1, 'january': 1, 'jan': 1,
+    'februari': 2, 'february': 2, 'feb': 2,
+    'maret': 3, 'march': 3, 'mar': 3,
+    'april': 4, 'apr': 4,
+    'mei': 5, 'may': 5,
+    'juni': 6, 'june': 6, 'jun': 6,
+    'juli': 7, 'july': 7, 'jul': 7,
+    'agustus': 8, 'august': 8, 'agu': 8, 'agt': 8, 'aug': 8,
+    'september': 9, 'sep': 9, 'sept': 9,
+    'oktober': 10, 'october': 10, 'okt': 10, 'oct': 10,
+    'november': 11, 'nov': 11,
+    'desember': 12, 'december': 12, 'des': 12, 'dec': 12,
+}
+
+
+NAMA_BULAN_ID = [
+    '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+]
+
+
+def _parse_bulan_tahun_periode(periode_str, tahun_default, bulan_sekarang=None):
+    teks = (periode_str or '').strip().lower()
+    # Format YYYY-MM atau YYYY/MM
+    m_iso = re.match(r'^(\d{4})[-/](\d{1,2})$', teks)
+    if m_iso:
+        thn, bln = int(m_iso.group(1)), int(m_iso.group(2))
+        return (thn, bln) if 1 <= bln <= 12 else None
+
+    # Format angka bulan: "1 2026", "01/2026", "1"
+    m_num = re.match(r'^(\d{1,2})(?:[\s/-]+(\d{4}))?$', teks)
+    if m_num:
+        bln = int(m_num.group(1))
+        if not (1 <= bln <= 12):
+            return None
+        if m_num.group(2):
+            thn = int(m_num.group(2))
+        else:
+            thn = tahun_default + 1 if (bulan_sekarang and bln < bulan_sekarang) else tahun_default
+        return (thn, bln)
+
+    # Format nama bulan: "Januari 2027", "Jan 2027", "Januari"
+    m = re.search(r'([a-z]+)\s*(\d{4})?', teks)
+    if not m:
+        return None
+    bulan = BULAN_MAP.get(m.group(1))
+    if not bulan:
+        return None
+    if m.group(2):
+        tahun = int(m.group(2))
+    else:
+        tahun = tahun_default + 1 if (bulan_sekarang and bulan < bulan_sekarang) else tahun_default
+    return (tahun, bulan)
+
+
+def _tanggal_siklus_pada_bulan(tanggal_masuk, tahun, bulan):
+    hari_maks = calendar.monthrange(tahun, bulan)[1]
+    return date(tahun, bulan, min(tanggal_masuk.day, hari_maks))
+
+
+def _jatuh_tempo_siklus_masuk(tanggal_masuk, tanggal_acuan):
+    """Menentukan tanggal jatuh tempo berdasarkan hari dari tanggal_masuk penghuni."""
+    tahun = tanggal_acuan.year
+    bulan = tanggal_acuan.month
+    kandidat = _tanggal_siklus_pada_bulan(tanggal_masuk, tahun, bulan)
+
+    if kandidat < tanggal_acuan - timedelta(days=7):
+        if bulan == 12:
+            tahun += 1
+            bulan = 1
+        else:
+            bulan += 1
+        kandidat = _tanggal_siklus_pada_bulan(tanggal_masuk, tahun, bulan)
+    return kandidat
+
+
+@api_view(['POST'])
+@permission_classes([IsPengurus])
+def generate_tagihan_bulanan(request):
+    periode = (request.data.get('periode') or '').strip()
+    if not periode:
+        return Response({'detail': 'Periode wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    kamar_terisi = Kamar.objects.filter(penghuni__status_aktif=True).distinct().order_by('nomor_kamar')
+    created_count = 0
+    skipped_count = 0
+    hari_ini = now().date()
+
+    with transaction.atomic():
+        for kamar in kamar_terisi:
+            # Cegah tagihan ganda untuk kamar & periode yang sama
+            sudah_ada = Tagihan.objects.filter(
+                penghuni__kamar=kamar,
+                periode__iexact=periode
+            ).exists()
+            if sudah_ada:
+                skipped_count += 1
+                continue
+
+            # Ambil penghuni utama (pertama masuk) sebagai perwakilan tagihan kamar
+            penghuni_utama = (
+                Penghuni.objects.filter(kamar=kamar, status_aktif=True)
+                .order_by('tanggal_masuk', 'id')
+                .first()
+            )
+            if not penghuni_utama:
+                continue
+
+            nominal = kamar.harga_sewa
+            tagihan_terakhir = (
+                Tagihan.objects.filter(penghuni__kamar=kamar)
+                .order_by('-jatuh_tempo', '-id')
+                .first()
+            )
+            parsed_periode = _parse_bulan_tahun_periode(periode, hari_ini.year, hari_ini.month)
+            if parsed_periode:
+                jatuh_tempo = _tanggal_siklus_pada_bulan(
+                    penghuni_utama.tanggal_masuk,
+                    parsed_periode[0],
+                    parsed_periode[1],
+                )
+            elif tagihan_terakhir:
+                t_prev = tagihan_terakhir.jatuh_tempo
+                thn_next = t_prev.year + (1 if t_prev.month == 12 else 0)
+                bln_next = 1 if t_prev.month == 12 else t_prev.month + 1
+                jatuh_tempo = _tanggal_siklus_pada_bulan(
+                    penghuni_utama.tanggal_masuk, thn_next, bln_next
+                )
+            else:
+                jatuh_tempo = _jatuh_tempo_siklus_masuk(penghuni_utama.tanggal_masuk, hari_ini)
+
+            # Cegah duplikat di bulan & tahun jatuh tempo yang sama (meski penulisan teks berbeda)
+            sudah_ada_bulan_ini = Tagihan.objects.filter(
+                penghuni__kamar=kamar,
+                jatuh_tempo__year=jatuh_tempo.year,
+                jatuh_tempo__month=jatuh_tempo.month,
+            ).exists()
+            if sudah_ada_bulan_ini:
+                skipped_count += 1
+                continue
+
+            # Cegah tagihan dibuat untuk tanggal sebelum penghuni masuk atau sebelum/sama dengan tagihan terakhir
+            if jatuh_tempo < penghuni_utama.tanggal_masuk or (
+                tagihan_terakhir and jatuh_tempo <= tagihan_terakhir.jatuh_tempo
+            ):
+                skipped_count += 1
+                continue
+
+            periode_rapi = f"{NAMA_BULAN_ID[jatuh_tempo.month]} {jatuh_tempo.year}"
+            Tagihan.objects.create(
+                penghuni=penghuni_utama,
+                kamar=kamar,
+                nama_penghuni_snapshot=_label_penghuni_kamar(kamar, penghuni_utama, nominal),
+                periode=periode_rapi,
+                nominal=nominal,
+                jatuh_tempo=jatuh_tempo,
+                status='belum_dibayar',
+                status_perpanjangan='tidak_ada'
+            )
+            created_count += 1
+
+    pesan = f'{created_count} tagihan kamar berhasil dibuat untuk periode {periode}.'
+    if skipped_count:
+        pesan += f' ({skipped_count} kamar dilewati karena sudah memiliki tagihan periode ini.)'
+    return Response({'detail': pesan})
+
+# --- BUKTI PEMBAYARAN & VERIFIKASI PENGURUS ---
+# ============================================================================
+# 5. BUKTI PEMBAYARAN QRIS & VERIFIKASI
+# ============================================================================
+
+class BuktiPembayaranListCreateAPI(generics.ListCreateAPIView):
+    serializer_class = BuktiPembayaranSerializer
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get_queryset(self):
+        user = self.request.user
+        if (hasattr(user, 'profiluser') and user.profiluser.role.lower() == 'pengurus') or user.is_superuser:
+            return BuktiPembayaran.objects.all().order_by('-waktu_unggah')
+        penghuni = Penghuni.objects.filter(user=user).first()
+        if penghuni and penghuni.kamar:
+            return BuktiPembayaran.objects.filter(
+                Q(tagihan__penghuni__kamar=penghuni.kamar) | Q(diunggah_oleh__user=user)
+            ).distinct().order_by('-waktu_unggah')
+        return BuktiPembayaran.objects.filter(
+            Q(tagihan__penghuni__user=user) | Q(diunggah_oleh__user=user)
+        ).distinct().order_by('-waktu_unggah')
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            pengunggah = Penghuni.objects.filter(user=self.request.user).first()
+            bukti = serializer.save(status='menunggu_verifikasi', diunggah_oleh=pengunggah)
+            tagihan = bukti.tagihan
+            hari_telat, nominal_denda = tagihan.hitung_denda_pada(bukti.tanggal_bayar)
+            tagihan.hari_terlambat = hari_telat
+            tagihan.denda = nominal_denda
+            tagihan.status = 'menunggu_verifikasi'
+            tagihan.save(update_fields=['hari_terlambat', 'denda', 'status'])
+            if nominal_denda > 0:
+                Denda.objects.update_or_create(
+                    tagihan=tagihan,
+                    defaults={'jumlah_hari': hari_telat, 'nominal': nominal_denda},
+                )
+            transaction.on_commit(lambda: wa_bukti_diunggah(bukti))
+
+@api_view(['POST'])
+@permission_classes([IsPengurus])
+def proses_verifikasi_api(request, bukti_id):
+    aksi = request.data.get('aksi') # 'terima' atau 'tolak'
+    catatan = request.data.get('catatan_penolakan', '')
+
+    try:
+        bukti = BuktiPembayaran.objects.get(id=bukti_id)
+    except BuktiPembayaran.DoesNotExist:
+        return Response({'detail': 'Bukti pembayaran tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
+
+    with transaction.atomic():
+        tagihan = bukti.tagihan
+        if aksi == 'terima':
+            bukti.status = 'diterima'
+            hari_telat, nominal_denda = tagihan.hitung_denda_pada(bukti.tanggal_bayar)
+            if (tagihan.denda or 0) > nominal_denda:
+                hari_telat = int(tagihan.hari_terlambat or hari_telat)
+                nominal_denda = float(tagihan.denda or 0)
+            tagihan.hari_terlambat = hari_telat
+            tagihan.denda = nominal_denda
+            tagihan.status = 'lunas'
+            if nominal_denda > 0:
+                Denda.objects.update_or_create(
+                    tagihan=tagihan,
+                    defaults={'jumlah_hari': hari_telat, 'nominal': nominal_denda},
+                )
+        elif aksi == 'tolak':
+            bukti.status = 'ditolak'
+            bukti.catatan_penolakan = catatan
+            hari_telat, nominal_denda = tagihan.hitung_denda_pada()
+            tagihan.hari_terlambat = hari_telat
+            tagihan.denda = nominal_denda
+            tagihan.status = 'ditolak'
+        else:
+            return Response({'detail': 'Aksi tidak valid.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        bukti.tanggal_verifikasi = now().date()
+        bukti.verifikator = request.user
+        bukti.save()
+        tagihan.save()
+
+    wa_verifikasi_pembayaran(bukti, aksi, catatan)
+    return Response({'detail': f'Pembayaran berhasil di-{aksi}.'})
+
+# --- KELUHAN & PROSES KELUHAN ---
+# ============================================================================
+# 6. KELUHAN FASILITAS & ESKALASI PEMILIK
+# ============================================================================
+
+def _rapikan_nama_kategori(raw: str) -> str:
+    bersih = re.sub(r'\s+', ' ', (raw or '').strip())
+    if not bersih:
+        return ''
+    return ' '.join(w if w.isupper() and len(w) <= 4 else w.capitalize() for w in bersih.split(' '))
+
+
+class KategoriKeluhanListAPI(generics.ListCreateAPIView):
+    queryset = KategoriKeluhan.objects.all().order_by('nama')
+    serializer_class = KategoriKeluhanSerializer
+    permission_classes = [IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        nama = _rapikan_nama_kategori(request.data.get('nama') or '')
+        if not nama:
+            return Response({'detail': 'Nama kategori wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+        kategori = KategoriKeluhan.objects.filter(nama__iexact=nama).first()
+        if not kategori:
+            kategori = KategoriKeluhan.objects.create(nama=nama)
+        return Response(KategoriKeluhanSerializer(kategori).data, status=status.HTTP_201_CREATED)
+
+
+class KategoriKeluhanDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    queryset = KategoriKeluhan.objects.all()
+    serializer_class = KategoriKeluhanSerializer
+    permission_classes = [IsPengurus]
+
+    def perform_update(self, serializer):
+        nama = _rapikan_nama_kategori(self.request.data.get('nama') or serializer.instance.nama)
+        if not nama:
+            raise serializers.ValidationError({'nama': 'Nama kategori tidak boleh kosong.'})
+        serializer.save(nama=nama)
+
+
+class KeluhanListCreateAPI(generics.ListCreateAPIView):
+    serializer_class = KeluhanSerializer
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get_queryset(self):
+        user = self.request.user
+        role = user.profiluser.role.lower() if hasattr(user, 'profiluser') else ''
+        if role == 'pemilik':
+            return Keluhan.objects.filter(dieskalasi_pemilik=True).order_by('-tanggal_kirim')
+        if role == 'pengurus' or user.is_superuser:
+            return Keluhan.objects.all().order_by('-tanggal_kirim')
+        penghuni = Penghuni.objects.filter(user=user).first()
+        if not penghuni:
+            return Keluhan.objects.none()
+        if penghuni.kamar:
+            return Keluhan.objects.filter(penghuni__kamar=penghuni.kamar).order_by('-tanggal_kirim')
+        return Keluhan.objects.filter(penghuni=penghuni).order_by('-tanggal_kirim')
+
+    def perform_create(self, serializer):
+        penghuni = Penghuni.objects.get(user=self.request.user)
+        kategori_custom = _rapikan_nama_kategori(serializer.validated_data.pop('kategori_custom', '') or '')
+        kategori = serializer.validated_data.get('kategori')
+        if kategori_custom:
+            kategori = (
+                KategoriKeluhan.objects.filter(nama__iexact=kategori_custom).first()
+                or KategoriKeluhan.objects.create(nama=kategori_custom)
+            )
+        if not kategori:
+            raise serializers.ValidationError({'kategori': 'Kategori keluhan wajib dipilih atau dibuat.'})
+        keluhan = serializer.save(penghuni=penghuni, kategori=kategori)
+        RiwayatStatusKeluhan.objects.create(
+            keluhan=keluhan,
+            status=keluhan.status,
+            catatan='Keluhan dikirim oleh penghuni.'
+        )
+        wa_keluhan_baru(keluhan)
+
+
+class KeluhanUpdateAPI(generics.UpdateAPIView):
+    queryset = Keluhan.objects.all()
+    serializer_class = KeluhanSerializer
+    permission_classes = [IsPengurus]
+
+    def perform_update(self, serializer):
+        kategori_custom = _rapikan_nama_kategori(serializer.validated_data.pop('kategori_custom', '') or '')
+        kategori = serializer.validated_data.get('kategori', serializer.instance.kategori)
+        if kategori_custom:
+            kategori = (
+                KategoriKeluhan.objects.filter(nama__iexact=kategori_custom).first()
+                or KategoriKeluhan.objects.create(nama=kategori_custom)
+            )
+
+        status_sebelumnya = serializer.instance.status
+        eskalasi_sebelumnya = bool(serializer.instance.dieskalasi_pemilik)
+        status_baru = serializer.validated_data.get('status', serializer.instance.status)
+        catatan_baru = (serializer.validated_data.get('catatan_tindak_lanjut', serializer.instance.catatan_tindak_lanjut) or '').strip()
+
+        sudah_direspon_pemilik = serializer.instance.status_pemilik in [
+            'dicairkan',
+            'dicairkan_sebagian',
+            'ditolak',
+        ]
+
+        if status_baru == 'selesai' or sudah_direspon_pemilik:
+            # Kunci histori eskalasi, nominal pengajuan, dan keputusan pemilik agar tidak hilang/ter-reset
+            dieskalasi = serializer.instance.dieskalasi_pemilik
+            nominal_ajuan = float(serializer.instance.nominal_pengajuan or 0)
+            status_pemilik = serializer.instance.status_pemilik
+            if status_baru == 'selesai' and (
+                not catatan_baru or catatan_baru.lower() in ['sedang proses', 'sedang diproses', 'sudah diajukan']
+            ):
+                catatan_baru = 'Kendala telah selesai ditangani.'
+        else:
+            dieskalasi = serializer.validated_data.get('dieskalasi_pemilik', serializer.instance.dieskalasi_pemilik)
+            nominal_ajuan = float(serializer.validated_data.get('nominal_pengajuan', serializer.instance.nominal_pengajuan) or 0)
+            if nominal_ajuan < 0:
+                nominal_ajuan = 0
+            status_pemilik = serializer.instance.status_pemilik
+            if dieskalasi:
+                if status_pemilik == 'tidak_diajukan':
+                    status_pemilik = 'menunggu'
+            else:
+                status_pemilik = 'tidak_diajukan'
+                nominal_ajuan = 0
+
+        keluhan = serializer.save(
+            kategori=kategori,
+            catatan_tindak_lanjut=catatan_baru,
+            dieskalasi_pemilik=dieskalasi,
+            nominal_pengajuan=nominal_ajuan,
+            status_pemilik=status_pemilik,
+        )
+
+        wa_keluhan_update_pengurus(keluhan, status_sebelumnya, eskalasi_sebelumnya)
+
+        # Catatan publik untuk penghuni (bersih dari info dana internal)
+        RiwayatStatusKeluhan.objects.create(
+            keluhan=keluhan,
+            status=keluhan.status,
+            catatan=catatan_baru or None,
+        )
+
+        # Catatan internal eskalasi pemilik (hanya saat belum selesai & baru/berubah eskalasi)
+        if status_baru != 'selesai' and not sudah_direspon_pemilik and keluhan.dieskalasi_pemilik:
+            info_ajuan = (
+                f"[Internal Pemilik] Diteruskan ke Pemilik (pengajuan dana Rp {int(keluhan.nominal_pengajuan):,}).".replace(',', '.')
+                if keluhan.nominal_pengajuan > 0
+                else "[Internal Pemilik] Diteruskan ke Pemilik untuk ditinjau (tanpa pengajuan dana)."
+            )
+            RiwayatStatusKeluhan.objects.create(
+                keluhan=keluhan,
+                status=keluhan.status,
+                catatan=info_ajuan,
+            )
+
+
+@api_view(['POST'])
+@permission_classes([IsPemilik])
+def respon_keluhan_pemilik_api(request, pk):
+    try:
+        keluhan = Keluhan.objects.get(pk=pk, dieskalasi_pemilik=True)
+    except Keluhan.DoesNotExist:
+        return Response({'detail': 'Keluhan eskalasi tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
+
+    status_pemilik = (request.data.get('status_pemilik') or '').strip()
+    catatan_pemilik = (request.data.get('catatan_pemilik') or '').strip()
+    try:
+        nominal_pencairan = float(request.data.get('nominal_pencairan') or 0)
+    except (TypeError, ValueError):
+        return Response({'detail': 'Nominal pencairan tidak valid.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if nominal_pencairan < 0:
+        return Response({'detail': 'Nominal pencairan tidak boleh negatif.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if status_pemilik not in ['dicairkan', 'dicairkan_sebagian', 'ditolak']:
+        return Response({'detail': 'Status respon pemilik tidak valid.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if status_pemilik == 'ditolak':
+        nominal_pencairan = 0
+    elif keluhan.nominal_pengajuan > 0 and nominal_pencairan > 0 and nominal_pencairan < keluhan.nominal_pengajuan:
+        status_pemilik = 'dicairkan_sebagian'
+
+    keluhan.status_pemilik = status_pemilik
+    keluhan.nominal_pencairan = nominal_pencairan
+    keluhan.catatan_pemilik = catatan_pemilik
+    keluhan.tanggal_pencairan = now()
+    keluhan.save(update_fields=['status_pemilik', 'nominal_pencairan', 'catatan_pemilik', 'tanggal_pencairan'])
+
+    label_respon = {
+        'dicairkan': f"Pemilik menyetujui & mencairkan dana Rp {int(nominal_pencairan):,}".replace(',', '.') if nominal_pencairan > 0 else "Pemilik menyetujui tindak lanjut keluhan",
+        'dicairkan_sebagian': f"Pemilik mencairkan dana sebagian Rp {int(nominal_pencairan):,}".replace(',', '.'),
+        'ditolak': "Pemilik menolak / menunda pengajuan keluhan",
+    }[status_pemilik]
+    detail_riwayat = f"[Internal Pemilik] {label_respon}{f' ({catatan_pemilik})' if catatan_pemilik else ''}."
+    RiwayatStatusKeluhan.objects.create(
+        keluhan=keluhan,
+        status=keluhan.status,
+        catatan=detail_riwayat,
+    )
+
+    wa_keluhan_respon_pemilik(keluhan)
+    return Response(KeluhanSerializer(keluhan, context={'request': request}).data)
+
+# --- LAPORAN KEUANGAN (PEMILIK) ---
+@api_view(['GET'])
+@permission_classes([IsPemilik])
+# ============================================================================
+# 7. LAPORAN KEUANGAN, KELOLA STAF, INFORMASI & TEMPLATE WA
+# ============================================================================
+
+def laporan_keuangan_api(request):
+    tagihan_lunas = Tagihan.objects.filter(status='lunas').order_by('-id')
+    total_pemasukan = (
+        tagihan_lunas.aggregate(total=Sum(F('nominal') + F('denda')))['total'] or 0
+    )
+
+    # Tanggal pembayaran diambil dari bukti yang diterima (jika ada beberapa, yang terbaru dipakai)
+    bukti_diterima = {}
+    for b in BuktiPembayaran.objects.filter(tagihan__in=tagihan_lunas, status='diterima').order_by('id'):
+        bukti_diterima[b.tagihan_id] = b
+
+    transaksi = TagihanSerializer(tagihan_lunas, many=True).data
+    for item in transaksi:
+        b = bukti_diterima.get(item['id'])
+        item['tanggal_bayar'] = b.tanggal_bayar if b else None
+        item['tanggal_verifikasi'] = b.tanggal_verifikasi if b else None
+
+    return Response({
+        'total_pemasukan': total_pemasukan,
+        'transaksi': transaksi
+    })
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def kontak_pengurus_api(request):
+    from administrasi.whatsapp import normalisasi_nomor_wa
+    raw = getattr(settings, 'WA_PENGURUS', '') or ''
+    if not raw:
+        env_file = settings.BASE_DIR / '.env'
+        if env_file.exists():
+            for line in env_file.read_text(encoding='utf-8').splitlines():
+                line = line.strip()
+                if line.startswith('WA_PENGURUS='):
+                    raw = line.split('=', 1)[1].strip().strip('"').strip("'")
+                    break
+    wa = normalisasi_nomor_wa(raw)
+    return Response({'wa_pengurus': wa})
+
+
 
 # --- KELOLA AKUN BERJENJANG (SUPERADMIN -> PEMILIK, PEMILIK -> PENGURUS) ---
 @api_view(['GET', 'POST'])
@@ -1243,22 +1767,25 @@ def kelola_akun_staff_api(request):
             'akun': AkunStaffSerializer(users, many=True).data
         })
 
-    # POST: Buat akun baru
+    # POST: Buat akun baru menggunakan Nomor WhatsApp
     nama = (request.data.get('nama_lengkap') or '').strip()
-    email = (request.data.get('email') or '').strip().lower()
+    no_wa_raw = (request.data.get('no_wa') or '').strip()
+    no_wa = _norm_wa_lokal(no_wa_raw)
     password = request.data.get('password') or ''
 
-    if not nama or not email or not password:
-        return Response({'detail': 'Nama lengkap, email, dan kata sandi awal wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+    if not nama or not no_wa or not password:
+        return Response({'detail': 'Nama lengkap, nomor WhatsApp, dan kata sandi awal wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+    if len(no_wa) < 9:
+        return Response({'detail': 'Nomor WhatsApp tidak valid (minimal 9 digit).'}, status=status.HTTP_400_BAD_REQUEST)
     if len(password) < 8:
         return Response({'detail': 'Kata sandi awal minimal 8 karakter.'}, status=status.HTTP_400_BAD_REQUEST)
-    if User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
-        return Response({'detail': 'Email sudah digunakan oleh akun lain.'}, status=status.HTTP_400_BAD_REQUEST)
+    if User.objects.filter(username=no_wa).exists() or Penghuni.objects.filter(no_kontak=no_wa).exists():
+        return Response({'detail': 'Nomor WhatsApp sudah digunakan oleh akun lain.'}, status=status.HTTP_400_BAD_REQUEST)
 
     with transaction.atomic():
         akun_baru = User.objects.create_user(
-            username=email,
-            email=email,
+            username=no_wa,
+            email='',
             password=password,
             first_name=nama
         )

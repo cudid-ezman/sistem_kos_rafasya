@@ -240,19 +240,19 @@ class PasswordResetOTP(models.Model):
         ordering = ['-dibuat_pada']
 
     def __str__(self):
-        return f"OTP {self.user.email} - {self.kode} ({'dipakai' if self.sudah_dipakai else 'aktif'})"
+        return f"OTP {self.user.username} - {self.kode} ({'dipakai' if self.sudah_dipakai else 'aktif'})"
 
 
 DEFAULT_TEMPLATE_WA = {
     'sambutan': {
         'judul': 'Sambutan Penghuni Baru',
         'deskripsi': 'Dikirim melalui tombol WhatsApp setelah pengurus mendaftarkan akun penghuni baru.',
-        'variabel': '{nama}, {kamar}, {jatuh_tempo}, {link_login}, {email}, {password}',
+        'variabel': '{nama}, {kamar}, {jatuh_tempo}, {link_login}, {no_wa}, {password}',
         'isi': (
             "Halo *{nama}*, selamat datang di *Kost Putra Raffasya*!\n\n"
             "Akun portal penghuni Anda telah aktif untuk *Kamar {kamar}* (jatuh tempo setiap tanggal *{jatuh_tempo}*).\n\n"
             "Link Login: {link_login}\n"
-            "Email Login: {email}\n"
+            "Nomor WA Login: {no_wa}\n"
             "Kata Sandi Awal: {password}\n\n"
             "Tagihan bulan pertama Anda sudah diterbitkan otomatis dan dapat dilihat pada menu *Tagihan Saya*.\n"
             "Demi keamanan akun, mohon segera ubah kata sandi Anda secara mandiri melalui tombol *Ubah Sandi* setelah berhasil login."

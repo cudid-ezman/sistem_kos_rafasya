@@ -34,5 +34,5 @@ from .models import PasswordResetOTP
 class PasswordResetOTPAdmin(admin.ModelAdmin):
     list_display = ('user', 'kode', 'dibuat_pada', 'kedaluwarsa_pada', 'percobaan_gagal', 'sudah_dipakai')
     list_filter = ('sudah_dipakai',)
-    search_fields = ('user__email', 'user__username', 'kode')
+    search_fields = ('user__username', 'user__first_name', 'kode')
     readonly_fields = ('dibuat_pada',)
