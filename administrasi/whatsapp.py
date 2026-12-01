@@ -298,6 +298,9 @@ def wa_pengingat_tagihan_manual(tagihan) -> int:
     kamar = tagihan.kamar.nomor_kamar if tagihan.kamar else "-"
     pokok = float(tagihan.nominal or 0)
     denda = float(tagihan.denda or 0)
+    if denda <= 0 and tagihan.status != "lunas":
+        _, denda_berjalan = tagihan.hitung_denda_pada()
+        denda = float(denda_berjalan or 0)
     total = pokok + denda
     jatuh_tempo_efektif = tagihan.tanggal_perpanjangan or tagihan.jatuh_tempo
     penerima = _penerima_kamar(tagihan)
@@ -309,7 +312,7 @@ def wa_pengingat_tagihan_manual(tagihan) -> int:
         info_denda = f" (termasuk denda keterlambatan {_rp(denda)})" if denda > 0 else ""
         status_txt = " *TERLAMBAT*" if denda > 0 or tagihan.status == "terlambat" else ""
         from django.conf import settings as dj_settings
-        link_login = getattr(dj_settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/") + "/login"
+        link_login = getattr(dj_settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
         pesan = _render_template_db(
             "tagihan",
             "Pengingat & Rincian Tagihan",
