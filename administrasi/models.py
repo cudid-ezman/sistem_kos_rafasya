@@ -70,8 +70,8 @@ class Tagihan(models.Model):
     alasan_perpanjangan = models.TextField(blank=True, null=True)
 
     def hitung_denda_pada(self, tanggal_acuan=None):
-        from django.utils.timezone import now
-        tgl = tanggal_acuan or now().date()
+        from django.utils.timezone import localdate
+        tgl = tanggal_acuan or localdate()
         patokan = (
             self.tanggal_perpanjangan
             if self.status_perpanjangan == 'disetujui' and self.tanggal_perpanjangan
