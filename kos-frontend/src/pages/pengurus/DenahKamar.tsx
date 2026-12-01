@@ -371,7 +371,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         {/* ───────── Denah ───────── */}
-        <section className="rounded-2xl border border-field-line bg-white p-5 sm:p-6" aria-label="Denah kos">
+        <section className="min-w-0 rounded-2xl border border-field-line bg-white p-5 sm:p-6" aria-label="Denah kos">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-field-line pb-4">
             <div className="flex items-center gap-3">
               <span className="h-2.5 w-2.5 rounded-full bg-kos-600" />

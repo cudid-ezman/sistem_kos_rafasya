@@ -433,7 +433,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen w-full overflow-x-clip bg-page lg:grid lg:grid-cols-[264px_minmax(0,1fr)] print:block">
+      <div className="min-h-screen w-full bg-page lg:grid lg:grid-cols-[264px_minmax(0,1fr)] print:block">
         <a
           href="#konten"
           className="sr-only z-[90] rounded-lg bg-white px-3 py-2 text-sm font-semibold text-kos-700 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -447,7 +447,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
           {akun}
         </aside>
 
-        <div className="min-w-0 w-full overflow-x-clip">
+        <div className="min-w-0 w-full">
           <header className="sticky top-0 z-40 border-b border-field-line bg-page print:hidden">
             <div className="flex h-16 items-center justify-between px-4 lg:px-8">
               <div className="flex items-center gap-3">
