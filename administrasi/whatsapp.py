@@ -96,6 +96,7 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
         status_kirim=status_kirim,
         respons_gateway=resp_text,
     )
+    return status_kirim == "terkirim"
 
 
 def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: str, referensi_kode: str = "", sync: bool = False):

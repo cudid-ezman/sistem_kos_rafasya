@@ -188,30 +188,35 @@ class KeluhanSerializer(serializers.ModelSerializer):
         return terakhir.waktu if terakhir else None
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Mengizinkan login menggunakan Nomor WhatsApp, Username, maupun Nama Lengkap (case-insensitive)."""
+    """Mengizinkan login menggunakan Nomor WhatsApp (+62/62/08), Username, maupun Nama Lengkap."""
     def validate(self, attrs):
         identifier = (attrs.get('username') or '').strip()
         if identifier:
-            if '@' in identifier:
-                digits_id = re.sub(r'\D', '', identifier)
-                wa_lokal = ('0' + digits_id[2:]) if digits_id.startswith('62') else (('0' + digits_id) if digits_id.startswith('8') else digits_id)
+            digits = re.sub(r'\D', '', identifier)
+            kandidat_wa = set()
+            if len(digits) >= 9:
+                wa_lokal = ('0' + digits[2:]) if digits.startswith('62') else (('0' + digits) if digits.startswith('8') else digits)
+                wa_intl = ('62' + wa_lokal[1:]) if wa_lokal.startswith('0') else wa_lokal
+                kandidat_wa.update([identifier, digits, wa_lokal, wa_intl, '+' + wa_intl])
+
+            # 1. Cek username persis / case-insensitive
+            user_match = User.objects.filter(username__iexact=identifier).first()
+
+            # 2. Cek variasi nomor WA pada username maupun profil Penghuni.no_kontak
+            if not user_match and kandidat_wa:
                 user_match = (
-                    User.objects.filter(username__iexact=identifier).first()
-                    or (User.objects.filter(username=wa_lokal).first() if wa_lokal else None)
-                    or (User.objects.filter(penghuni__no_kontak__in=[identifier, digits_id, wa_lokal]).first() if wa_lokal else None)
+                    User.objects.filter(username__in=list(kandidat_wa)).first()
+                    or User.objects.filter(penghuni__no_kontak__in=list(kandidat_wa)).first()
                 )
-                if user_match:
-                    attrs['username'] = user_match.username
-            else:
-                # 1. Cek berdasarkan username (case-insensitive)
-                user_match = User.objects.filter(username__iexact=identifier).first()
-                # 2. Jika tidak ketemu, cek berdasarkan nama lengkap (first_name) jika unik
-                if not user_match:
-                    qs_nama = User.objects.filter(first_name__iexact=identifier)
-                    if qs_nama.count() == 1:
-                        user_match = qs_nama.first()
-                if user_match:
-                    attrs['username'] = user_match.username
+
+            # 3. Jika belum ketemu, cek berdasarkan nama lengkap (first_name) jika unik
+            if not user_match:
+                qs_nama = User.objects.filter(first_name__iexact=identifier)
+                if qs_nama.count() == 1:
+                    user_match = qs_nama.first()
+
+            if user_match:
+                attrs['username'] = user_match.username
         return super().validate(attrs)
 
 class AkunStaffSerializer(serializers.ModelSerializer):
