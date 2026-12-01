@@ -40,7 +40,6 @@ const hariIni = () => new Date().toISOString().split("T")[0];
 const formKosong = (kamar = 0): CreatePenghuniPayload => ({
   nama_lengkap: "",
   password: "",
-  no_identitas: "",
   no_kontak: "",
   kamar,
   tanggal_masuk: hariIni(),
@@ -48,7 +47,6 @@ const formKosong = (kamar = 0): CreatePenghuniPayload => ({
 
 interface EditFormState {
   nama_lengkap: string;
-  no_identitas: string;
   no_kontak: string;
   kamar: number;
   tanggal_masuk: string;
@@ -85,8 +83,7 @@ export default function DataPenghuni() {
   const [modeAktifkan, setModeAktifkan] = useState(false);
   const [editForm, setEditForm] = useState<EditFormState>({
     nama_lengkap: "",
-      no_identitas: "",
-    no_kontak: "",
+        no_kontak: "",
     kamar: 0,
     tanggal_masuk: hariIni(),
   });
@@ -170,7 +167,6 @@ export default function DataPenghuni() {
       return (
         p.nama_lengkap.toLowerCase().includes(q) ||
         (p.no_kontak || "").toLowerCase().includes(q) ||
-        (p.no_identitas || "").toLowerCase().includes(q) ||
         kamar.includes(q) ||
         (kamar !== "" && `kamar ${kamar}`.includes(q))
       );
@@ -233,7 +229,6 @@ export default function DataPenghuni() {
       : (p.kamar ?? kamarTersedia[0]?.id ?? 0);
     setEditForm({
       nama_lengkap: p.nama_lengkap,
-      no_identitas: p.no_identitas === "-" ? "" : p.no_identitas,
       no_kontak: p.no_kontak,
       kamar: kamarDefault,
       tanggal_masuk: aktifkan ? hariIni() : p.tanggal_masuk,
@@ -257,7 +252,6 @@ export default function DataPenghuni() {
     try {
       const payload: UpdatePenghuniPayload = {
         nama_lengkap: editForm.nama_lengkap.trim(),
-        no_identitas: editForm.no_identitas.trim() || "-",
         no_kontak: editForm.no_kontak.trim(),
         kamar: editForm.kamar,
         tanggal_masuk: editForm.tanggal_masuk,
@@ -432,11 +426,6 @@ export default function DataPenghuni() {
                           <span className="block font-semibold">
                             {p.nama_lengkap}
                           </span>
-                          {p.no_identitas && p.no_identitas !== "-" && (
-                            <span className="block font-mono text-[11px] text-ink-soft">
-                              ID: {p.no_identitas}
-                            </span>
-                          )}
                         </div>
                       </div>
                     </td>
@@ -549,36 +538,21 @@ export default function DataPenghuni() {
                 Penghuni dapat mengganti kata sandi ini setelah berhasil masuk.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="hp" className={labelCls}>
-                  No. HP / WhatsApp
-                </label>
-                <input
-                  id="hp"
-                  required
-                  placeholder="0812xxxxxxxx"
-                  value={form.no_kontak}
-                  onChange={(e) =>
-                    setForm({ ...form, no_kontak: e.target.value })
-                  }
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label htmlFor="identitas" className={labelCls}>
-                  No. Identitas (Opsional)
-                </label>
-                <input
-                  id="identitas"
-                  placeholder="NIK / KTM"
-                  value={form.no_identitas || ""}
-                  onChange={(e) =>
-                    setForm({ ...form, no_identitas: e.target.value })
-                  }
-                  className={inputCls}
-                />
-              </div>
+            <div>
+              <label htmlFor="hp" className={labelCls}>
+                No. WhatsApp (Untuk Login &amp; Notifikasi)
+              </label>
+              <input
+                id="hp"
+                type="tel"
+                required
+                placeholder="081234567890"
+                value={form.no_kontak}
+                onChange={(e) =>
+                  setForm({ ...form, no_kontak: e.target.value })
+                }
+                className={inputCls}
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -672,35 +646,20 @@ export default function DataPenghuni() {
                 className={inputCls}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="edit-hp" className={labelCls}>
-                  No. HP / WhatsApp
-                </label>
-                <input
-                  id="edit-hp"
-                  required
-                  value={editForm.no_kontak}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, no_kontak: e.target.value })
-                  }
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-identitas" className={labelCls}>
-                  No. Identitas (Opsional)
-                </label>
-                <input
-                  id="edit-identitas"
-                  placeholder="NIK / KTM"
-                  value={editForm.no_identitas}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, no_identitas: e.target.value })
-                  }
-                  className={inputCls}
-                />
-              </div>
+            <div>
+              <label htmlFor="edit-hp" className={labelCls}>
+                No. WhatsApp (Untuk Login &amp; Notifikasi)
+              </label>
+              <input
+                id="edit-hp"
+                type="tel"
+                required
+                value={editForm.no_kontak}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, no_kontak: e.target.value })
+                }
+                className={inputCls}
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
