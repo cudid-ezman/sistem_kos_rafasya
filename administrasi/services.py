@@ -2,9 +2,10 @@ import calendar
 import re
 from datetime import date, timedelta
 from decimal import Decimal
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils.timezone import localdate
-from .models import Kamar, Penghuni, Tagihan
+from administrasi.models import Kamar, Penghuni, Tagihan
 
 
 BULAN_MAP = {
@@ -82,3 +83,159 @@ def _jatuh_tempo_siklus_masuk(tanggal_masuk, tanggal_acuan):
             bulan += 1
         kandidat = _tanggal_siklus_pada_bulan(tanggal_masuk, tahun, bulan)
     return kandidat
+
+
+def _norm_wa_lokal(nomor: str) -> str:
+    digits = re.sub(r'\D', '', str(nomor or ''))
+    if not digits:
+        return ''
+    if digits.startswith('62'):
+        return '0' + digits[2:]
+    if digits.startswith('8'):
+        return '0' + digits
+    return digits
+
+
+def _cari_user_dari_wa_atau_username(identitas: str):
+    raw = (identitas or '').strip()
+    if not raw:
+        return None
+    wa_lokal = _norm_wa_lokal(raw)
+    digits = re.sub(r'\D', '', raw)
+    kandidat = {raw}
+    if wa_lokal:
+        kandidat.add(wa_lokal)
+        if wa_lokal.startswith('0'):
+            kandidat.add('62' + wa_lokal[1:])
+    if digits:
+        kandidat.add(digits)
+    u = User.objects.filter(username__in=list(kandidat)).first()
+    if u:
+        return u
+    p = Penghuni.objects.select_related('user').filter(no_kontak__in=list(kandidat)).first()
+    return p.user if p else None
+
+
+def _ambil_nomor_wa_user(user) -> str:
+    p = getattr(user, 'penghuni', None)
+    if p and getattr(p, 'no_kontak', ''):
+        return p.no_kontak.strip()
+    digits = re.sub(r'\D', '', user.username or '')
+    if len(digits) >= 9:
+        return digits
+    return ''
+
+
+def _sinkron_status_kamar(kamar):
+    if not kamar:
+        return
+    jumlah_aktif = Penghuni.objects.filter(kamar=kamar, status_aktif=True).count()
+    pakai_fasilitas = (kamar.biaya_fasilitas or 0) > 0
+
+    if jumlah_aktif == 0:
+        kamar.status = 'tersedia'
+        kamar.tipe = 'individu'
+        kamar.biaya_fasilitas = 200000 if pakai_fasilitas else 0
+        kamar.harga_sewa = kamar.harga_individu
+    elif jumlah_aktif == 1:
+        kamar.status = 'terisi'
+        kamar.tipe = 'individu'
+        if pakai_fasilitas:
+            kamar.biaya_fasilitas = 200000
+        kamar.harga_sewa = kamar.harga_individu + kamar.biaya_fasilitas
+    else:
+        kamar.status = 'terisi'
+        kamar.tipe = 'berdua'
+        if pakai_fasilitas:
+            kamar.biaya_fasilitas = 310000
+        kamar.harga_sewa = kamar.harga_berdua + kamar.biaya_fasilitas
+
+    kamar.save(update_fields=['status', 'tipe', 'biaya_fasilitas', 'harga_sewa'])
+
+
+def _label_penghuni_kamar(kamar, fallback_penghuni=None, nominal=None):
+    if not kamar:
+        if fallback_penghuni and fallback_penghuni.user:
+            return (fallback_penghuni.user.first_name or fallback_penghuni.user.username).strip()
+        return "-"
+    harga_berdua = getattr(kamar, 'harga_berdua', 800000) or 800000
+    is_berdua = (nominal >= harga_berdua) if nominal is not None else (kamar.tipe == 'berdua')
+    if is_berdua:
+        penghuni_aktif = list(
+            Penghuni.objects.filter(kamar=kamar, status_aktif=True)
+            .select_related('user')
+            .order_by('tanggal_masuk', 'id')
+        )
+        if len(penghuni_aktif) > 1:
+            return " & ".join(
+                (p.user.first_name or p.user.username).strip() for p in penghuni_aktif
+            )
+    if fallback_penghuni and fallback_penghuni.user:
+        return (fallback_penghuni.user.first_name or fallback_penghuni.user.username).strip()
+    penghuni_pertama = (
+        Penghuni.objects.filter(kamar=kamar, status_aktif=True)
+        .select_related('user')
+        .order_by('tanggal_masuk', 'id')
+        .first()
+    )
+    if penghuni_pertama and penghuni_pertama.user:
+        return (penghuni_pertama.user.first_name or penghuni_pertama.user.username).strip()
+    return "-"
+
+
+def _pastikan_tagihan_kamar_aktif(kamar, penghuni_referensi=None):
+    if not kamar:
+        return
+    penghuni_utama = (
+        Penghuni.objects.filter(kamar=kamar, status_aktif=True)
+        .order_by('tanggal_masuk', 'id')
+        .first()
+    ) or penghuni_referensi
+    if not penghuni_utama:
+        return
+
+    hari_ini = now().date()
+    periode_ini = f"{NAMA_BULAN_ID[hari_ini.month]} {hari_ini.year}"
+
+    tagihan_bulan_ini = Tagihan.objects.filter(
+        penghuni__kamar=kamar,
+        periode__iexact=periode_ini
+    ).first()
+
+    nominal = kamar.harga_sewa
+    if not tagihan_bulan_ini:
+        jatuh_tempo = _jatuh_tempo_siklus_masuk(penghuni_utama.tanggal_masuk, hari_ini)
+        Tagihan.objects.create(
+            penghuni=penghuni_utama,
+            kamar=kamar,
+            nama_penghuni_snapshot=_label_penghuni_kamar(kamar, penghuni_utama, nominal),
+            periode=periode_ini,
+            nominal=nominal,
+            jatuh_tempo=jatuh_tempo,
+            status='belum_dibayar'
+        )
+    elif tagihan_bulan_ini.status in ['belum_dibayar', 'terlambat', 'ditolak']:
+        tagihan_bulan_ini.nominal = nominal
+        tagihan_bulan_ini.kamar = kamar
+        tagihan_bulan_ini.nama_penghuni_snapshot = _label_penghuni_kamar(kamar, penghuni_utama, nominal)
+        tagihan_bulan_ini.save(update_fields=['nominal', 'kamar', 'nama_penghuni_snapshot'])
+    elif tagihan_bulan_ini.status == 'lunas' and penghuni_referensi and penghuni_referensi.pk != tagihan_bulan_ini.penghuni_id:
+        selisih = max(0, nominal - (tagihan_bulan_ini.nominal or 0))
+        if selisih > 0 and not Tagihan.objects.filter(penghuni=penghuni_referensi, kamar=kamar, periode__iexact=periode_ini).exists():
+            jatuh_tempo = _jatuh_tempo_siklus_masuk(penghuni_referensi.tanggal_masuk, hari_ini)
+            Tagihan.objects.create(
+                penghuni=penghuni_referensi,
+                kamar=kamar,
+                nama_penghuni_snapshot=f"{(penghuni_referensi.user.first_name or penghuni_referensi.user.username).strip()} (Tambahan Berdua)",
+                periode=periode_ini,
+                nominal=selisih,
+                jatuh_tempo=jatuh_tempo,
+                status='belum_dibayar'
+            )
+
+
+def _rapikan_nama_kategori(raw: str) -> str:
+    bersih = re.sub(r'\s+', ' ', (raw or '').strip())
+    if not bersih:
+        return ''
+    return ' '.join(w if w.isupper() and len(w) <= 4 else w.capitalize() for w in bersih.split(' '))
