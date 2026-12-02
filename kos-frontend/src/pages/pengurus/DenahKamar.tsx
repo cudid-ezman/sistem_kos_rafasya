@@ -234,17 +234,12 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
         const namaTagihan = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
         return [...namaPenghuniAktif].some((n) => namaTagihan === n || namaTagihan.includes(n));
       };
-      let tgKamar = tagihan.filter(
+      const tgKamar = tagihan.filter(
         (t) =>
           t.nomor_kamar === k.nomor_kamar &&
           t.periode === periode &&
           cocokPenghuniAktif(t)
       );
-      if (tgKamar.length === 0 && huni.length > 0 && periode === periodeDefault) {
-        tgKamar = tagihan.filter(
-          (t) => t.nomor_kamar === k.nomor_kamar && cocokPenghuniAktif(t)
-        );
-      }
 
       const per = new Map<string, Tagihan>();
       [...tgKamar]
@@ -628,7 +623,12 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
                   </div>
 
                   {dipilih.penghuni.map((p, idx) => {
-                    const tg = dipilih.tagihan.find((t) => t.nama_penghuni === p.nama_lengkap);
+                    const namaLow = (p.nama_lengkap || '').trim().toLowerCase();
+                    const tg =
+                      dipilih.tagihan.find((t) => {
+                        const nt = (t.nama_penghuni || '').trim().toLowerCase();
+                        return nt === namaLow || nt.split('&').map((s) => s.trim()).includes(namaLow);
+                      }) ?? (dipilih.tagihan.length === 1 ? dipilih.tagihan[0] : undefined);
                     const stTg = tg ? statusDariTagihan(tg) : 'tanpa_tagihan';
                     const { hari, denda } = tg ? hitungDenda(tg) : { hari: 0, denda: 0 };
                     const total = tg ? Number(tg.nominal) + denda : 0;
