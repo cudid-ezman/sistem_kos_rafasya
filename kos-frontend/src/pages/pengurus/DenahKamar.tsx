@@ -190,7 +190,25 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
     const now = new Date();
     return `${namaBulan[now.getMonth()]} ${now.getFullYear()}`;
   }, []);
-  const periodeDefault = daftarPeriode.includes(periodeBulanIni) ? periodeBulanIni : (daftarPeriode[0] ?? null);
+  const periodeDefault = useMemo(() => {
+    if (daftarPeriode.includes(periodeBulanIni)) return periodeBulanIni;
+    const namaAktif = new Set(
+      penghuni
+        .filter((p) => p.status_aktif)
+        .map((p) => (p.nama_lengkap || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const tagihanAktif = tagihan
+      .filter((t) => {
+        const nt = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
+        return [...namaAktif].some((n) => nt === n || nt.includes(n));
+      })
+      .sort((a, b) => a.jatuh_tempo.localeCompare(b.jatuh_tempo));
+    if (tagihanAktif.length > 0 && daftarPeriode.includes(tagihanAktif[0].periode)) {
+      return tagihanAktif[0].periode;
+    }
+    return daftarPeriode[0] ?? null;
+  }, [daftarPeriode, periodeBulanIni, penghuni, tagihan]);
   const periode = periodePilihan && daftarPeriode.includes(periodePilihan) ? periodePilihan : periodeDefault;
 
   const items = useMemo<KamarDenah[]>(() => {
@@ -220,7 +238,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
         (t) =>
           t.nomor_kamar === k.nomor_kamar &&
           t.periode === periode &&
-          (t.status === 'lunas' || cocokPenghuniAktif(t))
+          cocokPenghuniAktif(t)
       );
       if (tgKamar.length === 0 && huni.length > 0 && periode === periodeDefault) {
         tgKamar = tagihan.filter(
