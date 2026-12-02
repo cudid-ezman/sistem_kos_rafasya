@@ -135,19 +135,19 @@ def _sinkron_status_kamar(kamar):
     if jumlah_aktif == 0:
         kamar.status = 'tersedia'
         kamar.tipe = 'individu'
-        kamar.biaya_fasilitas = 200000 if pakai_fasilitas else 0
+        kamar.biaya_fasilitas = 150000 if pakai_fasilitas else 0
         kamar.harga_sewa = kamar.harga_individu
     elif jumlah_aktif == 1:
         kamar.status = 'terisi'
         kamar.tipe = 'individu'
         if pakai_fasilitas:
-            kamar.biaya_fasilitas = 200000
+            kamar.biaya_fasilitas = 150000
         kamar.harga_sewa = kamar.harga_individu + kamar.biaya_fasilitas
     else:
         kamar.status = 'terisi'
         kamar.tipe = 'berdua'
         if pakai_fasilitas:
-            kamar.biaya_fasilitas = 310000
+            kamar.biaya_fasilitas = 300000
         kamar.harga_sewa = kamar.harga_berdua + kamar.biaya_fasilitas
 
     kamar.save(update_fields=['status', 'tipe', 'biaya_fasilitas', 'harga_sewa'])

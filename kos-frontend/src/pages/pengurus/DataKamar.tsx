@@ -474,8 +474,8 @@ export default function DataKamar() {
                 const tambahan = !pakaiFasilitas
                   ? 0
                   : editingJumlahPenghuni >= 2
-                    ? 310000
-                    : 200000;
+                    ? 300000
+                    : 150000;
                 setForm({ ...form, biaya_fasilitas: tambahan });
               }}
               className={inputCls}
@@ -484,13 +484,13 @@ export default function DataKamar() {
                 Tanpa Fasilitas Tambahan (Sendiri Rp550.000 · Berdua Rp800.000)
               </option>
               <option value="fasilitas">
-                Pakai Fasilitas Tambahan (Sendiri Rp750.000 · Berdua
-                Rp1.110.000)
+                Pakai Fasilitas Tambahan (Sendiri Rp700.000 · Berdua
+                Rp1.100.000)
               </option>
             </select>
             <p className="mt-1.5 text-xs text-ink-soft">
-              Tarif fasilitas otomatis menyesuaikan kapasitas kamar (+Rp200.000
-              sendiri, +Rp310.000 berdua) saat kamar terisi penghuni.
+              Tarif fasilitas otomatis menyesuaikan kapasitas kamar (+Rp150.000
+              sendiri, +Rp300.000 berdua) saat kamar terisi penghuni.
             </p>
           </div>
 
@@ -508,8 +508,8 @@ export default function DataKamar() {
                       ? 0
                       : (form.biaya_fasilitas ?? 0) > 0
                         ? editingJumlahPenghuni >= 2
-                          ? 310000
-                          : 200000
+                          ? 300000
+                          : 150000
                         : 0),
                 )}{" "}
                 / bulan
