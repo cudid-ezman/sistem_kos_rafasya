@@ -177,14 +177,25 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
     };
   }, [refreshKey, percobaan]);
 
-  // Daftar periode (terbaru dulu)
+  // Daftar periode yang memiliki tagihan penghuni aktif (diurutkan kronologis terdekat dulu)
   const daftarPeriode = useMemo(() => {
-    const terakhir = new Map<string, string>();
+    const namaAktif = new Set(
+      penghuni
+        .filter((p) => p.status_aktif)
+        .map((p) => (p.nama_lengkap || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const awal = new Map<string, string>();
     tagihan.forEach((t) => {
-      if (!terakhir.has(t.periode) || t.jatuh_tempo > (terakhir.get(t.periode) as string)) terakhir.set(t.periode, t.jatuh_tempo);
+      const nt = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
+      const milikAktif = [...namaAktif].some((n) => nt === n || nt.includes(n));
+      if (!milikAktif) return;
+      if (!awal.has(t.periode) || t.jatuh_tempo < (awal.get(t.periode) as string)) {
+        awal.set(t.periode, t.jatuh_tempo);
+      }
     });
-    return [...terakhir.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([p]) => p);
-  }, [tagihan]);
+    return [...awal.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([p]) => p);
+  }, [tagihan, penghuni]);
   const periodeBulanIni = useMemo(() => {
     const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     const now = new Date();
