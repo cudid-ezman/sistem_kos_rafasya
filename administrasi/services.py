@@ -195,41 +195,50 @@ def _pastikan_tagihan_kamar_aktif(kamar, penghuni_referensi=None):
         return
 
     hari_ini = localdate()
-    periode_ini = f"{NAMA_BULAN_ID[hari_ini.month]} {hari_ini.year}"
+    tgl_masuk = penghuni_utama.tanggal_masuk
 
-    tagihan_bulan_ini = Tagihan.objects.filter(
+    # Jika tanggal masuk berada di bulan/tahun mendatang (mis. 2027), terbitkan tagihan untuk periode tanggal masuk tersebut
+    if (tgl_masuk.year, tgl_masuk.month) > (hari_ini.year, hari_ini.month):
+        periode_target = f"{NAMA_BULAN_ID[tgl_masuk.month]} {tgl_masuk.year}"
+        jatuh_tempo_target = tgl_masuk
+    else:
+        periode_target = f"{NAMA_BULAN_ID[hari_ini.month]} {hari_ini.year}"
+        jatuh_tempo_target = _jatuh_tempo_siklus_masuk(tgl_masuk, hari_ini)
+
+    tagihan_target = Tagihan.objects.filter(
         penghuni__kamar=kamar,
-        periode__iexact=periode_ini
+        periode__iexact=periode_target
     ).first()
 
     nominal = kamar.harga_sewa
-    if not tagihan_bulan_ini:
-        jatuh_tempo = _jatuh_tempo_siklus_masuk(penghuni_utama.tanggal_masuk, hari_ini)
+    if not tagihan_target:
         Tagihan.objects.create(
             penghuni=penghuni_utama,
             kamar=kamar,
             nama_penghuni_snapshot=_label_penghuni_kamar(kamar, penghuni_utama, nominal),
-            periode=periode_ini,
+            periode=periode_target,
             nominal=nominal,
-            jatuh_tempo=jatuh_tempo,
+            jatuh_tempo=jatuh_tempo_target,
             status='belum_dibayar'
         )
-    elif tagihan_bulan_ini.status in ['belum_dibayar', 'terlambat', 'ditolak']:
-        tagihan_bulan_ini.nominal = nominal
-        tagihan_bulan_ini.kamar = kamar
-        tagihan_bulan_ini.nama_penghuni_snapshot = _label_penghuni_kamar(kamar, penghuni_utama, nominal)
-        tagihan_bulan_ini.save(update_fields=['nominal', 'kamar', 'nama_penghuni_snapshot'])
-    elif tagihan_bulan_ini.status == 'lunas' and penghuni_referensi and penghuni_referensi.pk != tagihan_bulan_ini.penghuni_id:
-        selisih = max(0, nominal - (tagihan_bulan_ini.nominal or 0))
-        if selisih > 0 and not Tagihan.objects.filter(penghuni=penghuni_referensi, kamar=kamar, periode__iexact=periode_ini).exists():
-            jatuh_tempo = _jatuh_tempo_siklus_masuk(penghuni_referensi.tanggal_masuk, hari_ini)
+    elif tagihan_target.status in ['belum_dibayar', 'terlambat', 'ditolak']:
+        tagihan_target.nominal = nominal
+        tagihan_target.kamar = kamar
+        tagihan_target.jatuh_tempo = jatuh_tempo_target
+        tagihan_target.nama_penghuni_snapshot = _label_penghuni_kamar(kamar, penghuni_utama, nominal)
+        tagihan_target.save(update_fields=['nominal', 'kamar', 'jatuh_tempo', 'nama_penghuni_snapshot'])
+    elif tagihan_target.status == 'lunas' and penghuni_referensi and penghuni_referensi.pk != tagihan_target.penghuni_id:
+        selisih = max(0, nominal - (tagihan_target.nominal or 0))
+        if selisih > 0 and not Tagihan.objects.filter(penghuni=penghuni_referensi, kamar=kamar, periode__iexact=periode_target).exists():
+            tgl_ref = penghuni_referensi.tanggal_masuk
+            jt_ref = tgl_ref if (tgl_ref.year, tgl_ref.month) > (hari_ini.year, hari_ini.month) else _jatuh_tempo_siklus_masuk(tgl_ref, hari_ini)
             Tagihan.objects.create(
                 penghuni=penghuni_referensi,
                 kamar=kamar,
                 nama_penghuni_snapshot=f"{(penghuni_referensi.user.first_name or penghuni_referensi.user.username).strip()} (Tambahan Berdua)",
-                periode=periode_ini,
+                periode=periode_target,
                 nominal=selisih,
-                jatuh_tempo=jatuh_tempo,
+                jatuh_tempo=jt_ref,
                 status='belum_dibayar'
             )
 
