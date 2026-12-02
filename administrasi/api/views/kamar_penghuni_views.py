@@ -105,18 +105,23 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
                 {'detail': 'Kata sandi awal minimal 8 karakter.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if User.objects.filter(username=no_kontak).exists() or Penghuni.objects.filter(no_kontak=no_kontak).exists():
-            return Response({'detail': 'Nomor WhatsApp sudah terdaftar di sistem.'}, status=status.HTTP_400_BAD_REQUEST)
+        penghuni_aktif_sama = Penghuni.objects.filter(no_kontak=no_kontak, status_aktif=True).first()
+        if penghuni_aktif_sama:
+            return Response(
+                {'detail': f'Nomor WhatsApp sudah terdaftar sebagai penghuni aktif ({penghuni_aktif_sama.user.first_name or no_kontak}).'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user_lama = User.objects.filter(username=no_kontak).first()
+        if user_lama:
+            profil_lama = getattr(user_lama, 'profiluser', None)
+            if profil_lama and profil_lama.role in ('pengurus', 'pemilik'):
+                return Response(
+                    {'detail': 'Nomor WhatsApp sudah terdaftar sebagai akun pengurus/pemilik.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
         with transaction.atomic():
-            user_baru = User.objects.create_user(
-                username=no_kontak,
-                email='',
-                password=password,
-                first_name=nama
-            )
-            ProfilUser.objects.create(user=user_baru, role='penghuni')
-
             try:
                 kamar = Kamar.objects.get(id=kamar_id)
             except (Kamar.DoesNotExist, ValueError, TypeError):
@@ -124,13 +129,49 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
             if Penghuni.objects.filter(kamar=kamar, status_aktif=True).count() >= 2:
                 return Response({'detail': 'Kamar ini sudah terisi penuh (maksimal 2 orang).'}, status=status.HTTP_400_BAD_REQUEST)
 
-            penghuni = Penghuni.objects.create(
-                user=user_baru,
-                kamar=kamar,
-                no_identitas=no_identitas or '-',
-                no_kontak=no_kontak,
-                tanggal_masuk=tanggal_masuk
-            )
+            penghuni_nonaktif = Penghuni.objects.select_related('user').filter(no_kontak=no_kontak, status_aktif=False).first()
+            if penghuni_nonaktif or user_lama:
+                user_target = penghuni_nonaktif.user if penghuni_nonaktif else user_lama
+                user_target.username = no_kontak
+                user_target.first_name = nama
+                user_target.is_active = True
+                user_target.set_password(password)
+                user_target.save(update_fields=['username', 'first_name', 'is_active', 'password'])
+                ProfilUser.objects.get_or_create(user=user_target, defaults={'role': 'penghuni'})
+
+                if penghuni_nonaktif:
+                    penghuni_nonaktif.kamar = kamar
+                    penghuni_nonaktif.no_identitas = no_identitas or penghuni_nonaktif.no_identitas or '-'
+                    penghuni_nonaktif.no_kontak = no_kontak
+                    penghuni_nonaktif.tanggal_masuk = tanggal_masuk
+                    penghuni_nonaktif.status_aktif = True
+                    penghuni_nonaktif.save()
+                    penghuni = penghuni_nonaktif
+                else:
+                    penghuni = Penghuni.objects.create(
+                        user=user_target,
+                        kamar=kamar,
+                        no_identitas=no_identitas or '-',
+                        no_kontak=no_kontak,
+                        tanggal_masuk=tanggal_masuk,
+                        status_aktif=True
+                    )
+            else:
+                user_baru = User.objects.create_user(
+                    username=no_kontak,
+                    email='',
+                    password=password,
+                    first_name=nama
+                )
+                ProfilUser.objects.create(user=user_baru, role='penghuni')
+                penghuni = Penghuni.objects.create(
+                    user=user_baru,
+                    kamar=kamar,
+                    no_identitas=no_identitas or '-',
+                    no_kontak=no_kontak,
+                    tanggal_masuk=tanggal_masuk
+                )
+
             _sinkron_status_kamar(kamar)
             _pastikan_tagihan_kamar_aktif(kamar, penghuni)
 
