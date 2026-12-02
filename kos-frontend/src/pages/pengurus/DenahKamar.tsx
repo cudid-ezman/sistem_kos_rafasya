@@ -185,7 +185,13 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
     });
     return [...terakhir.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([p]) => p);
   }, [tagihan]);
-  const periode = periodePilihan && daftarPeriode.includes(periodePilihan) ? periodePilihan : (daftarPeriode[0] ?? null);
+  const periodeBulanIni = useMemo(() => {
+    const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const now = new Date();
+    return `${namaBulan[now.getMonth()]} ${now.getFullYear()}`;
+  }, []);
+  const periodeDefault = daftarPeriode.includes(periodeBulanIni) ? periodeBulanIni : (daftarPeriode[0] ?? null);
+  const periode = periodePilihan && daftarPeriode.includes(periodePilihan) ? periodePilihan : periodeDefault;
 
   const items = useMemo<KamarDenah[]>(() => {
     const dasar = kamar.map((k) => {
@@ -202,7 +208,25 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
 
     return dasar.map(({ k, blok, nomor }) => {
       const huni = penghuni.filter((p) => p.nomor_kamar === k.nomor_kamar && p.status_aktif);
-      const tgKamar = tagihan.filter((t) => t.nomor_kamar === k.nomor_kamar && t.periode === periode);
+      const namaPenghuniAktif = new Set(
+        huni.map((p) => (p.nama_lengkap || '').trim().toLowerCase()).filter(Boolean)
+      );
+      const cocokPenghuniAktif = (t: Tagihan) => {
+        if (namaPenghuniAktif.size === 0) return false;
+        const namaTagihan = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
+        return [...namaPenghuniAktif].some((n) => namaTagihan === n || namaTagihan.includes(n));
+      };
+      let tgKamar = tagihan.filter(
+        (t) =>
+          t.nomor_kamar === k.nomor_kamar &&
+          t.periode === periode &&
+          (t.status === 'lunas' || cocokPenghuniAktif(t))
+      );
+      if (tgKamar.length === 0 && huni.length > 0 && periode === periodeDefault) {
+        tgKamar = tagihan.filter(
+          (t) => t.nomor_kamar === k.nomor_kamar && cocokPenghuniAktif(t)
+        );
+      }
 
       const per = new Map<string, Tagihan>();
       [...tgKamar]

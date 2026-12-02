@@ -394,6 +394,13 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
                             t.nominal = penghuni.kamar.harga_sewa
                             t.save(update_fields=['kamar', 'penghuni', 'nama_penghuni_snapshot', 'nominal'])
 
+                else:
+                    # Penghuni checkout dan kamar lama menjadi kosong: hapus tagihan belum lunas milik penghuni tersebut
+                    Tagihan.objects.filter(
+                        Q(kamar=kamar_lama) | Q(kamar__isnull=True, penghuni=penghuni),
+                        penghuni=penghuni,
+                        status__in=['belum_dibayar', 'ditolak', 'terlambat'],
+                    ).delete()
                 # Pastikan seluruh tagihan belum lunas di kamar tujuan ikut tersinkron (misal berubah dari 1 orang -> 2 orang)
                 if penghuni.status_aktif and penghuni.kamar:
                     penghuni_utama_tujuan = (
