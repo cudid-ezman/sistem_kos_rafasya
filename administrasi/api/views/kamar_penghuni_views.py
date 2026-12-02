@@ -117,7 +117,10 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
             )
             ProfilUser.objects.create(user=user_baru, role='penghuni')
 
-            kamar = Kamar.objects.get(id=kamar_id)
+            try:
+                kamar = Kamar.objects.get(id=kamar_id)
+            except (Kamar.DoesNotExist, ValueError, TypeError):
+                return Response({'detail': 'Kamar yang dipilih tidak valid atau tidak ditemukan.'}, status=status.HTTP_400_BAD_REQUEST)
             if Penghuni.objects.filter(kamar=kamar, status_aktif=True).count() >= 2:
                 return Response({'detail': 'Kamar ini sudah terisi penuh (maksimal 2 orang).'}, status=status.HTTP_400_BAD_REQUEST)
 

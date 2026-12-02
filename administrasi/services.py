@@ -194,7 +194,7 @@ def _pastikan_tagihan_kamar_aktif(kamar, penghuni_referensi=None):
     if not penghuni_utama:
         return
 
-    hari_ini = now().date()
+    hari_ini = localdate()
     periode_ini = f"{NAMA_BULAN_ID[hari_ini.month]} {hari_ini.year}"
 
     tagihan_bulan_ini = Tagihan.objects.filter(
