@@ -320,6 +320,20 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
             if penghuni.kamar and penghuni.kamar != kamar_lama:
                 _sinkron_status_kamar(penghuni.kamar)
 
+            # 3b. Jika tanggal_masuk diubah pada kamar yang sama, bersihkan tagihan belum lunas yang jatuh temponya sebelum tanggal_masuk baru dan terbitkan tagihan periode yang sesuai
+            if tanggal_masuk is not None and penghuni.status_aktif and penghuni.kamar and kamar_lama == penghuni.kamar:
+                penghuni_utama_kamar = (
+                    Penghuni.objects.filter(kamar=penghuni.kamar, status_aktif=True)
+                    .order_by('tanggal_masuk', 'id')
+                    .first()
+                ) or penghuni
+                Tagihan.objects.filter(
+                    Q(kamar=penghuni.kamar) | Q(kamar__isnull=True, penghuni__kamar=penghuni.kamar),
+                    status__in=['belum_dibayar', 'ditolak', 'terlambat'],
+                    jatuh_tempo__lt=penghuni_utama_kamar.tanggal_masuk,
+                ).delete()
+                _pastikan_tagihan_kamar_aktif(penghuni.kamar, penghuni_utama_kamar)
+
             # 4. Penanganan tagihan saat pindah kamar / checkout:
             pindah_kamar = bool(kamar_lama and penghuni.kamar and kamar_lama != penghuni.kamar)
             keluar_kamar_lama = bool(kamar_lama and kamar_lama != penghuni.kamar)
