@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { tagihanService } from '../../services/tagihanService';
 import type { TransaksiLaporan } from '../../types/kos';
-import { rupiah, tglAngka } from '../../lib/format';
+import { hariIniISO, rupiah, tglAngka } from '../../lib/format';
 import {
   buatGrafik,
   filterPeriode,
@@ -80,7 +80,7 @@ export default function LaporanKeuangan() {
   const terfilter = useMemo(
     () =>
       filterPeriode(transaksi, mode, anchor).sort(
-        (a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime()
+        (a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime() || b.id - a.id
       ),
     [transaksi, mode, anchor]
   );
@@ -94,7 +94,7 @@ export default function LaporanKeuangan() {
   );
   const perubahan = sebelumnya === null ? null : persenPerubahan(total, sebelumnya);
   const grafik = useMemo(() => buatGrafik(transaksi, mode, anchor), [transaksi, mode, anchor]);
-  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar);
+  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar && !t.tanggal_verifikasi);
 
   const tersaring = useMemo(() => {
     const q = cari.trim().toLowerCase();
@@ -147,10 +147,10 @@ export default function LaporanKeuangan() {
   const handleExportExcel = () => {
     setMenuCetakTerbuka(false);
     const teksPeriode = labelPeriode(mode, anchor);
-    const tanggalCetak = tglAngka(new Date().toISOString().slice(0, 10));
+    const tanggalCetak = tglAngka(hariIniISO());
 
     const aoa: (string | number)[][] = [
-      ['LAPORAN KEUANGAN PEMASUKAN SEWA - KOST PUTRA RAFFASYA'],
+      ['LAPORAN KEUANGAN PEMASUKAN SEWA - KOS PUTRA RAFFASYA'],
       [`Periode: ${teksPeriode}`],
       [`Dicetak pada: ${tanggalCetak} | Total Transaksi: ${barisLaporanTerstruktur.length}`],
       [],
@@ -253,6 +253,8 @@ export default function LaporanKeuangan() {
             <div ref={menuCetakRef} className="relative">
               <button
                 type="button"
+                aria-expanded={menuCetakTerbuka}
+                aria-haspopup="menu"
                 onClick={() => setMenuCetakTerbuka((v) => !v)}
                 className={btnPrimary}
               >
@@ -449,7 +451,7 @@ export default function LaporanKeuangan() {
                 Dokumen Administrasi &amp; Keuangan
               </p>
               <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-slate-900">
-                KOST PUTRA RAFFASYA
+                KOS PUTRA RAFFASYA
               </h1>
               <p className="text-xs text-slate-600">
                 Jl. Balam Sakti Gang Kuantan, Kel. Simpang Baru, Kec. Bina Widya (Panam), Pekanbaru, Riau
@@ -461,7 +463,7 @@ export default function LaporanKeuangan() {
                 Periode: <span className="font-semibold">{labelPeriode(mode, anchor)}</span>
               </p>
               <p>
-                Dicetak: {tglAngka(new Date().toISOString().slice(0, 10))} •{' '}
+                Dicetak: {tglAngka(hariIniISO())} •{' '}
                 {barisLaporanTerstruktur.length} transaksi
               </p>
               {cari.trim() && <p className="text-[11px] text-slate-500">Filter: &ldquo;{cari.trim()}&rdquo;</p>}
@@ -548,8 +550,8 @@ export default function LaporanKeuangan() {
 
         <div className="mt-8 flex justify-end text-xs text-slate-800">
           <div className="w-56 text-center">
-            <p>Pekanbaru, {tglAngka(new Date().toISOString().slice(0, 10))}</p>
-            <p className="font-semibold">Pemilik Kost Putra Raffasya</p>
+            <p>Pekanbaru, {tglAngka(hariIniISO())}</p>
+            <p className="font-semibold">Pemilik Kos Putra Raffasya</p>
             <div className="h-14" />
             <p className="border-t border-slate-400 pt-1 font-semibold">( ______________________ )</p>
           </div>
