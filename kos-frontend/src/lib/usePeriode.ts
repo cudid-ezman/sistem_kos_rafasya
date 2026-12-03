@@ -18,7 +18,20 @@ export function usePeriode() {
 
   const ubah = useCallback(
     (modeBaru: ModePeriode, anchorBaru: Date) => {
-      setParams(modeBaru === 'semua' ? {} : { mode: modeBaru, tgl: keISO(anchorBaru) }, { replace: true });
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (modeBaru === semua) {
+            next.delete(mode);
+            next.delete(tgl);
+          } else {
+            next.set(mode, modeBaru);
+            next.set(tgl, keISO(anchorBaru));
+          }
+          return next;
+        },
+        { replace: true }
+      );
     },
     [setParams]
   );
