@@ -37,16 +37,20 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         password,
       });
 
+      const profileRes = await api.get<UserProfile>("/me/", {
+        headers: { Authorization: `Bearer ${loginRes.data.access}` },
+      });
+
       localStorage.setItem("access_token", loginRes.data.access);
       localStorage.setItem("refresh_token", loginRes.data.refresh);
-
-      const profileRes = await api.get<UserProfile>("/me/");
       onLoginSuccess(profileRes.data);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.status === 401) {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      if (axios.isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 400)) {
         setError({
           title: "Gagal Masuk",
-          message: "Username, atau kata sandi salah.",
+          message: "Nomor WhatsApp, username, atau kata sandi salah.",
         });
       } else {
         setError({
