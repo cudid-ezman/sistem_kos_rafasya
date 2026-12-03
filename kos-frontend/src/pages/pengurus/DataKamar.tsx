@@ -291,7 +291,7 @@ export default function DataKamar() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="tabel-lekat w-full">
                   <thead className="bg-cream/50">
                     <tr>
                       <th className={thCls}>No. Kamar</th>
