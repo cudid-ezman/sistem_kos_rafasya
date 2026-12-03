@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Atap } from '../../components/admin/DashboardParts';
 import { Link, useNavigate } from 'react-router-dom';
 import { keluhanService } from '../../services/keluhanService';
+import { extractMessages } from '../../services/authService';
 import type { KategoriKeluhan } from '../../types/kos';
 import { usePortal } from '../../components/portal/portalContext';
 import { useToast } from '../../components/portal/toastContext';
@@ -61,7 +62,7 @@ export default function BuatKeluhan() {
       navigate('/dashboard/keluhan-saya', { replace: true });
     } catch (err) {
       console.error('Gagal mengirim keluhan', err);
-      setGalat('Keluhan belum terkirim. Periksa isianmu lalu coba lagi.');
+      setGalat(extractMessages(err, 'Keluhan belum terkirim. Periksa isianmu lalu coba lagi.')[0]);
     } finally {
       setKirim(false);
     }
@@ -115,6 +116,7 @@ export default function BuatKeluhan() {
               <div className="mt-3">
                 <input
                   type="text"
+                  aria-label="Nama kategori baru"
                   maxLength={80}
                   value={kategoriBaru}
                   onChange={(e) => setKategoriBaru(e.target.value)}
