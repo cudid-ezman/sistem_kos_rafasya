@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+import sys
 import threading
 import urllib.error
 import urllib.parse
@@ -115,7 +116,7 @@ def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: st
         nomor_tujuan=nomor_wa, referensi_kode=referensi_kode, status_kirim__in=["simulasi", "terkirim"]
     ).exists():
         return
-    if sync:
+    if sync or ('test' in sys.argv):
         _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode)
     else:
         t = threading.Thread(
