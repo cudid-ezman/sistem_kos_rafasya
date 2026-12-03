@@ -31,6 +31,15 @@ class KamarListCreateAPI(generics.ListCreateAPIView):
             return [IsPengurus()]
         return [IsAuthenticated()]
 
+    def get_queryset(self):
+        user = self.request.user
+        role = getattr(getattr(user, 'profiluser', None), 'role', '')
+        if user.is_superuser or role in ('pengurus', 'pemilik'):
+            return Kamar.objects.all().order_by('nomor_kamar')
+        return Kamar.objects.filter(
+            penghuni__user=user, penghuni__status_aktif=True
+        ).distinct().order_by('nomor_kamar')
+
     def perform_create(self, serializer):
         kamar = serializer.save()
         _sinkron_status_kamar(kamar)
