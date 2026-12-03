@@ -237,7 +237,7 @@ export default function ResetPassword() {
               />
             </div>
             <p className="mt-1.5 text-xs text-ink-soft">
-              Kode berlaku 10 menit. Periksa pesan WhatsApp masuk dari Kost Putra Raffasya.
+              Kode berlaku 10 menit. Periksa pesan WhatsApp masuk dari Kos Putra Raffasya.
             </p>
           </div>
 
@@ -296,7 +296,20 @@ export default function ResetPassword() {
         </form>
       )}
 
-      <div className="mt-6 border-t border-slate-200 pt-5 text-center">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-200 pt-5 text-center">
+        {tahap === 'password' && (
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => {
+              setTahap('otp');
+              setBanner(null);
+            }}
+            className="cursor-pointer text-[13px] font-medium text-kos-600 hover:text-kos-700 hover:underline disabled:opacity-50"
+          >
+            Ubah nomor / kirim ulang OTP
+          </button>
+        )}
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft hover:text-ink hover:underline"
