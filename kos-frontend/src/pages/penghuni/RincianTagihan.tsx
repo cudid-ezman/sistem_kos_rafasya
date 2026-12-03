@@ -14,6 +14,7 @@ import {
   hariIniISO,
 } from '../../lib/format';
 import { tagihanService } from '../../services/tagihanService';
+import { extractMessages } from '../../services/authService';
 import { useToast } from '../../components/portal/toastContext';
 import { usePortal } from '../../components/portal/portalContext';
 import PageHeader from '../../components/portal/PageHeader';
@@ -115,11 +116,8 @@ export default function RincianTagihan() {
       toast.success('Pengajuan perpanjangan jatuh tempo berhasil dikirim ke pengurus.');
       setBukaAjukan(false);
       await reload();
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
-        'Gagal mengirim pengajuan perpanjangan.';
-      toast.error(msg);
+    } catch (err) {
+      toast.error(extractMessages(err, 'Gagal mengirim pengajuan perpanjangan.')[0]);
     } finally {
       setMengajukan(false);
     }
@@ -141,7 +139,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}td{border-bottom:1px s
 ${baris('Periode', t.periode)}${baris('Nominal tagihan', rupiah(t.nominal))}${denda > 0 ? baris(`Denda keterlambatan (${hari} hari)`, rupiah(denda)) : ''}
 ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tanggal verifikasi', tglAngka(buktiDiterima?.tanggal_verifikasi))}</table>
 <div class="total"><span>Total dibayar</span><b>${esc(rupiah(total))}</b></div>
-<p style="margin-top:28px;font-size:12px;color:#5d6054">Dokumen ini dibuat otomatis oleh Sistem Kost Putra Raffasya dan sah tanpa tanda tangan.</p>
+<p style="margin-top:28px;font-size:12px;color:#5d6054">Dokumen ini dibuat otomatis oleh Sistem Kos Putra Raffasya dan sah tanpa tanda tangan.</p>
 <script>window.onload=function(){window.print()}</script></body></html>`);
     w.document.close();
   };
@@ -380,8 +378,9 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                     </p>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-ink">Alasan Pengunduran</label>
+                    <label htmlFor="alasan-perpanjangan" className="mb-1 block text-xs font-semibold text-ink">Alasan Pengunduran</label>
                     <textarea
+                      id="alasan-perpanjangan"
                       required
                       rows={2}
                       minLength={5}
@@ -450,7 +449,7 @@ function BuktiKartu({ b, judul }: { b: import('../../types/kos').BuktiPembayaran
         <a
           href={b.berkas}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="shrink-0 text-xs font-semibold text-kos-700 hover:underline"
         >
           Lihat
