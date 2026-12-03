@@ -59,7 +59,8 @@ function App() {
 
   const handleLoginSuccess = (userData: UserProfile) => {
     setUser(userData);
-    navigate("/dashboard");
+    const isPenghuni = (userData.role || "").toLowerCase() === "penghuni";
+    navigate(isPenghuni ? "/dashboard/beranda" : "/dashboard", { replace: true });
   };
 
   const handleLogout = () => {
@@ -146,23 +147,38 @@ function App() {
         </Route>
       </Route>
 
-      {/* Route Dilindungi (Pengurus & Pemilik) */}
-      <Route element={<ProtectedRoute user={user} />}>
+      {/* Redirect /dashboard khusus penghuni ke /dashboard/beranda */}
+      <Route
+        element={
+          <ProtectedRoute user={user} allowedRoles={["penghuni"]} />
+        }
+      >
+        <Route
+          path="/dashboard"
+          element={<Navigate to="/dashboard/beranda" replace />}
+        />
+      </Route>
+
+      {/* Dashboard Utama (Pengurus & Pemilik) */}
+      <Route
+        element={
+          <ProtectedRoute user={user} allowedRoles={["pengurus", "pemilik"]} />
+        }
+      >
         <Route
           element={<DashboardLayout user={user!} onLogout={handleLogout} />}
         >
-          <Route
-            path="/dashboard"
-            element={
-              (user?.role || "").toLowerCase() === "penghuni" ? (
-                <Navigate to="/dashboard/beranda" replace />
-              ) : (
-                <Beranda user={user!} />
-              )
-            }
-          />
+          <Route path="/dashboard" element={<Beranda user={user!} />} />
+        </Route>
+      </Route>
 
-          {/* Rute Pengurus */}
+      {/* Rute Khusus Pengurus */}
+      <Route
+        element={<ProtectedRoute user={user} allowedRoles={["pengurus"]} />}
+      >
+        <Route
+          element={<DashboardLayout user={user!} onLogout={handleLogout} />}
+        >
           <Route path="/dashboard/kamar" element={<DataKamar />} />
           <Route path="/dashboard/penghuni" element={<DataPenghuni />} />
           <Route
@@ -179,8 +195,16 @@ function App() {
             path="/dashboard/pengaturan"
             element={<PengaturanTemplateWA />}
           />
+        </Route>
+      </Route>
 
-          {/* Rute Pemilik */}
+      {/* Rute Khusus Pemilik */}
+      <Route
+        element={<ProtectedRoute user={user} allowedRoles={["pemilik"]} />}
+      >
+        <Route
+          element={<DashboardLayout user={user!} onLogout={handleLogout} />}
+        >
           <Route path="/dashboard/laporan" element={<LaporanKeuangan />} />
           <Route path="/dashboard/keluhan-pemilik" element={<KeluhanPemilik />} />
           <Route path="/dashboard/kelola-akun" element={<KelolaAkun />} />
