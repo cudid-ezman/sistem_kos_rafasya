@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { keluhanService } from '../../services/keluhanService';
+import { extractMessages } from '../../services/authService';
 import type { Keluhan } from '../../types/kos';
 import { inisial, rupiah, tglAngka, tglPendek } from '../../lib/format';
 import PageHeader from '../../components/portal/PageHeader';
@@ -120,7 +121,7 @@ export default function KeluhanPemilik() {
       window.dispatchEvent(new Event('kos:refresh-badge'));
     } catch (err) {
       console.error('Gagal mengirim feedback pemilik', err);
-      toast.error('Gagal menyimpan respon pemilik.');
+      toast.error(extractMessages(err, 'Gagal menyimpan respon pemilik.')[0]);
     } finally {
       setSubmitting(false);
     }
@@ -225,7 +226,7 @@ export default function KeluhanPemilik() {
                         </span>
                         <p className="mt-1.5 text-sm text-ink">{k.deskripsi}</p>
                         {k.foto && (
-                          <a href={k.foto} target="_blank" rel="noreferrer" className="mt-2 inline-block">
+                          <a href={k.foto} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block">
                             <img
                               src={k.foto}
                               alt="Bukti kerusakan"
@@ -290,7 +291,7 @@ export default function KeluhanPemilik() {
                   : 'Tidak mengajukan dana'}
               </p>
               {terpilih.foto && (
-                <a href={terpilih.foto} target="_blank" rel="noreferrer">
+                <a href={terpilih.foto} target="_blank" rel="noopener noreferrer">
                   <img
                     src={terpilih.foto}
                     alt="Foto kerusakan"
