@@ -85,12 +85,16 @@ export default function TagihanSaya() {
 
   const { harusBayar, total, ditolak, adaDenda, terdekat, terakhirLunas } = ringkasan;
   const terlambatHari = terdekat ? hitungDenda(terdekat).hari : 0;
-  const sisaHari = terdekat ? hariSelisih(new Date(), parseTanggal(terdekat.jatuh_tempo)) : 0;
+  const tenggatEfektif =
+    terdekat?.status_perpanjangan === 'disetujui' && terdekat.tanggal_perpanjangan
+      ? terdekat.tanggal_perpanjangan
+      : terdekat?.jatuh_tempo;
+  const sisaHari = tenggatEfektif ? Math.max(0, hariSelisih(new Date(), parseTanggal(tenggatEfektif))) : 0;
 
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: 'Beranda' }, { label: 'Tagihan Saya' }]}
+        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Tagihan Saya' }]}
         title="Tagihan Saya"
         subtitle="Kelola riwayat tagihan sewa kamar kos dan konfirmasi status pembayaranmu secara berkala."
       />
@@ -133,7 +137,7 @@ export default function TagihanSaya() {
             <div className="p-6">
               <dt className="text-sm text-ink-soft">Jatuh tempo berikutnya</dt>
               <dd className={`mt-1 font-display text-2xl font-bold ${terlambatHari > 0 ? 'text-rose-700' : 'text-ink'}`}>
-                {terdekat ? tglPendek(terdekat.jatuh_tempo) : '—'}
+                {tenggatEfektif ? tglPendek(tenggatEfektif) : '—'}
               </dd>
               <dd className="mt-1 text-[13px] font-medium">
                 {terdekat ? (
@@ -149,7 +153,7 @@ export default function TagihanSaya() {
             </div>
             <div className="p-6">
               <dt className="text-sm text-ink-soft">Pembayaran terakhir yang terverifikasi</dt>
-              <dd className="mt-1 font-display text-2xl font-bold text-ink">{terakhirLunas ? rupiah(terakhirLunas.nominal) : '—'}</dd>
+              <dd className="mt-1 font-display text-2xl font-bold text-ink">{terakhirLunas ? rupiah(totalTagihan(terakhirLunas)) : '—'}</dd>
               <dd className="mt-1 text-[13px] text-ink-soft capitalize">
                 {terakhirLunas ? `Periode ${terakhirLunas.periode}` : 'Belum ada pembayaran'}
               </dd>
@@ -229,6 +233,7 @@ export default function TagihanSaya() {
             </p>
             <button
               type="button"
+              aria-expanded={lihatMendatang}
               onClick={() => setLihatMendatang((v) => !v)}
               className="cursor-pointer text-xs font-semibold text-kos-700 hover:underline"
             >
