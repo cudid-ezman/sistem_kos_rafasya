@@ -87,6 +87,7 @@ export default function UbahPasswordModal({ open, onClose }: Props) {
           <input
             id="pw-lama"
             type="password"
+            autoComplete="current-password"
             required
             value={passwordLama}
             onChange={(e) => {
@@ -104,6 +105,7 @@ export default function UbahPasswordModal({ open, onClose }: Props) {
           <input
             id="pw-baru"
             type="password"
+            autoComplete="new-password"
             required
             minLength={8}
             value={passwordBaru}
@@ -122,6 +124,7 @@ export default function UbahPasswordModal({ open, onClose }: Props) {
           <input
             id="pw-konfirmasi"
             type="password"
+            autoComplete="new-password"
             required
             value={konfirmasi}
             onChange={(e) => {
@@ -133,7 +136,7 @@ export default function UbahPasswordModal({ open, onClose }: Props) {
           />
         </div>
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={handleClose} className={btnOutline}>
+          <button type="button" disabled={loading} onClick={handleClose} className={btnOutline}>
             Batal
           </button>
           <button type="submit" disabled={loading} className={btnPrimary}>
