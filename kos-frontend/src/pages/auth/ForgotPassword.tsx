@@ -46,7 +46,7 @@ export default function ForgotPassword() {
     <AuthLayout showHelp={false}>
       <h2 className="text-2xl font-bold tracking-tight text-kos-950">Lupa Kata Sandi</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-        Masukkan nomor WhatsApp yang terdaftar pada akun Kost Raffasya Anda. Kami akan mengirimkan{' '}
+        Masukkan nomor WhatsApp yang terdaftar pada akun Kos Raffasya Anda. Kami akan mengirimkan{' '}
         <span className="font-semibold text-ink">kode OTP 6 digit</span> ke WhatsApp Anda untuk mengatur ulang kata sandi.
       </p>
 
@@ -70,7 +70,7 @@ export default function ForgotPassword() {
           invalid={hasError}
           hint={
             hasError && status.message === 'Nomor WhatsApp tidak terdaftar'
-              ? 'Nomor WhatsApp tidak ditemukan dalam sistem Kost Putra Raffasya.'
+              ? 'Nomor WhatsApp tidak ditemukan dalam sistem Kos Putra Raffasya.'
               : 'Pastikan nomor WhatsApp aktif dan sesuai dengan yang didaftarkan pengurus kos.'
           }
           disabled={isLoading}
