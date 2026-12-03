@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import axios from "axios";
+import { extractMessages } from "../../services/authService";
 import { useSearchParams } from "react-router-dom";
 import { tagihanService } from "../../services/tagihanService";
 import type { Tagihan } from "../../types/kos";
@@ -105,11 +105,8 @@ export default function DataTagihan() {
           : `Pengajuan perpanjangan Kamar ${t.nomor_kamar || ""} ditolak.`,
       );
       await fetchTagihan();
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data
-          ?.detail || "Gagal memproses pengajuan perpanjangan.";
-      toast.error(msg);
+    } catch (err) {
+      toast.error(extractMessages(err, "Gagal memproses pengajuan perpanjangan.")[0]);
     } finally {
       setMemprosesDispensasiId(null);
     }
@@ -120,11 +117,8 @@ export default function DataTagihan() {
     try {
       const res = await tagihanService.ingatkanTagihan(t.id);
       toast.success(res.data?.detail || `Pengingat WA terkirim ke ${t.nama_penghuni || "penghuni"}.`);
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data
-          ?.detail || "Gagal mengirim pengingat WhatsApp.";
-      toast.error(msg);
+    } catch (err) {
+      toast.error(extractMessages(err, "Gagal mengirim pengingat WhatsApp.")[0]);
     } finally {
       setMengingatkanId(null);
     }
@@ -173,12 +167,10 @@ export default function DataTagihan() {
       toast.success(res.data?.detail || "Tagihan bulanan berhasil dibuat.");
       setGenOpen(false);
       await fetchTagihan();
+      window.dispatchEvent(new Event("kos:refresh-badge"));
     } catch (error) {
       console.error("Gagal generate tagihan", error);
-      const pesan = axios.isAxiosError(error)
-        ? error.response?.data?.detail
-        : null;
-      toast.error(pesan || "Generate tagihan gagal. Coba lagi.");
+      toast.error(extractMessages(error, "Generate tagihan gagal. Coba lagi.")[0]);
     } finally {
       setIsGenerating(false);
     }
