@@ -30,7 +30,8 @@ export function buatNotifikasi(
 
   // 1. Pembayaran ditolak (bukti terbaru per tagihan)
   const sudahDitolak = new Set<number>();
-  for (const b of bukti) {
+  const buktiTerbaru = [...bukti].sort((a, b) => b.id - a.id);
+  for (const b of buktiTerbaru) {
     const t = tagihan.find((x) => x.id === b.tagihan);
     if (
       b.status === "ditolak" &&
