@@ -27,6 +27,14 @@ def _rp(nominal) -> str:
     return f"Rp {int(round(float(nominal or 0))):,}".replace(",", ".")
 
 
+def _tgl_id(tgl) -> str:
+    if not tgl:
+        return "-"
+    if hasattr(tgl, "strftime"):
+        return tgl.strftime("%d-%m-%Y")
+    return str(tgl)
+
+
 def _penerima_kamar(tagihan):
     """Kembalikan list penghuni aktif yang terkait dengan tagihan (1 atau 2 orang jika kamar berdua)."""
     if tagihan.kamar_id:
@@ -56,7 +64,7 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
             respons_gateway="WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi).",
         )
         print(f"[WA SIMULASI -> {tujuan_role.upper()} {nomor_wa}] ({jenis_event})\n{pesan}\n")
-        return
+        return True
 
     try:
         if "fonnte.com" in url.lower():
@@ -121,17 +129,14 @@ def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: st
 
 
 def _render_template_db(kode: str, default_judul: str, default_isi: str, context: dict) -> str:
-    from .models import TemplatePesanWA
-    tpl, _ = TemplatePesanWA.objects.get_or_create(
-        kode=kode,
-        defaults={
-            "judul": default_judul,
-            "isi": default_isi,
-        },
-    )
-    teks = tpl.isi or default_isi
+    from .models import DEFAULT_TEMPLATE_WA, TemplatePesanWA
+    if kode in DEFAULT_TEMPLATE_WA:
+        tpl = TemplatePesanWA.objects.filter(kode=kode).first()
+        teks = (tpl.isi if tpl and tpl.isi.strip() else default_isi)
+    else:
+        teks = default_isi
     for k, v in context.items():
-        teks = teks.replace("{" + k + "}", str(v))
+        teks = teks.replace("{" + k + "}", str(v if v is not None else ""))
     return teks
 
 # === TEMPLATE EVENT NOTIFIKASI ===
@@ -172,7 +177,7 @@ def wa_verifikasi_pembayaran(bukti, aksi: str, catatan: str = ""):
                 "kuitansi",
                 "Kuitansi Pembayaran Lunas",
                 "*[Kos Putra Raffasya - KUITANSI LUNAS]*\nHalo *{nama}*, pembayaran sewa *Kamar {kamar}* periode *{periode}* sebesar *{total}* telah *DIVERIFIKASI & LUNAS* pada tanggal *{tanggal_bayar}*.\n\nTerima kasih telah melakukan pembayaran tepat waktu.",
-                {"nama": nama, "kamar": kamar, "periode": t.periode, "total": _rp(total), "tanggal_bayar": tgl_bayar},
+                {"nama": nama, "kamar": kamar, "periode": t.periode, "nominal": _rp(t.nominal), "denda": _rp(t.denda), "total": _rp(total), "tanggal_bayar": tgl_bayar},
             )
             kirim_wa_async("penghuni", p.no_kontak, "pembayaran_lunas", pesan)
         else:
@@ -197,7 +202,7 @@ def wa_ajukan_perpanjangan(tagihan):
         f"Pengajuan perpanjangan jatuh tempo:\n"
         f"• Kamar: {kamar} ({nama})\n"
         f"• Periode: {tagihan.periode}\n"
-        f"• Minta undur s/d: {tagihan.tanggal_perpanjangan}\n"
+        f"• Minta undur s/d: {_tgl_id(tagihan.tanggal_perpanjangan)}\n"
         f"• Alasan: {tagihan.alasan_perpanjangan}"
     )
     kirim_wa_async("pengurus", no_pengurus, "ajukan_dispensasi", pesan)
@@ -213,13 +218,13 @@ def wa_respon_perpanjangan(tagihan, aksi: str):
                 "dispensasi_disetujui",
                 "Persetujuan Perpanjangan Jatuh Tempo",
                 "*[Kos Putra Raffasya]*\nHalo *{nama}*, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({periode}) *DISETUJUI* hingga *{jatuh_tempo}*.",
-                {"nama": nama, "kamar": kamar, "periode": tagihan.periode, "jatuh_tempo": jt_baru},
+                {"nama": nama, "kamar": kamar, "periode": tagihan.periode, "jatuh_tempo": _tgl_id(jt_baru)},
             )
             kirim_wa_async("penghuni", p.no_kontak, "dispensasi_disetujui", pesan)
         else:
             pesan = (
                 f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({tagihan.periode}) *BELUM DAPAT DISETUJUI*. Jatuh tempo tetap *{tagihan.jatuh_tempo}*."
+                f"Halo {nama}, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({tagihan.periode}) *BELUM DAPAT DISETUJUI*. Jatuh tempo tetap *{_tgl_id(tagihan.jatuh_tempo)}*."
             )
             kirim_wa_async("penghuni", p.no_kontak, "dispensasi_ditolak", pesan)
 
@@ -302,7 +307,7 @@ def wa_pengingat_tagihan_manual(tagihan) -> int:
         _, denda_berjalan = tagihan.hitung_denda_pada()
         denda = float(denda_berjalan or 0)
     total = pokok + denda
-    jatuh_tempo_efektif = tagihan.tanggal_perpanjangan or tagihan.jatuh_tempo
+    jatuh_tempo_efektif = tagihan.tanggal_perpanjangan if (tagihan.status_perpanjangan == "disetujui" and tagihan.tanggal_perpanjangan) else tagihan.jatuh_tempo
     penerima = _penerima_kamar(tagihan)
     terkirim = 0
     for p in penerima:
@@ -324,7 +329,7 @@ def wa_pengingat_tagihan_manual(tagihan) -> int:
                 "nominal": _rp(pokok),
                 "denda": _rp(denda),
                 "total": _rp(total),
-                "jatuh_tempo": jatuh_tempo_efektif,
+                "jatuh_tempo": _tgl_id(jatuh_tempo_efektif),
                 "link_login": link_login,
             },
         )
