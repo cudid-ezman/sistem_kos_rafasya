@@ -231,7 +231,7 @@ export default function KelolaAkun() {
                       </span>
                     </td>
                     <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>
-                      {tglPendek(a.date_joined.split("T")[0])}
+                      {tglPendek(a.date_joined)}
                     </td>
                     <td className={`${tdCls} text-right`}>
                       <button
@@ -277,6 +277,7 @@ export default function KelolaAkun() {
             <input
               id="staff-wa"
               type="tel"
+              autoComplete="off"
               required
               placeholder="081234567890"
               value={noWa}
@@ -291,6 +292,7 @@ export default function KelolaAkun() {
             <input
               id="staff-pw"
               type="text"
+              autoComplete="new-password"
               required
               minLength={8}
               placeholder="Minimal 8 karakter"
