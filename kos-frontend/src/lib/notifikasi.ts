@@ -276,6 +276,7 @@ export function buatNotifikasiPemilik(
 
   for (const k of eskalasiMenunggu) {
     const ajuan = Number(k.nominal_pengajuan || 0);
+    const ringkas = k.deskripsi.length > 110 ? `${k.deskripsi.slice(0, 110).trimEnd()}…` : k.deskripsi;
     out.push({
       id: `pemilik-eskalasi-${k.id}-${ajuan}`,
       tone: "violet",
@@ -283,7 +284,7 @@ export function buatNotifikasiPemilik(
         ajuan > 0
           ? `Pengajuan dana perbaikan (${rupiah(ajuan)})`
           : "Keluhan kerusakan diteruskan pengurus",
-      text: `Kamar ${k.nomor_kamar ?? "-"} • ${k.nama_kategori ?? "Fasilitas"}: ${k.deskripsi}`,
+      text: `Kamar ${k.nomor_kamar ?? "-"} • ${k.nama_kategori ?? "Fasilitas"}: ${ringkas}`,
       time: tglAngka(k.tanggal_kirim),
       to: "/dashboard/keluhan-pemilik",
       linkLabel: "Tinjau & Beri Feedback",
