@@ -78,7 +78,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         onLogout={onLogout}
       >
         <Outlet />
-        <p className="mt-10 text-center text-xs text-ink-soft">
+        <p className="mt-10 text-center text-xs text-ink-soft print:hidden">
           Butuh bantuan? <LinkWhatsAppPengurus label="Hubungi pengurus kos" pesan="Halo Pengurus Kos Putra Raffasya, saya membutuhkan bantuan." /> atau kirim laporan lewat menu
           Keluhan.
         </p>
