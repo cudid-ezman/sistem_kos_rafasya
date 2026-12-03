@@ -130,7 +130,7 @@ def template_wa_detail_api(request, kode):
         return Response({'detail': 'Kode template tidak dikenali.'}, status=404)
     profil = ProfilUser.objects.filter(user=request.user).first()
     role_user = 'superadmin' if request.user.is_superuser else (profil.role if profil else '')
-    if role_user not in ('pengurus', 'pemilik', 'superadmin'):
+    if role_user not in ('pengurus', 'superadmin'):
         return Response({'detail': 'Akses ditolak.'}, status=403)
 
     TemplatePesanWA.pastikan_default()
