@@ -40,7 +40,7 @@ export default function KeluhanSaya() {
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: 'Beranda' }, { label: 'Keluhan' }]}
+        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Keluhan' }]}
         title="Keluhan"
         subtitle="Pantau status keluhan fasilitasmu."
         action={
@@ -107,7 +107,7 @@ export default function KeluhanSaya() {
 
             <div className="flex flex-col items-center justify-between gap-3 border-t border-field-line px-5 py-3.5 text-xs text-ink-soft sm:flex-row">
               <span>
-                Menampilkan {baris.length} dari {total} keluhan
+                Menampilkan {baris.length} dari {total} keluhan{jumlahHalaman > 1 ? ` (Halaman ${aktif} dari ${jumlahHalaman})` : ''}
               </span>
               {total > PER_HALAMAN && (
               <div className="flex gap-2">
