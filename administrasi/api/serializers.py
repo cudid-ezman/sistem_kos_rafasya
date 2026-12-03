@@ -102,7 +102,6 @@ class TagihanSerializer(serializers.ModelSerializer):
         model = Tagihan
         fields = '__all__'
         read_only_fields = ('tanggal_perpanjangan', 'alasan_perpanjangan', 'status_perpanjangan')
-        depth = 2
 
 class BuktiPembayaranSerializer(serializers.ModelSerializer):
     periode_tagihan = serializers.CharField(source='tagihan.periode', read_only=True)
@@ -163,10 +162,29 @@ class KeluhanSerializer(serializers.ModelSerializer):
     kategori_custom = serializers.CharField(write_only=True, required=False, allow_blank=True)
     nama_penghuni = serializers.CharField(source='penghuni.user.first_name', read_only=True)
     nomor_kamar = serializers.CharField(source='penghuni.kamar.nomor_kamar', read_only=True)
-    riwayat_status = RiwayatStatusKeluhanSerializer(
-        source='riwayatstatuskeluhan_set', many=True, read_only=True
-    )
+    riwayat_status = serializers.SerializerMethodField()
     tanggal_diperbarui = serializers.SerializerMethodField()
+
+    def _is_staff_or_pemilik(self):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return False
+        role = getattr(getattr(user, 'profiluser', None), 'role', '')
+        return bool(user.is_superuser or role in ('pengurus', 'pemilik'))
+
+    def get_riwayat_status(self, obj):
+        qs = obj.riwayatstatuskeluhan_set.all().order_by('waktu', 'id')
+        if not self._is_staff_or_pemilik():
+            qs = qs.exclude(catatan__startswith='[Internal Pemilik]')
+        return RiwayatStatusKeluhanSerializer(qs, many=True).data
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self._is_staff_or_pemilik():
+            for field in ('nominal_pengajuan', 'catatan_pengajuan', 'nominal_pencairan', 'catatan_pemilik'):
+                data.pop(field, None)
+        return data
 
     class Meta:
         model = Keluhan
