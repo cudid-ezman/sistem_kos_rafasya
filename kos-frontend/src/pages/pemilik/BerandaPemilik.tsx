@@ -63,10 +63,10 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
   const perubahan = sebelumnya === null ? null : persenPerubahan(total, sebelumnya);
   const grafik = useMemo(() => buatGrafik(transaksi, mode, anchor), [transaksi, mode, anchor]);
   const terbaru = useMemo(
-    () => [...terfilter].sort((a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime()).slice(0, 5),
+    () => [...terfilter].sort((a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime() || b.id - a.id).slice(0, 5),
     [terfilter]
   );
-  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar);
+  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar && !t.tanggal_verifikasi);
 
   const terisi = kamar.filter((k) => k.status === 'terisi').length;
   const tersedia = kamar.filter((k) => k.status === 'tersedia').length;
