@@ -378,7 +378,7 @@ export default function LaporanKeuangan() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="tabel-lekat w-full">
                 <thead className="bg-cream/50">
                   <tr>
                     <th className={thCls}>Tanggal Bayar</th>

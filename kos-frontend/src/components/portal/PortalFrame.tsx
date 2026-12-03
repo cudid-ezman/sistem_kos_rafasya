@@ -187,7 +187,7 @@ export default function PortalFrame({
       {/* Navigasi bawah (ponsel) */}
       <nav
         aria-label="Menu utama"
-        className="fixed inset-x-3 bottom-3 z-40 flex rounded-2xl bg-gerbang p-1.5 lg:hidden print:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 flex rounded-2xl border border-field-line bg-white/95 p-1.5 shadow-[0_8px_24px_-6px_rgb(27_29_25/0.28)] backdrop-blur-md lg:hidden print:hidden"
       >
         {nav.map((n) => (
           <NavLink
@@ -195,15 +195,15 @@ export default function PortalFrame({
             to={n.to}
             end={n.end}
             className={({ isActive }) =>
-              `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-400 ${
-                isActive ? "bg-kos-600 text-white" : "text-white/70"
+              `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
+                isActive ? "bg-kos-600 text-white" : "text-ink-soft"
               }`
             }
           >
             <n.icon size={20} />
             <span className="max-w-full truncate px-1">{n.short}</span>
             {!!n.badge && n.badge > 0 && (
-              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-cream px-1 text-[10px] font-bold text-gerbang ring-2 ring-gerbang">
+              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-terracotta px-1 text-[10px] font-bold text-white ring-2 ring-white">
                 {n.badge}
               </span>
             )}

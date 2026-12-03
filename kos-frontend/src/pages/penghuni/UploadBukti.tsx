@@ -9,6 +9,7 @@ import { useToast } from '../../components/portal/toastContext';
 import PageHeader from '../../components/portal/PageHeader';
 import StatusPill from '../../components/portal/StatusPill';
 import Dropzone from '../../components/portal/Dropzone';
+import InputTanggal from '../../components/common/InputTanggal';
 import { PageSkeleton } from '../../components/portal/Skeleton';
 import { btnOutline, btnPrimary } from '../../components/portal/buttons';
 import {
@@ -243,14 +244,13 @@ export default function UploadBukti() {
               <label htmlFor="tgl-bayar" className="mb-1.5 block text-sm font-semibold text-ink">
                 Tanggal bayar <span className="text-rose-600">*</span>
               </label>
-              <input
+              <InputTanggal
                 id="tgl-bayar"
-                type="date"
                 required
                 max={hariIniISO()}
                 value={tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-                className="h-12 w-full rounded-lg border border-field-line bg-field px-4 text-sm text-ink outline-none transition focus:border-kos-600 focus:ring-2 focus:ring-kos-600/20"
+                onChange={setTanggal}
+                className="h-12 w-full rounded-lg border border-field-line bg-field px-4 text-sm text-ink outline-none transition"
               />
               <p className="mt-1.5 text-xs text-ink-soft">
                 Sesuaikan dengan tanggal transaksi pada bukti pembayaranmu. Tanggal tidak boleh lebih dari hari ini.

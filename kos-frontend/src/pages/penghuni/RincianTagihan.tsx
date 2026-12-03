@@ -33,6 +33,7 @@ import {
   XCircleIcon,
 } from '../../components/portal/icons';
 import Spinner from '../../components/portal/Spinner';
+import InputTanggal from '../../components/common/InputTanggal';
 
 function Baris({ label, sub, children }: { label: string; sub?: ReactNode; children: ReactNode }) {
   return (
@@ -366,14 +367,13 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                     <label className="mb-1 block text-xs font-semibold text-ink">
                       Tanggal Kesanggupan Bayar (1–7 hari)
                     </label>
-                    <input
-                      type="date"
+                    <InputTanggal
                       required
                       min={minPerpanjangan}
                       max={maksPerpanjangan}
                       value={tglPerpanjangan}
-                      onChange={(e) => setTglPerpanjangan(e.target.value)}
-                      className="h-10 w-full rounded-lg border border-field-line px-3 text-sm text-ink outline-none focus:border-kos-600 focus:ring-2 focus:ring-kos-600/20"
+                      onChange={setTglPerpanjangan}
+                      className="h-10 w-full rounded-lg border border-field-line px-3 text-sm text-ink outline-none"
                     />
                     <p className="mt-1 text-[11px] text-ink-soft">
                       Bisa lebih cepat (1–6 hari) atau maksimal hingga {tglPendek(maksPerpanjangan)}.

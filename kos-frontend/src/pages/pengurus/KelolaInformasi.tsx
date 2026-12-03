@@ -183,7 +183,7 @@ export default function KelolaInformasi() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-field-line bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+            <table className="tabel-lekat w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-field-line bg-cream/50">
                   <th className={thCls}>Kategori / Judul</th>

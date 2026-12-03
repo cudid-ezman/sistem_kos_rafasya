@@ -8,7 +8,8 @@ import {
   type UpdatePenghuniPayload,
 } from "../../services/kamarService";
 import type { Kamar, Penghuni } from "../../types/kos";
-import { inisial, tglPendek } from "../../lib/format";
+import { hariIniISO, inisial, tglPendek } from "../../lib/format";
+import InputTanggal from "../../components/common/InputTanggal";
 import PageHeader from "../../components/portal/PageHeader";
 import StatusPill from "../../components/portal/StatusPill";
 import { Skeleton } from "../../components/portal/Skeleton";
@@ -35,7 +36,7 @@ import {
 import Spinner from '../../components/portal/Spinner';
 
 const PER_HALAMAN = 10;
-const hariIni = () => new Date().toISOString().split("T")[0];
+const hariIni = hariIniISO;
 
 const formKosong = (kamar = 0): CreatePenghuniPayload => ({
   nama_lengkap: "",
@@ -403,7 +404,7 @@ export default function DataPenghuni() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="tabel-lekat w-full">
               <thead className="bg-cream/50">
                 <tr>
                   <th className={thCls}>Nama Lengkap</th>
@@ -582,14 +583,11 @@ export default function DataPenghuni() {
                 <label htmlFor="masuk" className={labelCls}>
                   Tanggal Masuk
                 </label>
-                <input
+                <InputTanggal
                   id="masuk"
-                  type="date"
                   required
                   value={form.tanggal_masuk}
-                  onChange={(e) =>
-                    setForm({ ...form, tanggal_masuk: e.target.value })
-                  }
+                  onChange={(v) => setForm({ ...form, tanggal_masuk: v })}
                   className={inputCls}
                 />
               </div>
@@ -691,14 +689,11 @@ export default function DataPenghuni() {
                 <label htmlFor="edit-masuk" className={labelCls}>
                   Tanggal Masuk
                 </label>
-                <input
+                <InputTanggal
                   id="edit-masuk"
-                  type="date"
                   required
                   value={editForm.tanggal_masuk}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, tanggal_masuk: e.target.value })
-                  }
+                  onChange={(v) => setEditForm({ ...editForm, tanggal_masuk: v })}
                   className={inputCls}
                 />
               </div>
