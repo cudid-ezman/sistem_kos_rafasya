@@ -104,6 +104,18 @@ export default function DashboardLayout({ user, onLogout }: Props) {
     };
   }, [location.pathname, isSuperadmin, isPenghuni]);
 
+  useEffect(() => {
+    if (!drawer && !akunBuka) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawer(false);
+        setAkunBuka(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawer, akunBuka]);
+
   // Penghuni memakai portalnya sendiri
   if (isPenghuni) return <Navigate to="/dashboard/beranda" replace />;
 
