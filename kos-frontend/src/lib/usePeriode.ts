@@ -21,12 +21,12 @@ export function usePeriode() {
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          if (modeBaru === semua) {
-            next.delete(mode);
-            next.delete(tgl);
+          if (modeBaru === 'semua') {
+            next.delete('mode');
+            next.delete('tgl');
           } else {
-            next.set(mode, modeBaru);
-            next.set(tgl, keISO(anchorBaru));
+            next.set('mode', modeBaru);
+            next.set('tgl', keISO(anchorBaru));
           }
           return next;
         },
