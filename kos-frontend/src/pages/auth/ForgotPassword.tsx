@@ -6,7 +6,7 @@ import Alert from '../../components/auth/Alert';
 import Field from '../../components/auth/Field';
 import SubmitButton from '../../components/auth/SubmitButton';
 import { ArrowLeftIcon, SendIcon } from '../../components/auth/icons';
-import { requestPasswordReset } from '../../services/authService';
+import { extractMessages, requestPasswordReset } from '../../services/authService';
 import LinkWhatsAppPengurus from '../../components/common/LinkWhatsAppPengurus';
 
 type Status = { kind: 'idle' } | { kind: 'error'; message: string };
@@ -29,11 +29,10 @@ export default function ForgotPassword() {
       });
     } catch (err) {
       const hasResp = axios.isAxiosError(err) && !!err.response;
-      const detail = axios.isAxiosError(err) ? err.response?.data?.detail : undefined;
       setStatus({
         kind: 'error',
         message: hasResp
-          ? (detail || 'Nomor WhatsApp tidak terdaftar')
+          ? extractMessages(err, 'Nomor WhatsApp tidak terdaftar')[0]
           : 'Tidak dapat terhubung ke server. Pastikan backend menyala.',
       });
     } finally {
