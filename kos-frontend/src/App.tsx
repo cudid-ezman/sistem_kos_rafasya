@@ -46,7 +46,7 @@ function App() {
       }
       try {
         const res = await api.get<UserProfile>("/me/");
-        setUser(res.data);
+        setUser({ ...res.data, role: (res.data.role || "").toLowerCase() as UserProfile["role"] });
       } catch {
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
@@ -58,7 +58,8 @@ function App() {
   }, []);
 
   const handleLoginSuccess = (userData: UserProfile) => {
-    setUser(userData);
+    const normalized = { ...userData, role: (userData.role || "").toLowerCase() as UserProfile["role"] };
+    setUser(normalized);
     const isPenghuni = (userData.role || "").toLowerCase() === "penghuni";
     navigate(isPenghuni ? "/dashboard/beranda" : "/dashboard", { replace: true });
   };
@@ -147,30 +148,21 @@ function App() {
         </Route>
       </Route>
 
-      {/* Redirect /dashboard khusus penghuni ke /dashboard/beranda */}
+      {/* Rute /dashboard berdasarkan role */}
       <Route
+        path="/dashboard"
         element={
-          <ProtectedRoute user={user} allowedRoles={["penghuni"]} />
+          !user ? (
+            <Navigate to="/" replace />
+          ) : (user.role || "").toLowerCase() === "penghuni" ? (
+            <Navigate to="/dashboard/beranda" replace />
+          ) : (
+            <DashboardLayout user={user} onLogout={handleLogout}>
+              <Beranda user={user} />
+            </DashboardLayout>
+          )
         }
-      >
-        <Route
-          path="/dashboard"
-          element={<Navigate to="/dashboard/beranda" replace />}
-        />
-      </Route>
-
-      {/* Dashboard Utama (Pengurus & Pemilik) */}
-      <Route
-        element={
-          <ProtectedRoute user={user} allowedRoles={["pengurus", "pemilik"]} />
-        }
-      >
-        <Route
-          element={<DashboardLayout user={user!} onLogout={handleLogout} />}
-        >
-          <Route path="/dashboard" element={<Beranda user={user!} />} />
-        </Route>
-      </Route>
+      />
 
       {/* Rute Khusus Pengurus */}
       <Route
