@@ -157,12 +157,12 @@ function App() {
           ) : (user.role || "").toLowerCase() === "penghuni" ? (
             <Navigate to="/dashboard/beranda" replace />
           ) : (
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <Beranda user={user} />
-            </DashboardLayout>
+            <DashboardLayout user={user} onLogout={handleLogout} />
           )
         }
-      />
+      >
+        <Route index element={user ? <Beranda user={user} /> : null} />
+      </Route>
 
       {/* Rute Khusus Pengurus */}
       <Route
