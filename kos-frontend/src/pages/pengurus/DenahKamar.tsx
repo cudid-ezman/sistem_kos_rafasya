@@ -188,7 +188,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
     const awal = new Map<string, string>();
     tagihan.forEach((t) => {
       const nt = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
-      const milikAktif = [...namaAktif].some((n) => nt === n || nt.includes(n));
+      const milikAktif = nt.split('&').map((part) => part.trim()).some((part) => namaAktif.has(part));
       if (!milikAktif) return;
       if (!awal.has(t.periode) || t.jatuh_tempo < (awal.get(t.periode) as string)) {
         awal.set(t.periode, t.jatuh_tempo);
@@ -212,7 +212,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
     const tagihanAktif = tagihan
       .filter((t) => {
         const nt = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
-        return [...namaAktif].some((n) => nt === n || nt.includes(n));
+        return nt.split('&').map((part) => part.trim()).some((part) => namaAktif.has(part));
       })
       .sort((a, b) => a.jatuh_tempo.localeCompare(b.jatuh_tempo));
     if (tagihanAktif.length > 0 && daftarPeriode.includes(tagihanAktif[0].periode)) {
@@ -243,7 +243,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
       const cocokPenghuniAktif = (t: Tagihan) => {
         if (namaPenghuniAktif.size === 0) return false;
         const namaTagihan = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
-        return [...namaPenghuniAktif].some((n) => namaTagihan === n || namaTagihan.includes(n));
+        return namaTagihan.split('&').map((part) => part.trim()).some((part) => namaPenghuniAktif.has(part));
       };
       const tgKamar = tagihan.filter(
         (t) =>
@@ -528,7 +528,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
                                     <button
                                       key={si}
                                       type="button"
-                                      onClick={() => { setSlotKosongTerpilih(null); setSlotKosongTerpilih(null); setTerpilih(s.item!.kamar.id); }}
+                                      onClick={() => { setSlotKosongTerpilih(null); setTerpilih(s.item!.kamar.id); }}
                                       aria-pressed={aktif}
                                       aria-label={`Kamar ${kode}, ${st.label}${s.item.keluhanAktif.length ? ', ada keluhan aktif' : ''}`}
                                       style={{ height: TINGGI_SEL }}
