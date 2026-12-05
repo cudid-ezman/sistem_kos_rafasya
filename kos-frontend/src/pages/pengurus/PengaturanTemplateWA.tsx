@@ -77,7 +77,7 @@ export default function PengaturanTemplateWA() {
   );
 
   const isiSaatIni = itemAktif ? drafts[itemAktif.kode] ?? itemAktif.isi : '';
-  const adaPerubahan = itemAktif ? isiSaatIni.trim() !== itemAktif.isi.trim() : false;
+  const adaPerubahan = itemAktif ? isiSaatIni !== itemAktif.isi : false;
 
   const daftarVariabel = useMemo(() => {
     if (!itemAktif?.variabel) return [];
@@ -130,6 +130,7 @@ export default function PengaturanTemplateWA() {
 
   const resetDefault = async () => {
     if (!itemAktif) return;
+    if (!window.confirm(`Kembalikan template "${itemAktif.judul}" ke teks bawaan sistem?`)) return;
     setIsSaving(true);
     try {
       const res = await templateWaService.reset(itemAktif.kode);
