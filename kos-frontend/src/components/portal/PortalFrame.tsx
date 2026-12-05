@@ -187,7 +187,7 @@ export default function PortalFrame({
       {/* Navigasi bawah (ponsel) */}
       <nav
         aria-label="Menu utama"
-        className="fixed inset-x-3 bottom-3 z-40 flex rounded-2xl border border-field-line bg-white/95 p-1.5 shadow-[0_8px_24px_-6px_rgb(27_29_25/0.28)] backdrop-blur-md lg:hidden print:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 flex rounded-2xl bg-gerbang p-1.5 lg:hidden print:hidden"
       >
         {nav.map((n) => (
           <NavLink

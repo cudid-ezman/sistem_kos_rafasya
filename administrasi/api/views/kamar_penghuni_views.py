@@ -1,65 +1,44 @@
-from administrasi.models import PasswordResetOTP
 from datetime import timedelta
-from django.utils.timezone import now
-from django.db import transaction
-from django.db.models import Sum, Q, F
+
 from django.contrib.auth.models import User
-from rest_framework import generics, status, serializers
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.parsers import MultiPartParser, FormParser
+from django.db import transaction
+from django.db.models import Q
+from django.utils.timezone import now
+from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from django.conf import settings
-from django.core.mail import send_mail
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework_simplejwt.views import TokenObtainPairView
-from datetime import date
-import calendar
-import re
-from administrasi.models import (
-    ProfilUser, Kamar, Penghuni, Tagihan, BuktiPembayaran, Denda, KategoriKeluhan, Keluhan, RiwayatStatusKeluhan, Informasi
-)
-from ..serializers import (
-    KamarSerializer, PenghuniSerializer, TagihanSerializer,
-    BuktiPembayaranSerializer, KategoriKeluhanSerializer, KeluhanSerializer, 
-    CustomTokenObtainPairSerializer, AkunStaffSerializer, InformasiSerializer
-)
-from ..permissions import IsPengurus, IsPemilik
-from administrasi.whatsapp import (
-    wa_bukti_diunggah,
-    wa_verifikasi_pembayaran,
-    wa_ajukan_perpanjangan,
-    wa_respon_perpanjangan,
-    wa_pengingat_tagihan_manual,
-    wa_keluhan_baru,
-    wa_keluhan_update_pengurus,
-    wa_keluhan_respon_pemilik,
-)
-from administrasi.services import (
-    BULAN_MAP,
-    NAMA_BULAN_ID,
-    _parse_bulan_tahun_periode,
-    _tanggal_siklus_pada_bulan,
-    _jatuh_tempo_siklus_masuk,
-)
+
+from administrasi.models import Kamar, Penghuni, ProfilUser, Tagihan
 from administrasi.services import (
     NAMA_BULAN_ID,
-    _parse_bulan_tahun_periode,
-    _tanggal_siklus_pada_bulan,
-    _jatuh_tempo_siklus_masuk,
-    _norm_wa_lokal,
-    _cari_user_dari_wa_atau_username,
-    _ambil_nomor_wa_user,
-    _sinkron_status_kamar,
     _label_penghuni_kamar,
+    _norm_wa_lokal,
     _pastikan_tagihan_kamar_aktif,
-    _rapikan_nama_kategori,
+    _sinkron_status_kamar,
+    _tanggal_siklus_pada_bulan,
 )
+from ..permissions import IsPengurus
+from ..serializers import KamarSerializer, PenghuniSerializer
 
 
 class KamarListCreateAPI(generics.ListCreateAPIView):
     queryset = Kamar.objects.all().order_by('nomor_kamar')
     serializer_class = KamarSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsPengurus()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        user = self.request.user
+        role = getattr(getattr(user, 'profiluser', None), 'role', '')
+        if user.is_superuser or role in ('pengurus', 'pemilik'):
+            return Kamar.objects.all().order_by('nomor_kamar')
+        return Kamar.objects.filter(
+            penghuni__user=user, penghuni__status_aktif=True
+        ).distinct().order_by('nomor_kamar')
 
     def perform_create(self, serializer):
         kamar = serializer.save()
@@ -267,7 +246,6 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
                                         batas_pindah = akhir_masa_inap
 
                                 # 2. Cek tagihan aktif belum lunas yang sudah terbit (H-7 sebelum jatuh tempo) dan jatuh temponya masih di depan
-                                from datetime import timedelta
                                 tagihan_mendatang = (
                                     Tagihan.objects.filter(
                                         filter_tagihan_kamar,
@@ -309,7 +287,7 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
                 penghuni.no_identitas = no_identitas.strip() or '-'
             if no_kontak is not None:
                 penghuni.no_kontak = no_kontak.strip()
-            if tanggal_masuk is not None:
+            if tanggal_masuk:
                 penghuni.tanggal_masuk = tanggal_masuk
 
             user.save()

@@ -6,6 +6,7 @@ import type { InformasiItem } from "../../types/kos";
 import { tglPendek } from "../../lib/format";
 import LinkWhatsAppPengurus from "../../components/common/LinkWhatsAppPengurus";
 import PageHeader from "../../components/portal/PageHeader";
+import { btnPrimary } from "../../components/portal/buttons";
 import { PageSkeleton } from "../../components/portal/Skeleton";
 import {
   ArrowRightIcon,
@@ -26,21 +27,48 @@ const IKON: Record<string, typeof BookIcon> = {
 export default function PusatInformasi() {
   const [daftar, setDaftar] = useState<InformasiItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
 
   useEffect(() => {
+    let batal = false;
+    setLoading(true);
+    setGalat(false);
     informasiService
       .getAll()
-      .then((res) => setDaftar(res.data))
-      .catch((err) => console.error("Gagal memuat pusat informasi", err))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((res) => {
+        if (!batal) setDaftar(res.data);
+      })
+      .catch((err) => {
+        console.error("Gagal memuat pusat informasi", err);
+        if (!batal) setGalat(true);
+      })
+      .finally(() => {
+        if (!batal) setLoading(false);
+      });
+    return () => {
+      batal = true;
+    };
+  }, [percobaan]);
 
   if (loading) return <PageSkeleton />;
+
+  if (galat) {
+    return (
+      <div className="mx-auto mt-10 max-w-md rounded-2xl border border-field-line bg-field p-8 text-center">
+        <h2 className="text-lg font-bold text-ink">Informasi belum bisa dimuat</h2>
+        <p className="mt-1 text-sm text-ink-soft">Periksa koneksi internetmu lalu coba lagi.</p>
+        <button type="button" onClick={() => setPercobaan((n) => n + 1)} className={`${btnPrimary} mt-5`}>
+          Coba lagi
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: "Beranda" }, { label: "Pusat Informasi" }]}
+        crumbs={[{ label: "Beranda", to: "/dashboard" }, { label: "Pusat Informasi" }]}
         title="Pusat Informasi"
         subtitle="Pilih salah satu kategori untuk membaca informasi terbaru."
       />
@@ -77,10 +105,12 @@ export default function PusatInformasi() {
                   {info.ringkasan ||
                     "Klik untuk membaca informasi selengkapnya."}
                 </p>
-                <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-md bg-cream px-2.5 py-1 text-[11px] font-semibold text-gerbang">
-                  <CalendarIcon size={13} /> Diperbarui{" "}
-                  {tglPendek(info.tanggal_pembaruan)}
-                </span>
+                {info.tanggal_pembaruan && (
+                  <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-md bg-cream px-2.5 py-1 text-[11px] font-semibold text-gerbang">
+                    <CalendarIcon size={13} /> Diperbarui{" "}
+                    {tglPendek(info.tanggal_pembaruan)}
+                  </span>
+                )}
                 <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-kos-700">
                   Baca selengkapnya
                   <ArrowRightIcon

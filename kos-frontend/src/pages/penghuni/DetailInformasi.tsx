@@ -29,12 +29,26 @@ export default function DetailInformasi() {
   const [loading, setLoading] = useState(Boolean(slug));
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug) {
+      setLoading(false);
+      return;
+    }
+    let batal = false;
+    setLoading(true);
     informasiService
       .getById(slug)
-      .then((res) => setInfo(res.data))
-      .catch(() => setInfo(null))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (!batal) setInfo(res.data);
+      })
+      .catch(() => {
+        if (!batal) setInfo(null);
+      })
+      .finally(() => {
+        if (!batal) setLoading(false);
+      });
+    return () => {
+      batal = true;
+    };
   }, [slug]);
 
   if (loading) return <PageSkeleton />;

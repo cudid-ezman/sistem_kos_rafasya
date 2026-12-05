@@ -104,6 +104,18 @@ export default function DashboardLayout({ user, onLogout }: Props) {
     };
   }, [location.pathname, isSuperadmin, isPenghuni]);
 
+  useEffect(() => {
+    if (!drawer && !akunBuka) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawer(false);
+        setAkunBuka(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawer, akunBuka]);
+
   // Penghuni memakai portalnya sendiri
   if (isPenghuni) return <Navigate to="/dashboard/beranda" replace />;
 
@@ -244,10 +256,10 @@ export default function DashboardLayout({ user, onLogout }: Props) {
         : "text-white/70 hover:bg-white/10 hover:text-white"
     }`;
 
-  const menu = (
+  const renderMenu = (ariaLabel: string) => (
     <nav
       className="sidebar-scroll -mr-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-2"
-      aria-label="Menu utama"
+      aria-label={ariaLabel}
     >
       {grup.map((g) => (
         <div key={g.judul}>
@@ -443,7 +455,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
 
         <aside className="sticky top-0 hidden h-screen flex-col bg-hijau-tua p-4 lg:flex print:hidden">
           <div className="mb-5 mt-1">{merek}</div>
-          {menu}
+          {renderMenu("Menu utama")}
           {akun}
         </aside>
 
@@ -505,7 +517,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                   <XIcon size={18} />
                 </button>
               </div>
-              {menu}
+              {renderMenu("Menu utama ponsel")}
               {akun}
             </div>
           </div>

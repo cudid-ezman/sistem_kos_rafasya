@@ -126,8 +126,12 @@ export default function BerandaPenghuni() {
     .filter(Boolean);
 
   const telat = terdekat ? hitungDenda(terdekat).hari : 0;
-  const sisaHari = terdekat
-    ? hariSelisih(new Date(), parseTanggal(terdekat.jatuh_tempo))
+  const tenggatEfektif =
+    terdekat?.status_perpanjangan === "disetujui" && terdekat.tanggal_perpanjangan
+      ? terdekat.tanggal_perpanjangan
+      : terdekat?.jatuh_tempo;
+  const sisaHari = tenggatEfektif
+    ? Math.max(0, hariSelisih(new Date(), parseTanggal(tenggatEfektif)))
     : 0;
   const terpakai = telat > 0 ? 100 : Math.min(100, Math.max(6, ((30 - sisaHari) / 30) * 100));
   const totalBayar = harusBayar.reduce((s, t) => s + totalTagihan(t), 0);
@@ -190,7 +194,7 @@ export default function BerandaPenghuni() {
                       ? `Terlambat ${telat} hari`
                       : sisaHari === 0
                         ? "Jatuh tempo hari ini"
-                        : `${sisaHari} hari lagi, ${tglPendek(terdekat.jatuh_tempo)}`}
+                        : `${sisaHari} hari lagi, ${tglPendek(tenggatEfektif)}`}
                   </span>
                 </p>
               </div>
@@ -259,9 +263,9 @@ export default function BerandaPenghuni() {
               </div>
               {fasilitas.length > 0 && (
                 <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Fasilitas kamar">
-                  {fasilitas.map((f) => (
+                  {fasilitas.map((f, idx) => (
                     <li
-                      key={f}
+                      key={`${f}-${idx}`}
                       className="rounded-md bg-cream px-2 py-1 text-xs font-semibold capitalize text-gerbang"
                     >
                       {f}

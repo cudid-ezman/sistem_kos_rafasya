@@ -151,7 +151,7 @@ export function sudahTerbitH7(
 
 /** Status tampilan untuk admin: belum dibayar yang sudah lewat jatuh tempo dianggap "terlambat". */
 export function statusTampil(
-  t: Pick<Tagihan, 'jatuh_tempo' | 'status' | 'tanggal_perpanjangan' | 'status_perpanjangan'>,
+  t: Parameters<typeof hitungDenda>[0],
 ): Tagihan['status'] {
   if (t.status === 'belum_dibayar' && hitungDenda(t).hari > 0) return 'terlambat';
   return t.status;

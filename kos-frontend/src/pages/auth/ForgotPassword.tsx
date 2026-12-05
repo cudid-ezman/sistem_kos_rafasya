@@ -6,7 +6,7 @@ import Alert from '../../components/auth/Alert';
 import Field from '../../components/auth/Field';
 import SubmitButton from '../../components/auth/SubmitButton';
 import { ArrowLeftIcon, SendIcon } from '../../components/auth/icons';
-import { requestPasswordReset } from '../../services/authService';
+import { extractMessages, requestPasswordReset } from '../../services/authService';
 import LinkWhatsAppPengurus from '../../components/common/LinkWhatsAppPengurus';
 
 type Status = { kind: 'idle' } | { kind: 'error'; message: string };
@@ -29,11 +29,10 @@ export default function ForgotPassword() {
       });
     } catch (err) {
       const hasResp = axios.isAxiosError(err) && !!err.response;
-      const detail = axios.isAxiosError(err) ? err.response?.data?.detail : undefined;
       setStatus({
         kind: 'error',
         message: hasResp
-          ? (detail || 'Nomor WhatsApp tidak terdaftar')
+          ? extractMessages(err, 'Nomor WhatsApp tidak terdaftar')[0]
           : 'Tidak dapat terhubung ke server. Pastikan backend menyala.',
       });
     } finally {
@@ -47,7 +46,7 @@ export default function ForgotPassword() {
     <AuthLayout showHelp={false}>
       <h2 className="text-2xl font-bold tracking-tight text-kos-950">Lupa Kata Sandi</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-        Masukkan nomor WhatsApp yang terdaftar pada akun Kost Raffasya Anda. Kami akan mengirimkan{' '}
+        Masukkan nomor WhatsApp yang terdaftar pada akun Kos Raffasya Anda. Kami akan mengirimkan{' '}
         <span className="font-semibold text-ink">kode OTP 6 digit</span> ke WhatsApp Anda untuk mengatur ulang kata sandi.
       </p>
 
@@ -71,7 +70,7 @@ export default function ForgotPassword() {
           invalid={hasError}
           hint={
             hasError && status.message === 'Nomor WhatsApp tidak terdaftar'
-              ? 'Nomor WhatsApp tidak ditemukan dalam sistem Kost Putra Raffasya.'
+              ? 'Nomor WhatsApp tidak ditemukan dalam sistem Kos Putra Raffasya.'
               : 'Pastikan nomor WhatsApp aktif dan sesuai dengan yang didaftarkan pengurus kos.'
           }
           disabled={isLoading}

@@ -127,7 +127,7 @@ export default function DetailKeluhan() {
                     <a
                       href={k.foto}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="shrink-0"
                     >
                       <img
@@ -147,7 +147,7 @@ export default function DetailKeluhan() {
                     <a
                       href={k.foto}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="shrink-0 text-xs font-semibold text-kos-700 hover:underline"
                     >
                       Lihat
@@ -190,6 +190,7 @@ export default function DetailKeluhan() {
                 return (
                   <li
                     key={t.key}
+                    aria-current={saatIni ? "step" : undefined}
                     className="relative flex gap-4 pb-6 last:pb-0"
                   >
                     {!terakhir && (

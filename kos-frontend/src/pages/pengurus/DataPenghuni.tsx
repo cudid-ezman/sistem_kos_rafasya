@@ -1,7 +1,7 @@
 import { DEFAULT_TEMPLATE_LOKAL, renderTemplatePesan, templateWaService } from "../../services/templateWaService";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import axios from "axios";
+import { extractMessages } from "../../services/authService";
 import {
   kamarService,
   type CreatePenghuniPayload,
@@ -142,6 +142,13 @@ export default function DataPenghuni() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (params.get("tambah") === "1") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFormOpen(true);
+    }
+  }, [params]);
+
   const hitungStatus = useMemo(() => {
     let aktif = 0;
     let nonaktif = 0;
@@ -211,11 +218,8 @@ export default function DataPenghuni() {
       await fetchData();
     } catch (error) {
       console.error("Gagal menambah penghuni", error);
-      const msg = axios.isAxiosError(error)
-        ? error.response?.data?.detail
-        : undefined;
       toast.error(
-        msg || "Gagal menambah penghuni. Pastikan nomor WhatsApp belum terdaftar.",
+        extractMessages(error, "Gagal menambah penghuni. Pastikan nomor WhatsApp belum terdaftar.")[0],
       );
     } finally {
       setIsSubmitting(false);
@@ -271,10 +275,7 @@ export default function DataPenghuni() {
       await fetchData();
     } catch (error) {
       console.error("Gagal memperbarui penghuni", error);
-      const msg = axios.isAxiosError(error)
-        ? error.response?.data?.detail
-        : undefined;
-      toast.error(msg || "Gagal memperbarui data penghuni.");
+      toast.error(extractMessages(error, "Gagal memperbarui data penghuni.")[0]);
     } finally {
       setIsUpdating(false);
     }
@@ -294,10 +295,7 @@ export default function DataPenghuni() {
       await fetchData();
     } catch (error) {
       console.error("Gagal melakukan checkout", error);
-      const msg = axios.isAxiosError(error)
-        ? error.response?.data?.detail
-        : undefined;
-      toast.error(msg || "Gagal melakukan checkout penghuni.");
+      toast.error(extractMessages(error, "Gagal melakukan checkout penghuni.")[0]);
     } finally {
       setIsCheckingOut(false);
     }
@@ -528,6 +526,7 @@ export default function DataPenghuni() {
               <input
                 id="password"
                 type="text"
+                autoComplete="new-password"
                 required
                 minLength={8}
                 placeholder="Minimal 8 karakter"
@@ -546,6 +545,7 @@ export default function DataPenghuni() {
               <input
                 id="hp"
                 type="tel"
+                autoComplete="off"
                 required
                 placeholder="081234567890"
                 value={form.no_kontak}

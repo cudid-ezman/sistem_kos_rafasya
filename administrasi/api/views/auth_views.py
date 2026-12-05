@@ -1,67 +1,31 @@
-from administrasi.models import PasswordResetOTP
-from datetime import timedelta
-from django.utils.timezone import now
-from django.db import transaction
-from django.db.models import Sum, Q, F
-from django.contrib.auth.models import User
-from rest_framework import generics, status, serializers
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.parsers import MultiPartParser, FormParser
-from rest_framework.response import Response
-from django.conf import settings
-from django.core.mail import send_mail
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework_simplejwt.views import TokenObtainPairView
-from datetime import date
-import calendar
 import re
-from administrasi.models import (
-    ProfilUser, Kamar, Penghuni, Tagihan, BuktiPembayaran, Denda, KategoriKeluhan, Keluhan, RiwayatStatusKeluhan, Informasi
-)
-from ..serializers import (
-    KamarSerializer, PenghuniSerializer, TagihanSerializer,
-    BuktiPembayaranSerializer, KategoriKeluhanSerializer, KeluhanSerializer, 
-    CustomTokenObtainPairSerializer, AkunStaffSerializer, InformasiSerializer
-)
-from ..permissions import IsPengurus, IsPemilik
-from administrasi.whatsapp import (
-    wa_bukti_diunggah,
-    wa_verifikasi_pembayaran,
-    wa_ajukan_perpanjangan,
-    wa_respon_perpanjangan,
-    wa_pengingat_tagihan_manual,
-    wa_keluhan_baru,
-    wa_keluhan_update_pengurus,
-    wa_keluhan_respon_pemilik,
-)
+import secrets
+from datetime import timedelta
+
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.utils.timezone import now
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework_simplejwt.views import TokenObtainPairView
+
+from administrasi.models import PasswordResetOTP, Penghuni, ProfilUser
 from administrasi.services import (
-    BULAN_MAP,
-    NAMA_BULAN_ID,
-    _parse_bulan_tahun_periode,
-    _tanggal_siklus_pada_bulan,
-    _jatuh_tempo_siklus_masuk,
-)
-from administrasi.services import (
-    NAMA_BULAN_ID,
-    _parse_bulan_tahun_periode,
-    _tanggal_siklus_pada_bulan,
-    _jatuh_tempo_siklus_masuk,
-    _norm_wa_lokal,
-    _cari_user_dari_wa_atau_username,
     _ambil_nomor_wa_user,
-    _sinkron_status_kamar,
-    _label_penghuni_kamar,
-    _pastikan_tagihan_kamar_aktif,
-    _rapikan_nama_kategori,
+    _cari_user_dari_wa_atau_username,
+    _norm_wa_lokal,
 )
+from administrasi.whatsapp import _eksekusi_kirim
+from ..serializers import AkunStaffSerializer, CustomTokenObtainPairSerializer
 
 
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
 # ============================================================================
 # 1. PROFIL PENGGUNA & DATA DIRI
 # ============================================================================
-
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def data_diri(request):
     user = request.user
     role = 'unknown'

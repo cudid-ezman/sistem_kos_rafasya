@@ -5,7 +5,7 @@ import type { BuktiPembayaran, Kamar, Keluhan, Tagihan } from '../types/kos';
 import { kamarService } from '../services/kamarService';
 import { tagihanService } from '../services/tagihanService';
 import { keluhanService } from '../services/keluhanService';
-import { rupiah, statusTampil, tglAngka, tglPendek, totalTagihan } from '../lib/format';
+import { periodeSekarang, rupiah, statusTampil, tglAngka, tglPendek, totalTagihan } from '../lib/format';
 import StatusPill from '../components/portal/StatusPill';
 import { Skeleton } from '../components/portal/Skeleton';
 import { btnPrimary } from '../components/portal/buttons';
@@ -88,12 +88,12 @@ function BerandaPengurus({ nama }: { nama: string }) {
       keluhanAktif,
       tunggakan,
       terlambat,
-      totalTunggakan: tunggakan.reduce((s, t) => s + Number(t.nominal || 0), 0),
+      totalTunggakan: tunggakan.reduce((s, t) => s + totalTagihan(t), 0),
     };
   }, [kamar, bukti, keluhan, tagihan]);
 
   const pemasukan = useMemo(() => {
-    const periode = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    const periode = periodeSekarang();
     const bulanIni = tagihan.filter(
       (t) => (t.periode || '').toLowerCase() === periode.toLowerCase(),
     );

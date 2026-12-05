@@ -6,6 +6,7 @@ import {
 } from "../../services/kamarService";
 import type { Kamar } from "../../types/kos";
 import { rupiah } from "../../lib/format";
+import { extractMessages } from "../../services/authService";
 import DenahKamar from "./DenahKamar";
 import PageHeader from "../../components/portal/PageHeader";
 import StatusPill from "../../components/portal/StatusPill";
@@ -124,6 +125,16 @@ export default function DataKamar() {
     halaman * PER_HALAMAN,
   );
 
+  const tutupForm = () => {
+    setFormOpen(false);
+    if (params.has("tambah") || params.has("nomor")) {
+      const next = new URLSearchParams(params);
+      next.delete("tambah");
+      next.delete("nomor");
+      setParams(next, { replace: true });
+    }
+  };
+
   const bukaTambah = () => {
     setEditingId(null);
     setEditingJumlahPenghuni(0);
@@ -159,12 +170,12 @@ export default function DataKamar() {
         await kamarService.createKamar(form);
         toast.success("Kamar baru berhasil ditambahkan.");
       }
-      setFormOpen(false); if (params.has('tambah') || params.has('nomor')) { const next = new URLSearchParams(params); next.delete('tambah'); next.delete('nomor'); setParams(next, { replace: true }); }
+      tutupForm();
       await fetchKamar();
     } catch (error) {
       console.error("Gagal menyimpan data kamar", error);
       toast.error(
-        "Gagal menyimpan kamar. Pastikan nomor kamar tidak duplikat.",
+        extractMessages(error, "Gagal menyimpan kamar. Pastikan nomor kamar tidak duplikat.")[0],
       );
     } finally {
       setIsSubmitting(false);
@@ -182,7 +193,7 @@ export default function DataKamar() {
     } catch (error) {
       console.error("Gagal menghapus kamar", error);
       toast.error(
-        "Gagal menghapus kamar. Kamar yang masih dihuni tidak bisa dihapus.",
+        extractMessages(error, "Gagal menghapus kamar. Kamar yang masih dihuni tidak bisa dihapus.")[0],
       );
     } finally {
       setMenghapus(false);
@@ -396,7 +407,7 @@ export default function DataKamar() {
 
       <Modal
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={tutupForm}
         title={
           editingId ? `Edit Kamar ${form.nomor_kamar}` : "Tambah Kamar Baru"
         }
@@ -502,8 +513,8 @@ export default function DataKamar() {
               <span className="text-sm font-bold text-kos-700 tabular-nums">
                 {rupiah(
                   (editingJumlahPenghuni >= 2
-                    ? Number(form.harga_berdua || 800000)
-                    : Number(form.harga_individu || 550000)) +
+                    ? Number(form.harga_berdua ?? 800000)
+                    : Number(form.harga_individu ?? 550000)) +
                     (editingJumlahPenghuni === 0
                       ? 0
                       : (form.biaya_fasilitas ?? 0) > 0
@@ -533,7 +544,7 @@ export default function DataKamar() {
           <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
             <button
               type="button"
-              onClick={() => setFormOpen(false)}
+              onClick={tutupForm}
               className={btnOutline}
             >
               Batal

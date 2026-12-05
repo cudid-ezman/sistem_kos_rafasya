@@ -1,11 +1,10 @@
 import calendar
 import re
 from datetime import date, timedelta
-from decimal import Decimal
 from django.contrib.auth.models import User
-from django.db import transaction
+from django.db.models import Q
 from django.utils.timezone import localdate
-from administrasi.models import Kamar, Penghuni, Tagihan
+from administrasi.models import Kamar, Penghuni, Tagihan, sinkron_status_kamar
 
 
 BULAN_MAP = {
@@ -127,30 +126,7 @@ def _ambil_nomor_wa_user(user) -> str:
 
 
 def _sinkron_status_kamar(kamar):
-    if not kamar:
-        return
-    jumlah_aktif = Penghuni.objects.filter(kamar=kamar, status_aktif=True).count()
-    pakai_fasilitas = (kamar.biaya_fasilitas or 0) > 0
-
-    if jumlah_aktif == 0:
-        kamar.status = 'tersedia'
-        kamar.tipe = 'individu'
-        kamar.biaya_fasilitas = 150000 if pakai_fasilitas else 0
-        kamar.harga_sewa = kamar.harga_individu
-    elif jumlah_aktif == 1:
-        kamar.status = 'terisi'
-        kamar.tipe = 'individu'
-        if pakai_fasilitas:
-            kamar.biaya_fasilitas = 150000
-        kamar.harga_sewa = kamar.harga_individu + kamar.biaya_fasilitas
-    else:
-        kamar.status = 'terisi'
-        kamar.tipe = 'berdua'
-        if pakai_fasilitas:
-            kamar.biaya_fasilitas = 300000
-        kamar.harga_sewa = kamar.harga_berdua + kamar.biaya_fasilitas
-
-    kamar.save(update_fields=['status', 'tipe', 'biaya_fasilitas', 'harga_sewa'])
+    sinkron_status_kamar(kamar)
 
 
 def _label_penghuni_kamar(kamar, fallback_penghuni=None, nominal=None):
@@ -206,8 +182,8 @@ def _pastikan_tagihan_kamar_aktif(kamar, penghuni_referensi=None):
         jatuh_tempo_target = _jatuh_tempo_siklus_masuk(tgl_masuk, hari_ini)
 
     tagihan_target = Tagihan.objects.filter(
-        penghuni__kamar=kamar,
-        periode__iexact=periode_target
+        Q(kamar=kamar) | Q(penghuni__kamar=kamar),
+        periode__iexact=periode_target,
     ).first()
 
     nominal = kamar.harga_sewa

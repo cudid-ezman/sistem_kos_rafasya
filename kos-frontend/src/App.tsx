@@ -46,7 +46,7 @@ function App() {
       }
       try {
         const res = await api.get<UserProfile>("/me/");
-        setUser(res.data);
+        setUser({ ...res.data, role: (res.data.role || "").toLowerCase() as UserProfile["role"] });
       } catch {
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
@@ -58,8 +58,10 @@ function App() {
   }, []);
 
   const handleLoginSuccess = (userData: UserProfile) => {
-    setUser(userData);
-    navigate("/dashboard");
+    const normalized = { ...userData, role: (userData.role || "").toLowerCase() as UserProfile["role"] };
+    setUser(normalized);
+    const isPenghuni = (userData.role || "").toLowerCase() === "penghuni";
+    navigate(isPenghuni ? "/dashboard/beranda" : "/dashboard", { replace: true });
   };
 
   const handleLogout = () => {
@@ -146,23 +148,29 @@ function App() {
         </Route>
       </Route>
 
-      {/* Route Dilindungi (Pengurus & Pemilik) */}
-      <Route element={<ProtectedRoute user={user} />}>
+      {/* Rute /dashboard berdasarkan role */}
+      <Route
+        path="/dashboard"
+        element={
+          !user ? (
+            <Navigate to="/" replace />
+          ) : (user.role || "").toLowerCase() === "penghuni" ? (
+            <Navigate to="/dashboard/beranda" replace />
+          ) : (
+            <DashboardLayout user={user} onLogout={handleLogout} />
+          )
+        }
+      >
+        <Route index element={user ? <Beranda user={user} /> : null} />
+      </Route>
+
+      {/* Rute Khusus Pengurus */}
+      <Route
+        element={<ProtectedRoute user={user} allowedRoles={["pengurus"]} />}
+      >
         <Route
           element={<DashboardLayout user={user!} onLogout={handleLogout} />}
         >
-          <Route
-            path="/dashboard"
-            element={
-              (user?.role || "").toLowerCase() === "penghuni" ? (
-                <Navigate to="/dashboard/beranda" replace />
-              ) : (
-                <Beranda user={user!} />
-              )
-            }
-          />
-
-          {/* Rute Pengurus */}
           <Route path="/dashboard/kamar" element={<DataKamar />} />
           <Route path="/dashboard/penghuni" element={<DataPenghuni />} />
           <Route
@@ -179,8 +187,16 @@ function App() {
             path="/dashboard/pengaturan"
             element={<PengaturanTemplateWA />}
           />
+        </Route>
+      </Route>
 
-          {/* Rute Pemilik */}
+      {/* Rute Khusus Pemilik */}
+      <Route
+        element={<ProtectedRoute user={user} allowedRoles={["pemilik"]} />}
+      >
+        <Route
+          element={<DashboardLayout user={user!} onLogout={handleLogout} />}
+        >
           <Route path="/dashboard/laporan" element={<LaporanKeuangan />} />
           <Route path="/dashboard/keluhan-pemilik" element={<KeluhanPemilik />} />
           <Route path="/dashboard/kelola-akun" element={<KelolaAkun />} />

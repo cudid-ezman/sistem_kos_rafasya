@@ -3,7 +3,8 @@ import { Atap } from '../../components/admin/DashboardParts';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { tagihanService } from '../../services/tagihanService';
-import { hariIniISO, hitungDenda, rupiah, totalTagihan } from '../../lib/format';
+import { extractMessages } from '../../services/authService';
+import { hariIniISO, hitungDenda, rupiah, statusTampil, totalTagihan } from '../../lib/format';
 import { usePortal } from '../../components/portal/portalContext';
 import { useToast } from '../../components/portal/toastContext';
 import PageHeader from '../../components/portal/PageHeader';
@@ -99,7 +100,10 @@ export default function UploadBukti() {
       setGalat(
         axios.isAxiosError(err) && !err.response
           ? 'Tidak dapat terhubung ke server. Pastikan koneksimu aktif.'
-          : 'Format atau ukuran berkas tidak sesuai / isian wajib kosong. Pastikan berkas berformat JPG atau PNG dengan ukuran maksimal 2 MB.'
+          : extractMessages(
+              err,
+              'Format atau ukuran berkas tidak sesuai / isian wajib kosong. Pastikan berkas berformat JPG atau PNG dengan ukuran maksimal 2 MB.'
+            )[0]
       );
     } finally {
       setKirim(false);
@@ -205,7 +209,7 @@ export default function UploadBukti() {
               Periode Tagihan:
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-ink capitalize">{periodeLabel}</span>
             </p>
-            <StatusPill status={t.status === 'ditolak' ? 'ditolak' : 'belum_dibayar'} />
+            <StatusPill status={statusTampil(t)} />
           </div>
 
           {galat && (

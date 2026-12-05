@@ -165,7 +165,7 @@ def sinkron_status_kamar(kamar):
         kamar.status = 'tersedia'
         kamar.tipe = 'individu'
         kamar.biaya_fasilitas = 150000 if pakai_fasilitas else 0
-        kamar.harga_sewa = kamar.harga_individu
+        kamar.harga_sewa = kamar.harga_individu + kamar.biaya_fasilitas
     elif jumlah_aktif == 1:
         kamar.status = 'terisi'
         kamar.tipe = 'individu'

@@ -1,64 +1,41 @@
-from administrasi.models import PasswordResetOTP
-from datetime import timedelta
-from django.utils.timezone import now
+from datetime import date, timedelta
+
 from django.db import transaction
-from django.db.models import Sum, Q, F
-from django.contrib.auth.models import User
-from rest_framework import generics, status, serializers
+from django.db.models import Q
+from django.utils.timezone import now
+from rest_framework import generics, serializers, status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from django.conf import settings
-from django.core.mail import send_mail
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework_simplejwt.views import TokenObtainPairView
-from datetime import date
-import calendar
-import re
-from administrasi.models import (
-    ProfilUser, Kamar, Penghuni, Tagihan, BuktiPembayaran, Denda, KategoriKeluhan, Keluhan, RiwayatStatusKeluhan, Informasi
-)
-from ..serializers import (
-    KamarSerializer, PenghuniSerializer, TagihanSerializer,
-    BuktiPembayaranSerializer, KategoriKeluhanSerializer, KeluhanSerializer, 
-    CustomTokenObtainPairSerializer, AkunStaffSerializer, InformasiSerializer
-)
-from ..permissions import IsPengurus, IsPemilik
-from administrasi.whatsapp import (
-    wa_bukti_diunggah,
-    wa_verifikasi_pembayaran,
-    wa_ajukan_perpanjangan,
-    wa_respon_perpanjangan,
-    wa_pengingat_tagihan_manual,
-    wa_keluhan_baru,
-    wa_keluhan_update_pengurus,
-    wa_keluhan_respon_pemilik,
-)
-from administrasi.services import (
-    BULAN_MAP,
-    NAMA_BULAN_ID,
-    _parse_bulan_tahun_periode,
-    _tanggal_siklus_pada_bulan,
-    _jatuh_tempo_siklus_masuk,
-)
+
+from administrasi.models import BuktiPembayaran, Denda, Kamar, Penghuni, Tagihan
 from administrasi.services import (
     NAMA_BULAN_ID,
-    _parse_bulan_tahun_periode,
-    _tanggal_siklus_pada_bulan,
     _jatuh_tempo_siklus_masuk,
-    _norm_wa_lokal,
-    _cari_user_dari_wa_atau_username,
-    _ambil_nomor_wa_user,
-    _sinkron_status_kamar,
     _label_penghuni_kamar,
-    _pastikan_tagihan_kamar_aktif,
-    _rapikan_nama_kategori,
+    _parse_bulan_tahun_periode,
+    _tanggal_siklus_pada_bulan,
 )
+from administrasi.whatsapp import (
+    wa_ajukan_perpanjangan,
+    wa_bukti_diunggah,
+    wa_pengingat_tagihan_manual,
+    wa_respon_perpanjangan,
+    wa_verifikasi_pembayaran,
+)
+from ..permissions import IsPengurus
+from ..serializers import BuktiPembayaranSerializer, TagihanSerializer
 
 
 class TagihanListCreateAPI(generics.ListCreateAPIView):
     serializer_class = TagihanSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsPengurus()]
+        return [IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
@@ -94,7 +71,6 @@ def generate_tagihan_bulanan(request):
 
     with transaction.atomic():
         for kamar in kamar_terisi:
-            # Cegah tagihan ganda untuk kamar & periode yang sama
             sudah_ada = Tagihan.objects.filter(
                 penghuni__kamar=kamar,
                 periode__iexact=periode
@@ -103,7 +79,6 @@ def generate_tagihan_bulanan(request):
                 skipped_count += 1
                 continue
 
-            # Ambil penghuni utama (pertama masuk) sebagai perwakilan tagihan kamar
             penghuni_utama = (
                 Penghuni.objects.filter(kamar=kamar, status_aktif=True)
                 .order_by('tanggal_masuk', 'id')
@@ -135,7 +110,6 @@ def generate_tagihan_bulanan(request):
             else:
                 jatuh_tempo = _jatuh_tempo_siklus_masuk(penghuni_utama.tanggal_masuk, hari_ini)
 
-            # Cegah duplikat di bulan & tahun jatuh tempo yang sama (meski penulisan teks berbeda)
             sudah_ada_bulan_ini = Tagihan.objects.filter(
                 penghuni__kamar=kamar,
                 jatuh_tempo__year=jatuh_tempo.year,
@@ -145,7 +119,6 @@ def generate_tagihan_bulanan(request):
                 skipped_count += 1
                 continue
 
-            # Cegah tagihan dibuat untuk tanggal sebelum penghuni masuk atau sebelum/sama dengan tagihan terakhir
             if jatuh_tempo < penghuni_utama.tanggal_masuk or (
                 tagihan_terakhir and jatuh_tempo <= tagihan_terakhir.jatuh_tempo
             ):
@@ -190,10 +163,28 @@ class BuktiPembayaranListCreateAPI(generics.ListCreateAPIView):
         ).distinct().order_by('-waktu_unggah')
 
     def perform_create(self, serializer):
+        tagihan = serializer.validated_data.get('tagihan')
+        user = self.request.user
+        is_pengurus = (hasattr(user, 'profiluser') and user.profiluser.role.lower() == 'pengurus') or user.is_superuser
+        pengunggah = Penghuni.objects.filter(user=user).first()
+
+        if not is_pengurus:
+            if not pengunggah:
+                raise serializers.ValidationError({'detail': 'Hanya penghuni yang dapat mengunggah bukti pembayaran.'})
+            punya_akses = (tagihan.penghuni_id == pengunggah.id) or (
+                pengunggah.kamar_id and (
+                    tagihan.kamar_id == pengunggah.kamar_id
+                    or (tagihan.penghuni and tagihan.penghuni.kamar_id == pengunggah.kamar_id)
+                )
+            )
+            if not punya_akses:
+                raise serializers.ValidationError({'detail': 'Anda tidak memiliki akses ke tagihan ini.'})
+
+        if tagihan.status == 'lunas':
+            raise serializers.ValidationError({'detail': 'Tagihan ini sudah berstatus lunas.'})
+
         with transaction.atomic():
-            pengunggah = Penghuni.objects.filter(user=self.request.user).first()
             bukti = serializer.save(status='menunggu_verifikasi', diunggah_oleh=pengunggah)
-            tagihan = bukti.tagihan
             hari_telat, nominal_denda = tagihan.hitung_denda_pada(bukti.tanggal_bayar)
             tagihan.hari_terlambat = hari_telat
             tagihan.denda = nominal_denda
@@ -210,7 +201,7 @@ class BuktiPembayaranListCreateAPI(generics.ListCreateAPIView):
 @api_view(['POST'])
 @permission_classes([IsPengurus])
 def proses_verifikasi_api(request, bukti_id):
-    aksi = request.data.get('aksi') # 'terima' atau 'tolak'
+    aksi = request.data.get('aksi')
     catatan = request.data.get('catatan_penolakan', '')
 
     try:
@@ -256,7 +247,6 @@ def proses_verifikasi_api(request, bukti_id):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def ajukan_perpanjangan_api(request, pk):
-    from datetime import date, timedelta
     tagihan = Tagihan.objects.select_related('penghuni__kamar', 'penghuni__user').filter(pk=pk).first()
     if not tagihan:
         return Response({'detail': 'Tagihan tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
@@ -274,11 +264,9 @@ def ajukan_perpanjangan_api(request, pk):
     if tagihan.status in ['lunas', 'menunggu_verifikasi']:
         return Response({'detail': 'Tagihan yang sudah dibayar atau sedang diverifikasi tidak dapat diperpanjang.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    # Pagar 1: Maksimal 1x pengajuan per tagihan
     if tagihan.status_perpanjangan != 'tidak_ada':
         return Response({'detail': 'Pengajuan perpanjangan hanya dapat dilakukan 1 kali per tagihan.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    # Pagar 2: Wajib diajukan paling lambat H+1 dari jatuh tempo asli
     hari_ini = date.today()
     if hari_ini > tagihan.jatuh_tempo + timedelta(days=1):
         return Response(
@@ -286,7 +274,6 @@ def ajukan_perpanjangan_api(request, pk):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Pagar 3: Kuota maksimal 2x disetujui dalam 180 hari terakhir agar tidak disalahgunakan tiap bulan
     batas_riwayat = hari_ini - timedelta(days=180)
     filter_riwayat = Q(penghuni=penghuni)
     if penghuni.kamar_id:
@@ -312,7 +299,6 @@ def ajukan_perpanjangan_api(request, pk):
     except ValueError:
         return Response({'detail': 'Format tanggal tidak valid.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    # Pagar 4: Rentang 1 s/d maksimal 7 hari setelah jatuh tempo asli
     min_tgl = tagihan.jatuh_tempo + timedelta(days=1)
     maks_tgl = tagihan.jatuh_tempo + timedelta(days=7)
     if tgl_baru < min_tgl or tgl_baru > maks_tgl:
@@ -334,12 +320,24 @@ def ajukan_perpanjangan_api(request, pk):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsPengurus])
 def respon_perpanjangan_api(request, pk):
-    user = request.user
-    is_staff_kos = (hasattr(user, 'profiluser') and user.profiluser.role in ['pengurus', 'pemilik']) or user.is_superuser
-    if not is_staff_kos:
-        return Response({'detail': 'Hanya pengurus atau pemilik yang dapat memproses pengajuan ini.'}, status=status.HTTP_403_FORBIDDEN)
+    tagihan = Tagihan.objects.filter(pk=pk).first()
+    if not tagihan:
+        return Response({'detail': 'Tagihan tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
+
+    if tagihan.status_perpanjangan != 'menunggu':
+        return Response({'detail': 'Tidak ada pengajuan perpanjangan yang menunggu persetujuan pada tagihan ini.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    aksi = str(request.data.get('aksi', '')).strip().lower()
+    if aksi not in ['setujui', 'tolak']:
+        return Response({'detail': 'Aksi harus berupa "setujui" atau "tolak".'}, status=status.HTTP_400_BAD_REQUEST)
+
+    tagihan.status_perpanjangan = 'disetujui' if aksi == 'setujui' else 'ditolak'
+    tagihan.save(update_fields=['status_perpanjangan'])
+    wa_respon_perpanjangan(tagihan, aksi)
+
+    return Response(TagihanSerializer(tagihan).data)
 
 
 @api_view(['POST'])
@@ -360,22 +358,3 @@ def ingatkan_tagihan_api(request, pk):
             status=status.HTTP_400_BAD_REQUEST,
         )
     return Response({'detail': f'Pengingat WhatsApp berhasil dikirim ke {jumlah} penghuni kamar.'})
-
-
-    tagihan = Tagihan.objects.filter(pk=pk).first()
-    if not tagihan:
-        return Response({'detail': 'Tagihan tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
-
-    if tagihan.status_perpanjangan != 'menunggu':
-        return Response({'detail': 'Tidak ada pengajuan perpanjangan yang menunggu persetujuan pada tagihan ini.'}, status=status.HTTP_400_BAD_REQUEST)
-
-    aksi = str(request.data.get('aksi', '')).strip().lower()
-    if aksi not in ['setujui', 'tolak']:
-        return Response({'detail': 'Aksi harus berupa "setujui" atau "tolak".'}, status=status.HTTP_400_BAD_REQUEST)
-
-    tagihan.status_perpanjangan = 'disetujui' if aksi == 'setujui' else 'ditolak'
-    tagihan.save(update_fields=['status_perpanjangan'])
-    wa_respon_perpanjangan(tagihan, aksi)
-
-    return Response(TagihanSerializer(tagihan).data)
-
