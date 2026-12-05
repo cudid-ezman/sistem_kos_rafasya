@@ -37,17 +37,15 @@ export function renderTemplatePesan(
   templateText: string,
   konteks: Record<string, string | number | undefined | null>,
 ): string {
-  let hasil = templateText;
-  for (const [k, v] of Object.entries(konteks)) {
-    hasil = hasil.split(`{${k}}`).join(String(v ?? ''));
-  }
-  return hasil;
+  return templateText.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, key: string) =>
+    Object.prototype.hasOwnProperty.call(konteks, key) ? String(konteks[key] ?? '') : match,
+  );
 }
 
 export const templateWaService = {
   getAll: () => api.get<TemplatePesanWAItem[]>('/template-wa/'),
   update: (kode: TemplatePesanWAItem['kode'], isi: string) =>
-    api.put<TemplatePesanWAItem>(`/template-wa/${kode}/`, { isi }),
+    api.put<TemplatePesanWAItem>(`/template-wa/${encodeURIComponent(kode)}/`, { isi }),
   reset: (kode: TemplatePesanWAItem['kode']) =>
-    api.post<TemplatePesanWAItem>(`/template-wa/${kode}/`, { reset: true }),
+    api.post<TemplatePesanWAItem>(`/template-wa/${encodeURIComponent(kode)}/`, { reset: true }),
 };
