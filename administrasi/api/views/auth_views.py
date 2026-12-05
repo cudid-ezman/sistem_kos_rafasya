@@ -262,7 +262,7 @@ def kelola_akun_staff_api(request):
     return Response(AkunStaffSerializer(akun_baru).data, status=status.HTTP_201_CREATED)
 
 
-@api_view(['DELETE'])
+@api_view(['PATCH', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def hapus_akun_staff_api(request, user_id):
     user = request.user
@@ -277,6 +277,35 @@ def hapus_akun_staff_api(request, user_id):
     if not target_user:
         return Response({'detail': 'Akun tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
 
-    target_user.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+    if request.method == 'DELETE':
+        target_user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    nama = (request.data.get('nama_lengkap') or '').strip()
+    no_wa_raw = (request.data.get('no_wa') or '').strip()
+    no_wa = _norm_wa_lokal(no_wa_raw)
+    password = request.data.get('password') or ''
+
+    if not nama or not no_wa:
+        return Response({'detail': 'Nama lengkap dan nomor WhatsApp wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
+    if len(no_wa) < 9:
+        return Response({'detail': 'Nomor WhatsApp tidak valid (minimal 9 digit).'}, status=status.HTTP_400_BAD_REQUEST)
+    if password and len(password) < 8:
+        return Response({'detail': 'Kata sandi baru minimal 8 karakter.'}, status=status.HTTP_400_BAD_REQUEST)
+    if (
+        User.objects.filter(username=no_wa).exclude(id=target_user.id).exists()
+        or Penghuni.objects.filter(no_kontak=no_wa).exclude(user_id=target_user.id).exists()
+    ):
+        return Response({'detail': 'Nomor WhatsApp sudah digunakan oleh akun lain.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    with transaction.atomic():
+        target_user.first_name = nama
+        target_user.username = no_wa
+        if '@' in (target_user.email or ''):
+            target_user.email = ''
+        if password:
+            target_user.set_password(password)
+        target_user.save()
+
+    return Response(AkunStaffSerializer(target_user).data, status=status.HTTP_200_OK)
 

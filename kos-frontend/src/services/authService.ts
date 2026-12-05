@@ -26,6 +26,20 @@ export const createAkunStaff = (payload: {
   password: string;
 }) => api.post<AkunStaffItem>("/kelola-akun/", payload);
 
+export const updateAkunStaff = (
+  userId: number,
+  payload: {
+    nama_lengkap: string;
+    no_wa: string;
+    password?: string;
+  },
+) => {
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return Promise.reject(new Error("ID akun tidak valid."));
+  }
+  return api.patch<AkunStaffItem>(`/kelola-akun/${userId}/`, payload);
+};
+
 export const deleteAkunStaff = (userId: number) => {
   if (!Number.isInteger(userId) || userId <= 0) {
     return Promise.reject(new Error("ID akun tidak valid."));

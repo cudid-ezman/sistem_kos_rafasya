@@ -4,6 +4,7 @@ import {
   deleteAkunStaff,
   extractMessages,
   getAkunStaff,
+  updateAkunStaff,
   type AkunStaffItem,
 } from "../../services/authService";
 import { inisial, tglPendek } from "../../lib/format";
@@ -49,6 +50,12 @@ export default function KelolaAkun() {
     no_wa: string;
     password: string;
   } | null>(null);
+  const [editTarget, setEditTarget] = useState<AkunStaffItem | null>(null);
+  const [editNama, setEditNama] = useState("");
+  const [editNoWa, setEditNoWa] = useState("");
+  const [editPassword, setEditPassword] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+
   const [hapusTarget, setHapusTarget] = useState<AkunStaffItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -109,6 +116,40 @@ export default function KelolaAkun() {
       toast.error(extractMessages(err, `Gagal membuat akun ${labelRole}.`)[0]);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const bukaEdit = (akun: AkunStaffItem) => {
+    const nilaiAwalWa = akun.no_wa || akun.username || "";
+    setEditTarget(akun);
+    setEditNama(akun.nama_lengkap || "");
+    setEditNoWa(nilaiAwalWa.includes("@") ? "" : nilaiAwalWa);
+    setEditPassword("");
+  };
+
+  const handleEditSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    if (editPassword && editPassword.length < 8) {
+      toast.error("Kata sandi baru minimal 8 karakter.");
+      return;
+    }
+
+    setIsEditing(true);
+    try {
+      await updateAkunStaff(editTarget.id, {
+        nama_lengkap: editNama.trim(),
+        no_wa: editNoWa.trim(),
+        ...(editPassword ? { password: editPassword } : {}),
+      });
+      toast.success(`Akun ${editNama.trim()} berhasil diperbarui.`);
+      setEditTarget(null);
+      setEditPassword("");
+      await fetchData();
+    } catch (err) {
+      toast.error(extractMessages(err, `Gagal memperbarui akun ${labelRole}.`)[0]);
+    } finally {
+      setIsEditing(false);
     }
   };
 
@@ -233,14 +274,23 @@ export default function KelolaAkun() {
                     <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>
                       {tglPendek(a.date_joined)}
                     </td>
-                    <td className={`${tdCls} text-right`}>
-                      <button
-                        type="button"
-                        onClick={() => setHapusTarget(a)}
-                        className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
-                      >
-                        Hapus
-                      </button>
+                    <td className={`${tdCls} whitespace-nowrap text-right`}>
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => bukaEdit(a)}
+                          className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-kos-700 transition hover:bg-kos-100/70"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHapusTarget(a)}
+                          className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                        >
+                          Hapus
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -374,6 +424,80 @@ export default function KelolaAkun() {
         >
           Selesai
         </button>
+      </Modal>
+
+      <Modal
+        open={!!editTarget}
+        onClose={() => setEditTarget(null)}
+        title={`Edit Akun ${labelRole}`}
+        description={`Perbarui nama lengkap, nomor WhatsApp login, atau atur ulang kata sandi ${labelRole.toLowerCase()}.`}
+      >
+        <form onSubmit={handleEditSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="edit-staff-nama" className={labelCls}>
+              Nama Lengkap
+            </label>
+            <input
+              id="edit-staff-nama"
+              required
+              placeholder={`Nama lengkap ${labelRole.toLowerCase()}`}
+              value={editNama}
+              onChange={(e) => setEditNama(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-staff-wa" className={labelCls}>
+              Nomor WhatsApp Login
+            </label>
+            <input
+              id="edit-staff-wa"
+              type="tel"
+              autoComplete="off"
+              required
+              placeholder="081234567890"
+              value={editNoWa}
+              onChange={(e) => setEditNoWa(e.target.value)}
+              className={inputCls}
+            />
+            {(editTarget?.no_wa || editTarget?.username || "").includes("@") && (
+              <p className="mt-1.5 text-xs text-amber-700">
+                Akun ini sebelumnya masih memakai email ({editTarget?.no_wa || editTarget?.username}). Masukkan nomor WhatsApp aktif untuk login.
+              </p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="edit-staff-pw" className={labelCls}>
+              Kata Sandi Baru <span className="font-normal text-ink-soft">(Opsional)</span>
+            </label>
+            <input
+              id="edit-staff-pw"
+              type="text"
+              autoComplete="new-password"
+              minLength={8}
+              placeholder="Kosongkan jika tidak ingin mengubah kata sandi"
+              value={editPassword}
+              onChange={(e) => setEditPassword(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setEditTarget(null)}
+              className={btnOutline}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isEditing}
+              className={btnPrimary}
+            >
+              {isEditing ? <><Spinner className="mr-1.5" />Menyimpan...</> : "Simpan Perubahan"}
+            </button>
+          </div>
+        </form>
       </Modal>
 
       <ConfirmDialog
