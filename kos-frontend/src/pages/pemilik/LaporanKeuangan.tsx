@@ -309,8 +309,8 @@ export default function LaporanKeuangan() {
           </p>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[1fr_1.5fr]">
-          <section className="relative overflow-hidden rounded-2xl bg-kos-700 p-6 text-white">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_1.5fr]">
+          <section className="relative min-w-0 overflow-hidden rounded-2xl bg-kos-700 p-6 text-white">
             <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full border border-white/10" />
             <div className="relative flex items-start justify-between">
               <div>
@@ -339,7 +339,7 @@ export default function LaporanKeuangan() {
             </p>
           </section>
 
-          <section className="rounded-2xl border border-field-line bg-field p-6">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-field-line bg-field p-6">
             <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
               <ChartIcon size={18} className="text-kos-600" /> {JUDUL_GRAFIK[mode]}
             </h2>

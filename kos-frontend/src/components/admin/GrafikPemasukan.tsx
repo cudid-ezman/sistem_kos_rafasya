@@ -20,7 +20,7 @@ export default function GrafikPemasukan({ data, judul, pesanKosong = 'Belum ada 
   }
 
   return (
-    <figure aria-label={`${judul}. Total ${rupiah(total)}`} className="m-0">
+    <figure aria-label={`${judul}. Total ${rupiah(total)}`} className="m-0 min-w-0 w-full">
       <div className="overflow-x-auto overflow-y-hidden print:overflow-visible">
         <div className="flex h-52 items-stretch gap-2" style={{ minWidth: data.length * 42 }}>
           {data.map((d) => (
