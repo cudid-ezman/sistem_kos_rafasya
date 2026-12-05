@@ -9,14 +9,12 @@ export const keluhanService = {
   createKategori: (nama: string) => api.post<KategoriKeluhan>('/kategori-keluhan/', { nama }),
 
   updateKategori: (id: number, nama: string) =>
-    api.patch<KategoriKeluhan>(`/kategori-keluhan/${id}/`, { nama }),
+    api.patch<KategoriKeluhan>(`/kategori-keluhan/${encodeURIComponent(String(id))}/`, { nama }),
 
-  deleteKategori: (id: number) => api.delete(`/kategori-keluhan/${id}/`),
+  deleteKategori: (id: number) =>
+    api.delete(`/kategori-keluhan/${encodeURIComponent(String(id))}/`),
 
-  create: (formData: FormData) =>
-    api.post('/keluhan/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+  create: (formData: FormData) => api.post('/keluhan/', formData),
 
   updateStatus: (
     id: number,
@@ -30,7 +28,7 @@ export const keluhanService = {
       nominal_pengajuan?: number;
       catatan_pengajuan?: string;
     },
-  ) => api.patch<Keluhan>(`/keluhan/${id}/`, data),
+  ) => api.patch<Keluhan>(`/keluhan/${encodeURIComponent(String(id))}/`, data),
 
   responPemilik: (
     id: number,
@@ -39,5 +37,5 @@ export const keluhanService = {
       nominal_pencairan: number;
       catatan_pemilik?: string;
     },
-  ) => api.post<Keluhan>(`/keluhan/${id}/respon-pemilik/`, data),
+  ) => api.post<Keluhan>(`/keluhan/${encodeURIComponent(String(id))}/respon-pemilik/`, data),
 };
