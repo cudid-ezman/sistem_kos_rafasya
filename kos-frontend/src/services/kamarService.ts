@@ -32,12 +32,13 @@ export const kamarService = {
   getAllKamar: () => api.get<Kamar[]>("/kamar/"),
   createKamar: (data: CreateKamarPayload) => api.post<Kamar>("/kamar/", data),
   updateKamar: (id: number, data: Partial<CreateKamarPayload>) =>
-    api.patch<Kamar>(`/kamar/${id}/`, data),
-  deleteKamar: (id: number) => api.delete(`/kamar/${id}/`),
+    api.patch<Kamar>(`/kamar/${encodeURIComponent(String(id))}/`, data),
+  deleteKamar: (id: number) =>
+    api.delete(`/kamar/${encodeURIComponent(String(id))}/`),
 
   getAllPenghuni: () => api.get<Penghuni[]>("/penghuni/"),
   createPenghuni: (data: CreatePenghuniPayload) =>
     api.post<Penghuni>("/penghuni/", data),
   updatePenghuni: (id: number, data: UpdatePenghuniPayload) =>
-    api.patch<Penghuni>(`/penghuni/${id}/`, data),
+    api.patch<Penghuni>(`/penghuni/${encodeURIComponent(String(id))}/`, data),
 };

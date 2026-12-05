@@ -26,8 +26,26 @@ export const createAkunStaff = (payload: {
   password: string;
 }) => api.post<AkunStaffItem>("/kelola-akun/", payload);
 
-export const deleteAkunStaff = (userId: number) =>
-  api.delete(`/kelola-akun/${userId}/`);
+export const updateAkunStaff = (
+  userId: number,
+  payload: {
+    nama_lengkap: string;
+    no_wa: string;
+    password?: string;
+  },
+) => {
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return Promise.reject(new Error("ID akun tidak valid."));
+  }
+  return api.patch<AkunStaffItem>(`/kelola-akun/${userId}/`, payload);
+};
+
+export const deleteAkunStaff = (userId: number) => {
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return Promise.reject(new Error("ID akun tidak valid."));
+  }
+  return api.delete(`/kelola-akun/${userId}/`);
+};
 
 export const requestPasswordReset = (no_wa: string) =>
   api.post("/password-reset/", { no_wa });
@@ -54,10 +72,11 @@ export function extractMessages(err: unknown, fallback: string): string[] {
   if (!data || typeof data !== "object") return [fallback];
 
   const out: string[] = [];
-  const collect = (v: unknown) => {
+  const collect = (v: unknown, depth = 0) => {
+    if (depth > 4) return;
     if (typeof v === "string") out.push(v);
-    else if (Array.isArray(v)) v.forEach(collect);
-    else if (v && typeof v === "object") Object.values(v).forEach(collect);
+    else if (Array.isArray(v)) v.forEach((item) => collect(item, depth + 1));
+    else if (v && typeof v === "object") Object.values(v).forEach((val) => collect(val, depth + 1));
   };
   collect(data);
   return out.length ? out : [fallback];

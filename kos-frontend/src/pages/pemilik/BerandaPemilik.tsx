@@ -129,8 +129,8 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
         <FilterPeriode mode={mode} anchor={anchor} onChange={ubah} />
       </section>
 
-      <section className={`${panelCls} grid lg:grid-cols-[1fr_300px]`}>
-        <div className="p-6 lg:p-8">
+      <section className={`${panelCls} grid min-w-0 lg:grid-cols-[1fr_300px]`}>
+        <div className="min-w-0 p-6 lg:p-8">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-ink-soft">Total pemasukan</p>
             <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">{labelPeriode(mode, anchor)}</span>
