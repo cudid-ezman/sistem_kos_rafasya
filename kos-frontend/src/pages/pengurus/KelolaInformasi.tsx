@@ -286,6 +286,7 @@ export default function KelolaInformasi() {
               value={kategori}
               onChange={(e) => setKategori(e.target.value)}
               placeholder="Contoh: Aturan Kos, Jadwal Gerbang, Status Wi-Fi"
+              maxLength={100}
               className={inputCls}
               required
             />
@@ -319,6 +320,7 @@ export default function KelolaInformasi() {
               value={ringkasan}
               onChange={(e) => setRingkasan(e.target.value)}
               placeholder="Deskripsi singkat 1 kalimat..."
+              maxLength={255}
               className={inputCls}
             />
           </div>
