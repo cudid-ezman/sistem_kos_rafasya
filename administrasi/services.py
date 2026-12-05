@@ -1,3 +1,4 @@
+from django.utils.dateparse import parse_date
 import calendar
 import re
 from datetime import date, timedelta
@@ -172,6 +173,8 @@ def _pastikan_tagihan_kamar_aktif(kamar, penghuni_referensi=None):
 
     hari_ini = localdate()
     tgl_masuk = penghuni_utama.tanggal_masuk
+    if isinstance(tgl_masuk, str):
+        tgl_masuk = parse_date(tgl_masuk) or hari_ini
 
     # Jika tanggal masuk berada di bulan/tahun mendatang (mis. 2027), terbitkan tagihan untuk periode tanggal masuk tersebut
     if (tgl_masuk.year, tgl_masuk.month) > (hari_ini.year, hari_ini.month):

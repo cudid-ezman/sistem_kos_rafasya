@@ -1,3 +1,4 @@
+from django.utils.dateparse import parse_date
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -288,7 +289,9 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
             if no_kontak is not None:
                 penghuni.no_kontak = no_kontak.strip()
             if tanggal_masuk:
-                penghuni.tanggal_masuk = tanggal_masuk
+                parsed_tgl = parse_date(str(tanggal_masuk)) if not hasattr(tanggal_masuk, 'year') else tanggal_masuk
+                if parsed_tgl:
+                    penghuni.tanggal_masuk = parsed_tgl
 
             user.save()
             penghuni.save()
