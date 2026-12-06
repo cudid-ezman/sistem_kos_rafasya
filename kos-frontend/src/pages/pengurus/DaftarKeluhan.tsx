@@ -280,82 +280,147 @@ export default function DaftarKeluhan() {
             title={list.length === 0 ? 'Belum ada keluhan masuk' : filter === 'perlu' ? 'Semua keluhan sudah beres' : 'Tidak ada keluhan pada filter ini'}
             text={list.length === 0 ? 'Laporan dari penghuni akan muncul di sini.' : undefined}
           />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-cream/50">
-                <tr>
-                  <th className={thCls}>Tanggal</th>
-                  <th className={thCls}>Penghuni / Kamar</th>
-                  <th className={thCls}>Kategori &amp; Deskripsi</th>
-                  <th className={thCls}>Status &amp; Eskalasi</th>
-                  <th className={thCls}>Catatan / Pencairan</th>
-                  <th className={`${thCls} text-right`}>Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-field-line">
-                {baris.map((k) => {
-                  const badgePemilik = k.dieskalasi_pemilik && k.status_pemilik ? BADGE_PEMILIK[k.status_pemilik] : null;
-                  return (
-                    <tr key={k.id} className="align-top transition hover:bg-cream/40">
-                      <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>{tglPendek(k.tanggal_kirim)}</td>
-                      <td className={tdCls}>
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
-                            {inisial(k.nama_penghuni || '?')}
-                          </span>
-                          <div>
-                            <p className="font-semibold">{k.nama_penghuni || '-'}</p>
-                            <p className="text-xs text-ink-soft">Kamar {k.nomor_kamar || '-'}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className={`${tdCls} max-w-xs`}>
-                        <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">{k.nama_kategori || 'Umum'}</span>
-                        <p className="mt-1.5 line-clamp-2 text-ink-soft">{k.deskripsi}</p>
-                        {k.foto && (
-                          <a href={k.foto} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-semibold text-kos-700 hover:underline">
-                            Lihat foto
-                          </a>
-                        )}
-                      </td>
-                      <td className={tdCls}>
-                        <div className="flex flex-col items-start gap-1.5">
-                          <StatusPill status={k.status} />
-                          {badgePemilik && (
-                            <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold ${badgePemilik.cls}`}>
-                              {badgePemilik.label}
+       ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full">
+                <thead className="bg-cream/50">
+                  <tr>
+                    <th className={thCls}>Tanggal</th>
+                    <th className={thCls}>Penghuni / Kamar</th>
+                    <th className={thCls}>Kategori &amp; Deskripsi</th>
+                    <th className={thCls}>Status &amp; Eskalasi</th>
+                    <th className={thCls}>Catatan / Pencairan</th>
+                    <th className={`${thCls} text-right`}>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-field-line">
+                  {baris.map((k) => {
+                    const badgePemilik = k.dieskalasi_pemilik && k.status_pemilik ? BADGE_PEMILIK[k.status_pemilik] : null;
+                    return (
+                      <tr key={k.id} className="align-top transition hover:bg-cream/40">
+                        <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>{tglPendek(k.tanggal_kirim)}</td>
+                        <td className={tdCls}>
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
+                              {inisial(k.nama_penghuni || '?')}
                             </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className={`${tdCls} max-w-[240px] text-ink-soft`}>
-                        <p>{k.catatan_tindak_lanjut || <span className="italic text-slate-400">Belum ditindaklanjuti</span>}</p>
-                        {k.dieskalasi_pemilik && (
-                          <div className="mt-1.5 rounded-lg bg-slate-50 p-2 text-xs">
-                            <p className="font-semibold text-ink">
-                              Ajuan: {Number(k.nominal_pengajuan || 0) > 0 ? rupiah(k.nominal_pengajuan || 0) : 'Tanpa dana'}
-                            </p>
-                            {Number(k.nominal_pencairan || 0) > 0 && (
-                              <p className="font-semibold text-emerald-700">
-                                Cair: {rupiah(k.nominal_pencairan || 0)}
-                              </p>
-                            )}
-                            {k.catatan_pemilik && <p className="mt-0.5 text-[11px] text-ink-soft">Pemilik: {k.catatan_pemilik}</p>}
+                            <div>
+                              <p className="font-semibold">{k.nama_penghuni || '-'}</p>
+                              <p className="text-xs text-ink-soft">Kamar {k.nomor_kamar || '-'}</p>
+                            </div>
                           </div>
+                        </td>
+                        <td className={`${tdCls} max-w-xs`}>
+                          <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">{k.nama_kategori || 'Umum'}</span>
+                          <p className="mt-1.5 line-clamp-2 text-ink-soft">{k.deskripsi}</p>
+                          {k.foto && (
+                            <a href={k.foto} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-semibold text-kos-700 hover:underline">
+                              Lihat foto
+                            </a>
+                          )}
+                        </td>
+                        <td className={tdCls}>
+                          <div className="flex flex-col items-start gap-1.5">
+                            <StatusPill status={k.status} />
+                            {badgePemilik && (
+                              <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold ${badgePemilik.cls}`}>
+                                {badgePemilik.label}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className={`${tdCls} max-w-[240px] text-ink-soft`}>
+                          <p>{k.catatan_tindak_lanjut || <span className="italic text-slate-400">Belum ditindaklanjuti</span>}</p>
+                          {k.dieskalasi_pemilik && (
+                            <div className="mt-1.5 rounded-lg bg-slate-50 p-2 text-xs">
+                              <p className="font-semibold text-ink">
+                                Ajuan: {Number(k.nominal_pengajuan || 0) > 0 ? rupiah(k.nominal_pengajuan || 0) : 'Tanpa dana'}
+                              </p>
+                              {Number(k.nominal_pencairan || 0) > 0 && (
+                                <p className="font-semibold text-emerald-700">
+                                  Cair: {rupiah(k.nominal_pencairan || 0)}
+                                </p>
+                              )}
+                              {k.catatan_pemilik && <p className="mt-0.5 text-[11px] text-ink-soft">Pemilik: {k.catatan_pemilik}</p>}
+                            </div>
+                          )}
+                        </td>
+                        <td className={`${tdCls} text-right`}>
+                          <button type="button" onClick={() => buka(k)} className={`${btnOutline} h-9 text-[13px]`}>
+                            Tindak Lanjut
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Card list: hanya untuk layar di bawah md (HP) */}
+            <ul className="divide-y divide-field-line md:hidden">
+              {baris.map((k) => {
+                const badgePemilik = k.dieskalasi_pemilik && k.status_pemilik ? BADGE_PEMILIK[k.status_pemilik] : null;
+                return (
+                  <li key={k.id} className="space-y-3 px-5 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
+                          {inisial(k.nama_penghuni || '?')}
+                        </span>
+                        <div>
+                          <p className="font-semibold text-ink">{k.nama_penghuni || '-'}</p>
+                          <p className="text-xs text-ink-soft">Kamar {k.nomor_kamar || '-'}</p>
+                        </div>
+                      </div>
+                      <span className="whitespace-nowrap text-xs text-ink-soft">{tglPendek(k.tanggal_kirim)}</span>
+                    </div>
+
+                    <div>
+                      <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">{k.nama_kategori || 'Umum'}</span>
+                      <p className="mt-1.5 text-sm text-ink-soft">{k.deskripsi}</p>
+                      {k.foto && (
+                        <a href={k.foto} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-semibold text-kos-700 hover:underline">
+                          Lihat foto
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusPill status={k.status} />
+                      {badgePemilik && (
+                        <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold ${badgePemilik.cls}`}>
+                          {badgePemilik.label}
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-sm text-ink-soft">
+                      {k.catatan_tindak_lanjut || <span className="italic text-slate-400">Belum ditindaklanjuti</span>}
+                    </p>
+                    {k.dieskalasi_pemilik && (
+                      <div className="rounded-lg bg-slate-50 p-2 text-xs">
+                        <p className="font-semibold text-ink">
+                          Ajuan: {Number(k.nominal_pengajuan || 0) > 0 ? rupiah(k.nominal_pengajuan || 0) : 'Tanpa dana'}
+                        </p>
+                        {Number(k.nominal_pencairan || 0) > 0 && (
+                          <p className="font-semibold text-emerald-700">
+                            Cair: {rupiah(k.nominal_pencairan || 0)}
+                          </p>
                         )}
-                      </td>
-                      <td className={`${tdCls} text-right`}>
-                        <button type="button" onClick={() => buka(k)} className={`${btnOutline} h-9 text-[13px]`}>
-                          Tindak Lanjut
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        {k.catatan_pemilik && <p className="mt-0.5 text-[11px] text-ink-soft">Pemilik: {k.catatan_pemilik}</p>}
+                      </div>
+                    )}
+
+                    <button type="button" onClick={() => buka(k)} className={`${btnOutline} h-9 w-full text-[13px]`}>
+                      Tindak Lanjut
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
         <Pagination total={tersaring.length} page={halamanAktif} perPage={PER_HALAMAN} onChange={setHalaman} />
       </section>
