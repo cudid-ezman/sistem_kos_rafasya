@@ -13,7 +13,13 @@ interface AuthLayoutProps {
 
 export default function AuthLayout({ children, wide = false, showHelp = true }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-page lg:flex">
+    <div className="flex min-h-screen flex-col bg-page lg:flex-row">
+      {/* Header ponsel: logo + ilustrasi kos */}
+      <header className="overflow-hidden bg-hijau-tua px-6 pt-8 lg:hidden">
+        <BrandLockup tone="onDark" className="justify-center" />
+        <KosIllustration className="mx-auto mt-6 block w-full max-w-sm" />
+      </header>
+
       {/* Panel kiri */}
       <aside
         className="relative hidden overflow-hidden bg-hijau-tua text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[55%] lg:flex-col"
@@ -41,9 +47,7 @@ export default function AuthLayout({ children, wide = false, showHelp = true }: 
       </aside>
 
       {/* Panel kanan */}
-      <main className="flex min-h-screen flex-1 flex-col items-center px-4 py-8 lg:py-6">
-        <BrandLockup tone="onLight" className="mb-6 lg:hidden" />
-
+      <main className="relative -mt-3 flex flex-1 flex-col items-center rounded-t-3xl bg-page px-4 py-8 lg:mt-0 lg:min-h-screen lg:rounded-none lg:py-6">
         <div className="flex w-full flex-1 items-center justify-center">
           <div
             className={`w-full rounded-2xl border border-field-line bg-white p-6 sm:p-8 ${

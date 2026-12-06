@@ -63,9 +63,6 @@ export default function KeluhanSaya() {
             <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-ink-soft">
               Semua fasilitas kos dalam kondisi baik. Jika mengalami kendala teknis atau fasilitas, laporkan segera di sini.
             </p>
-            <Link to="/dashboard/keluhan-saya/baru" className={`${btnPrimary} mt-6`}>
-              <PlusIcon size={17} /> Buat Keluhan
-            </Link>
           </div>
         ) : (
           <>

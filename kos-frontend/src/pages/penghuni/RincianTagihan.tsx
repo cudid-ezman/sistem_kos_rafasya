@@ -161,7 +161,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
       <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
         {/* Rincian biaya */}
         <section className="overflow-hidden rounded-2xl border border-field-line bg-field">
-          <Atap />
+          <Atap tone={t.status === 'ditolak' || (hari > 0 && t.status !== 'lunas') ? 'aksen' : 'tenang'} />
           <div className="flex items-center justify-between border-b border-field-line px-6 py-4">
             <h2 className="text-base font-bold text-ink">Rincian Biaya Sewa</h2>
             <span className="rounded-full bg-kos-100/60 px-3 py-1 text-xs font-semibold text-kos-700 capitalize">{t.periode}</span>
@@ -173,12 +173,14 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
               {noKamar ? `Kamar ${noKamar}` : '-'}
               {t.penghuni?.kamar?.tipe ? ` (${berdua ? 'Kamar Berdua' : 'Kamar Individu'})` : ''}
             </Baris>
-            <Baris
-              label="Nominal Tagihan Kamar"
-              sub={berdua ? 'Tarif penuh kamar berdua per bulan' : undefined}
-            >
-              {rupiah(t.nominal)}
-            </Baris>
+            {denda > 0 && (
+              <Baris
+                label="Nominal Tagihan Kamar"
+                sub={berdua ? 'Tarif penuh kamar berdua per bulan' : undefined}
+              >
+                {rupiah(t.nominal)}
+              </Baris>
+            )}
             {denda > 0 && (
               <Baris label="Denda Keterlambatan" sub={`Terlambat ${hari} hari (@ ${rupiah(DENDA_PER_HARI)} / hari)`}>
                 <span className="text-orange-600">{rupiah(denda)}</span>
@@ -238,7 +240,9 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                   ? 'Tagihan pokok telah dibayar lunas'
                   : denda > 0
                     ? 'Tagihan pokok + denda keterlambatan'
-                    : 'Tagihan pokok'}
+                    : berdua
+                      ? 'Tarif penuh kamar berdua per bulan'
+                      : 'Tagihan pokok'}
               </p>
             </div>
             <p className="text-2xl font-bold tabular-nums sm:text-3xl">{rupiah(total)}</p>
@@ -311,7 +315,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                 <h3 className="font-bold">Menunggu pembayaranmu</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-ink">
-                Bayar lewat QRIS sesuai nominal {rupiah(total)}, lalu unggah bukti pembayaran agar segera diverifikasi
+                Bayar lewat QRIS sesuai total tagihan, lalu unggah bukti pembayaran agar segera diverifikasi
                 pengurus.
               </p>
               {statusPerpanjangan === 'disetujui' && t.tanggal_perpanjangan && (

@@ -153,7 +153,7 @@ export default function BerandaPenghuni() {
           aria-label="Tagihan"
           className={`${panelCls} lg:col-start-2 lg:row-start-1`}
         >
-          <Atap />
+          <Atap tone={telat > 0 ? "aksen" : "tenang"} />
           {terdekat ? (
             <div className="p-5 lg:p-6">
               <div className="flex items-start justify-between gap-3">
@@ -248,7 +248,7 @@ export default function BerandaPenghuni() {
           aria-label="Kamar"
           className="flex flex-col overflow-hidden rounded-2xl border border-hijau-tua/30 lg:col-start-1 lg:row-start-1"
         >
-          <Atap />
+          <Atap tone="aksen" />
           <div className="flex flex-1 flex-col bg-hijau-tua p-3">
             <div className="flex flex-1 flex-col justify-between rounded-lg border border-cream/30 p-4">
               <p className="text-sm text-cream/70">Kamarmu</p>

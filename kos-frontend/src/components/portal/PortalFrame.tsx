@@ -179,7 +179,7 @@ export default function PortalFrame({
 
       <main
         id="konten"
-        className="mx-auto w-full max-w-screen-2xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 print:max-w-none print:p-0"
+        className="mx-auto w-full max-w-screen-2xl px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 print:max-w-none print:p-0"
       >
         {children}
       </main>

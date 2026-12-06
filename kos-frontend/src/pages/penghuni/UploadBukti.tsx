@@ -181,10 +181,11 @@ export default function UploadBukti() {
                 <CopyIcon size={14} /> Salin
               </button>
             </div>
-            <p className="mt-1 text-xs text-ink-soft">
-              Sewa kamar {rupiah(t.nominal)}
-              {denda > 0 ? ` + denda ${rupiah(denda)}` : ''}
-            </p>
+            {denda > 0 && (
+              <p className="mt-1 text-xs text-ink-soft">
+                Sewa kamar {rupiah(t.nominal)} + denda {rupiah(denda)}
+              </p>
+            )}
           </div>
 
           <ol className="mt-5 space-y-3">

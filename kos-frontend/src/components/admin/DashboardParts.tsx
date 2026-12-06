@@ -2,14 +2,23 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /** Pita atap seng merah bata, penanda visual khas Kost Raffasya. */
-export function Atap({ className = '' }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`h-3.5 bg-terracotta ${className}`}
-      style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgb(0 0 0 / .18) 0 2px, transparent 2px 12px)' }}
-    />
-  );
+/**
+ * Strip "atap" di atas panel.
+ * - tenang (bawaan): strip hijau tipis polos untuk panel biasa.
+ * - aksen: strip bata bermotif, khusus untuk hero/penanda utama atau kondisi
+ *   yang perlu perhatian (mis. tagihan terlambat/ditolak).
+ */
+export function Atap({ className = '', tone = 'tenang' }: { className?: string; tone?: 'tenang' | 'aksen' }) {
+  if (tone === 'aksen') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`h-3.5 bg-terracotta ${className}`}
+        style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgb(0 0 0 / .18) 0 2px, transparent 2px 12px)' }}
+      />
+    );
+  }
+  return <div aria-hidden="true" className={`h-1.5 bg-kos-600 ${className}`} />;
 }
 
 /** Panel dasar untuk blok konten di beranda. */
@@ -119,7 +128,7 @@ export function Hero({
   const tanggal = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <section className="overflow-hidden rounded-2xl border border-gerbang/15">
-      <Atap />
+      <Atap tone="aksen" />
       <div className="bg-cream px-6 py-6 lg:px-8 lg:py-7">
         <p className="text-sm font-medium text-gerbang/65">{tanggal}</p>
         <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-gerbang lg:text-4xl">Halo, {nama}</h2>

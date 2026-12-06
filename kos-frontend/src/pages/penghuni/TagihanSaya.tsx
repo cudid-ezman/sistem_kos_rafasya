@@ -101,7 +101,7 @@ export default function TagihanSaya() {
 
       {/* Ringkasan */}
       <section className={panelCls} aria-label="Ringkasan tagihan">
-        <Atap />
+        <Atap tone={ditolak > 0 || adaDenda ? 'aksen' : 'tenang'} />
         <div className="grid lg:grid-cols-[1.5fr_1fr]">
           <div className="bg-cream p-6 lg:p-8">
             <p className="text-sm font-medium text-gerbang/70">Total yang harus dibayar</p>
