@@ -239,7 +239,46 @@ export default function KelolaAkun() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-field-line md:hidden">
+            {tersaring.map((a) => (
+              <li key={a.id} className="px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
+                    {inisial(a.nama_lengkap || a.no_wa || a.username)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-ink">{a.nama_lengkap || a.username}</p>
+                    <p className="text-xs text-ink-soft">{a.no_wa || a.username}</p>
+                  </div>
+                  <span className="inline-block rounded-full bg-kos-100/70 px-2.5 py-0.5 text-xs font-semibold text-kos-700 capitalize">
+                    {a.role}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <p className="text-xs text-ink-soft">Dibuat {tglPendek(a.date_joined)}</p>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => bukaEdit(a)}
+                      className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-kos-700 transition hover:bg-kos-100/70"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHapusTarget(a)}
+                      className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-cream/50">
                 <tr>
@@ -297,6 +336,7 @@ export default function KelolaAkun() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 

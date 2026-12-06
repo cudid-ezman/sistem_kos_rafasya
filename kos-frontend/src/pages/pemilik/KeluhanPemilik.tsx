@@ -25,6 +25,19 @@ const LABEL_RESPON: Record<string, { label: string; cls: string }> = {
   ditolak: { label: 'Ditolak / Ditunda', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
 };
 
+/** Ringkasan respon pemilik untuk satu keluhan (dipakai tabel dan kartu ponsel). */
+function infoRespon(k: Keluhan) {
+  const ajuan = Number(k.nominal_pengajuan || 0);
+  const cair = Number(k.nominal_pencairan || 0);
+  const tanpaDana = k.status_pemilik === 'dicairkan' && ajuan === 0 && cair === 0;
+  const badge = tanpaDana
+    ? { label: 'Disetujui / Diketahui', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' }
+    : LABEL_RESPON[k.status_pemilik || 'menunggu'] || LABEL_RESPON.menunggu;
+  return { ajuan, cair, badge };
+}
+
+const labelKamar = (nomor?: string | null) => (nomor ? `Kamar ${nomor}` : 'Belum ada kamar');
+
 export default function KeluhanPemilik() {
   const toast = useToast();
   const [list, setList] = useState<Keluhan[]>([]);
@@ -183,7 +196,71 @@ export default function KeluhanPemilik() {
             text="Keluhan kerusakan fasilitas yang membutuhkan persetujuan atau dana dari pemilik akan tampil di sini."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-field-line md:hidden">
+            {tersaring.map((k) => {
+              const { ajuan, cair, badge } = infoRespon(k);
+              return (
+                <li key={k.id} className="space-y-3 px-5 py-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
+                      {inisial(k.nama_penghuni || '?')}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-ink">{labelKamar(k.nomor_kamar)}</p>
+                      <p className="text-xs text-ink-soft">
+                        {k.nama_penghuni || '-'} • {tglPendek(k.tanggal_kirim)}
+                      </p>
+                    </div>
+                    <StatusPill status={k.status} />
+                  </div>
+
+                  <div>
+                    <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">
+                      {k.nama_kategori || 'Umum'}
+                    </span>
+                    <p className="mt-1.5 break-words text-sm text-ink">{k.deskripsi}</p>
+                    {k.foto && (
+                      <a href={k.foto} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block">
+                        <img
+                          src={k.foto}
+                          alt="Bukti kerusakan"
+                          className="h-24 w-32 rounded-lg object-cover ring-1 ring-slate-200"
+                        />
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl bg-cream/60 px-3 py-2.5 text-sm">
+                    <p className="text-xs text-ink-soft">Pengajuan pengurus</p>
+                    <p className="font-bold text-ink tabular-nums">
+                      {ajuan > 0 ? rupiah(ajuan) : <span className="font-medium text-ink-soft">Tidak mengajukan dana</span>}
+                    </p>
+                    {k.catatan_pengajuan && (
+                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">{k.catatan_pengajuan}</p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                      {cair > 0 && (
+                        <p className="mt-1 text-sm font-bold text-emerald-700 tabular-nums">{rupiah(cair)}</p>
+                      )}
+                      {k.catatan_pemilik && <p className="mt-1 text-xs text-ink-soft">{k.catatan_pemilik}</p>}
+                    </div>
+                    <button type="button" onClick={() => bukaModal(k)} className={`${btnPrimary} h-10 text-[13px]`}>
+                      {k.status_pemilik === 'menunggu' ? 'Beri Feedback' : 'Ubah Respon'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-cream/50">
                 <tr>
@@ -197,12 +274,7 @@ export default function KeluhanPemilik() {
               </thead>
               <tbody className="divide-y divide-field-line">
                 {tersaring.map((k) => {
-                  const ajuan = Number(k.nominal_pengajuan || 0);
-                  const cair = Number(k.nominal_pencairan || 0);
-                  const tanpaDana = k.status_pemilik === 'dicairkan' && ajuan === 0 && cair === 0;
-                  const badge = tanpaDana
-                    ? { label: 'Disetujui / Diketahui', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' }
-                    : LABEL_RESPON[k.status_pemilik || 'menunggu'] || LABEL_RESPON.menunggu;
+                  const { ajuan, cair, badge } = infoRespon(k);
                   return (
                     <tr key={k.id} className="align-top transition hover:bg-cream/40">
                       <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>{tglPendek(k.tanggal_kirim)}</td>
@@ -212,7 +284,7 @@ export default function KeluhanPemilik() {
                             {inisial(k.nama_penghuni || '?')}
                           </span>
                           <div>
-                            <p className="font-semibold">Kamar {k.nomor_kamar || '-'}</p>
+                            <p className="font-semibold">{labelKamar(k.nomor_kamar)}</p>
                             <p className="text-xs text-ink-soft">{k.nama_penghuni || '-'}</p>
                             <div className="mt-1">
                               <StatusPill status={k.status} />
@@ -268,6 +340,7 @@ export default function KeluhanPemilik() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 

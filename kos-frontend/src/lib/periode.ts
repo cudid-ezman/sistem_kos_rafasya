@@ -152,7 +152,7 @@ export function buatGrafik(list: TransaksiLaporan[], mode: ModePeriode, anchor: 
     bulanBulan.push(c);
   }
   return bulanBulan.slice(-12).map((b) => ({
-    label: `${BULAN_PENDEK[b.getMonth()]} ${String(b.getFullYear()).slice(2)}`,
+    label: `${BULAN_PENDEK[b.getMonth()]} ’${String(b.getFullYear()).slice(2)}`,
     sub: `${BULAN[b.getMonth()]} ${b.getFullYear()}`,
     nilai: jumlah((d) => d.getFullYear() === b.getFullYear() && d.getMonth() === b.getMonth()),
   }));

@@ -184,6 +184,9 @@ export default function PortalFrame({
         {children}
       </main>
 
+      {/* Penutup celah di bawah nav ponsel agar konten tidak mengintip */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-5 bg-page lg:hidden print:hidden" />
+
       {/* Navigasi bawah (ponsel) */}
       <nav
         aria-label="Menu utama"
