@@ -58,14 +58,14 @@ function Tile({
   return (
     <Link
       to={to}
-      className="group flex flex-col gap-3 rounded-2xl border border-field-line bg-field p-4 transition hover:border-kos-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
+      className="group flex items-center gap-3 rounded-2xl border border-field-line bg-field p-3.5 transition hover:border-kos-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-cream text-gerbang transition group-hover:bg-kos-600 group-hover:text-white">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream text-gerbang transition group-hover:bg-kos-600 group-hover:text-white">
         {ikon}
       </span>
-      <span>
-        <span className="block text-sm font-bold text-ink">{judul}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold text-ink">{judul}</span>
+        <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-ink-soft">
           {teks}
         </span>
       </span>
@@ -273,7 +273,7 @@ export default function BerandaPenghuni() {
         </section>
 
         {/* Pintasan */}
-        <div className="grid grid-cols-3 gap-3 lg:col-start-1 lg:row-start-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-start-1 lg:row-start-2">
           <Tile
             to="/dashboard/tagihan-saya"
             ikon={<ReceiptIcon size={20} />}
