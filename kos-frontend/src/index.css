@@ -1,86 +1,88 @@
 @import "tailwindcss";
 
 @theme {
-  --font-brand: "Nunito", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-subtitle: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-brand: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-subtitle: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* Hijau cat dinding kos */
-  --color-kos-950: #11301a;
-  --color-kos-900: #1a4524;
-  --color-kos-700: #1c6e2a;
-  --color-kos-600: #248632;
-  --color-kos-500: #3dae48;
-  --color-kos-400: #7ccb7f;
-  --color-kos-100: #d9efd4;
+  /* Hijau logo Raffasya */
+  --color-kos-950: #0a2916;
+  --color-kos-900: #123d22;
+  --color-kos-700: #1a7237;
+  --color-kos-600: #1f8a43;
+  --color-kos-500: #2a9d4f;
+  --color-kos-400: #6cc58a;
+  --color-kos-100: #dbf1e2;
 
   /* Token lama untuk layout pengurus/pemilik (dulu di tailwind.config.js, yang diabaikan Tailwind v4) */
-  --color-primary: #248632;
-  --color-primary-light: #d9efd4;
-  --color-primary-dark: #1c6e2a;
-  --color-surface: #fbf6e4;
+  --color-primary: #1f8a43;
+  --color-primary-light: #dbf1e2;
+  --color-primary-dark: #1a7237;
+  --color-surface: #f6f8f3;
 
-  /* Identitas merek Kost Putra Raffasya, diambil dari foto bangunan */
-  --color-terracotta: #a2432f;   /* atap seng merah bata */
-  --color-mint: #d9efd4;
-  --color-cream: #f3e6b0;        /* dinding krem kuning */
-  --color-gerbang: #1b1d19;      /* pagar & gerbang hitam */
-  --color-hijau-tua: #143a22;    /* latar panel login & sidebar */
-  --color-gerbang-soft: #2a2d27;
-  --color-atap-terang: #e0705a;  /* atap, versi terang untuk latar hitam */
+  /* Identitas merek Kost Putra Raffasya, diambil dari logo (hijau, emas, hitam) */
+  --color-terracotta: #a2432f;   /* khusus penanda bahaya: terlambat, ditolak, badge */
+  --color-mint: #dbf1e2;
+  --color-emas: #efca45;         /* kuning emas pada lengkung logo */
+  --color-emas-tua: #a37f0c;     /* emas untuk teks di latar terang */
+  --color-cream: #f8e8a4;        /* emas lembut untuk chip dan avatar */
+  --color-gerbang: #121512;      /* hitam huruf logo */
+  --color-hijau-tua: #0f3a20;    /* latar panel login & sidebar */
+  --color-gerbang-soft: #252a25;
+  --color-atap-terang: #ef8f78;  /* merah terang untuk aksi bahaya di latar gelap */
 
-  --color-page: #faf5e3;
-  --color-ink: #1b1d19;
-  --color-ink-soft: #5d6054;
-  --color-field: #fffdf4;
-  --color-field-line: #ddd3ae;
+  --color-page: #f4f7f2;
+  --color-ink: #121512;
+  --color-ink-soft: #566057;
+  --color-field: #fcfdfb;
+  --color-field-line: #d9e0d4;
 
   /* Palet bawaan Tailwind diganti ke warna bangunan kos */
-  --color-slate-50: #f7f2dd;
-  --color-slate-100: #f0e9cc;
-  --color-slate-200: #e3dab4;
-  --color-slate-300: #cfc597;
-  --color-slate-400: #8d8a72;
-  --color-slate-500: #75735f;
-  --color-slate-600: #5d6054;
-  --color-slate-700: #45483f;
-  --color-slate-800: #2a2d27;
-  --color-slate-900: #1b1d19;
-  --color-slate-950: #11120f;
-  --color-emerald-50: #eaf6e6;
-  --color-emerald-100: #d9efd4;
-  --color-emerald-200: #b5e0ae;
-  --color-emerald-300: #8acf84;
-  --color-emerald-400: #5cbd5e;
-  --color-emerald-500: #3dae48;
-  --color-emerald-600: #248632;
-  --color-emerald-700: #1c6e2a;
-  --color-emerald-800: #17561f;
-  --color-emerald-900: #11421a;
-  --color-emerald-950: #0a2a10;
-  --color-sky-50: #f1f0e8;
-  --color-sky-100: #e4e2d4;
-  --color-sky-200: #cfccb8;
-  --color-sky-300: #b0ad94;
-  --color-sky-400: #8b8870;
-  --color-sky-500: #6b6954;
-  --color-sky-600: #55543f;
-  --color-sky-700: #403f30;
-  --color-sky-800: #2e2d22;
-  --color-sky-900: #1f1e16;
-  --color-sky-950: #13130d;
-  --color-amber-50: #fcf5d9;
-  --color-amber-100: #f6e7a6;
-  --color-amber-200: #eed67a;
-  --color-amber-300: #e3c24f;
-  --color-amber-400: #d4aa2c;
-  --color-amber-500: #b98f15;
-  --color-amber-600: #99730f;
-  --color-amber-700: #7a5a0e;
-  --color-amber-800: #5f470f;
-  --color-amber-900: #473510;
-  --color-amber-950: #2e2209;
+  --color-slate-50: #f3f6f1;
+  --color-slate-100: #e9eee5;
+  --color-slate-200: #d9e0d4;
+  --color-slate-300: #bfc8b9;
+  --color-slate-400: #8a9487;
+  --color-slate-500: #707b6d;
+  --color-slate-600: #566057;
+  --color-slate-700: #3d463e;
+  --color-slate-800: #252a25;
+  --color-slate-900: #121512;
+  --color-slate-950: #0a0c0a;
+  --color-emerald-50: #eaf7ee;
+  --color-emerald-100: #dbf1e2;
+  --color-emerald-200: #b8e3c5;
+  --color-emerald-300: #8fd1a4;
+  --color-emerald-400: #5ebb7d;
+  --color-emerald-500: #2a9d4f;
+  --color-emerald-600: #1f8a43;
+  --color-emerald-700: #1a7237;
+  --color-emerald-800: #155a2d;
+  --color-emerald-900: #104524;
+  --color-emerald-950: #092b16;
+  --color-sky-50: #f1f5f2;
+  --color-sky-100: #e2e9e4;
+  --color-sky-200: #ccd6cf;
+  --color-sky-300: #adbab1;
+  --color-sky-400: #86958b;
+  --color-sky-500: #68776d;
+  --color-sky-600: #515e55;
+  --color-sky-700: #3c463f;
+  --color-sky-800: #2a312c;
+  --color-sky-900: #1b201c;
+  --color-sky-950: #0f120f;
+  --color-amber-50: #fdf7dc;
+  --color-amber-100: #faebaa;
+  --color-amber-200: #f6dd7a;
+  --color-amber-300: #efca45;
+  --color-amber-400: #dcb42a;
+  --color-amber-500: #bb9514;
+  --color-amber-600: #977609;
+  --color-amber-700: #755a0b;
+  --color-amber-800: #5a450f;
+  --color-amber-900: #443410;
+  --color-amber-950: #2a2008;
   --color-rose-50: #fbefeb;
   --color-rose-100: #f6dcd4;
   --color-rose-200: #ecbbad;
@@ -116,15 +118,15 @@
   --color-orange-950: #331806;
 
   /* Status */
-  --color-ok-fg: #1c6e2a;
-  --color-info-fg: #1c6e2a;
-  --color-warn-fg: #9a6a12;
+  --color-ok-fg: #1a7237;
+  --color-info-fg: #1a7237;
+  --color-warn-fg: #8a6a0a;
   --color-danger-fg: #a2432f;
 }
 
 h1, h2, h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 body {
@@ -184,7 +186,7 @@ input[type='radio'] {
 /* Scrollbar tipis dan senada di seluruh aplikasi */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cfc597 transparent;
+  scrollbar-color: #bfc8b9 transparent;
 }
 
 /* Respons tekan instan: tanpa jeda ketuk di ponsel, tombol langsung 'masuk' saat ditekan */
@@ -213,7 +215,17 @@ button:not(:disabled):active {
     background-color: #fff;
   }
   .tabel-lekat th:first-child {
-    background-color: #f9f2d7; /* krem 50% di atas putih, sama dengan baris judul */
+    background-color: #eef3ea; /* sama dengan baris judul */
     z-index: 2;
   }
+}
+
+/* Halaman profil kos: satu momen masuk di bagian paling atas, selebihnya diam */
+@keyframes naik-pelan {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .masuk-pelan { animation: naik-pelan .6s cubic-bezier(.2,.7,.2,1) both; }
+  .masuk-pelan-2 { animation: naik-pelan .6s .12s cubic-bezier(.2,.7,.2,1) both; }
 }

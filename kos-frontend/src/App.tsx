@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "./services/api";
 import type { UserProfile } from "./types/auth";
 
@@ -28,12 +28,25 @@ import DaftarKeluhan from "./pages/pengurus/DaftarKeluhan";
 import KelolaInformasi from "./pages/pengurus/KelolaInformasi";
 import PengaturanTemplateWA from "./pages/pengurus/PengaturanTemplateWA";
 import Beranda from "./pages/Beranda";
+import ProfilKos from "./pages/ProfilKos";
 import LaporanKeuangan from "./pages/pemilik/LaporanKeuangan";
 import KeluhanPemilik from "./pages/pemilik/KeluhanPemilik";
 import KelolaAkun from "./pages/pemilik/KelolaAkun";
 
+// Halaman Profil Kos tampil sekali per sesi, sebelum pengguna masuk ke data apa pun.
+const KUNCI_PROFIL = "kos:profil-dilihat";
+const profilSudahDilihat = () => {
+  try {
+    return sessionStorage.getItem(KUNCI_PROFIL) === "1";
+  } catch {
+    return true; // penyimpanan diblokir: jangan paksa pengguna melihat halaman ini berulang
+  }
+};
+
 function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [profilDilihat, setProfilDilihat] = useState(profilSudahDilihat);
+  const location = useLocation();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const navigate = useNavigate();
 
@@ -60,13 +73,34 @@ function App() {
   const handleLoginSuccess = (userData: UserProfile) => {
     const normalized = { ...userData, role: (userData.role || "").toLowerCase() as UserProfile["role"] };
     setUser(normalized);
-    const isPenghuni = (userData.role || "").toLowerCase() === "penghuni";
-    navigate(isPenghuni ? "/dashboard/beranda" : "/dashboard", { replace: true });
+    // Setiap login baru dimulai dari halaman Profil Kos
+    try {
+      sessionStorage.removeItem(KUNCI_PROFIL);
+    } catch {
+      /* abaikan */
+    }
+    setProfilDilihat(false);
+    navigate("/selamat-datang", { replace: true });
+  };
+
+  const tandaiProfilDilihat = () => {
+    try {
+      sessionStorage.setItem(KUNCI_PROFIL, "1");
+    } catch {
+      /* abaikan */
+    }
+    setProfilDilihat(true);
   };
 
   const handleLogout = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
+    try {
+      sessionStorage.removeItem(KUNCI_PROFIL);
+    } catch {
+      /* abaikan */
+    }
+    setProfilDilihat(false);
     setUser(null);
     navigate("/");
   };
@@ -76,6 +110,18 @@ function App() {
       <div className="min-h-screen flex items-center justify-center bg-page text-ink-soft">
         Memuat sistem...
       </div>
+    );
+  }
+
+  // Sesi yang dipulihkan (sudah login, buka ulang aplikasi) juga melewati Profil Kos dulu.
+  // Alamat tujuan disimpan agar tautan langsung (mis. dari WhatsApp) tetap sampai ke halamannya.
+  if (user && !profilDilihat && location.pathname.startsWith("/dashboard")) {
+    return (
+      <Navigate
+        to="/selamat-datang"
+        replace
+        state={{ dari: location.pathname + location.search }}
+      />
     );
   }
 
@@ -93,6 +139,23 @@ function App() {
             <Login onLoginSuccess={handleLoginSuccess} />
           )
         }
+      />
+
+      <Route
+        path="/selamat-datang"
+        element={
+          user ? (
+            <ProfilKos user={user} onLanjut={tandaiProfilDilihat} />
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
+      />
+
+      {/* Versi publik: bisa dibuka calon penghuni tanpa akun */}
+      <Route
+        path="/profil-kos"
+        element={<ProfilKos user={user} onLanjut={user ? tandaiProfilDilihat : undefined} />}
       />
 
       <Route path="/login" element={<Navigate to="/" replace />} />
