@@ -6,6 +6,7 @@ import {
 } from "../../services/kamarService";
 import type { Kamar } from "../../types/kos";
 import { rupiah } from "../../lib/format";
+import { extractMessages } from "../../services/authService";
 import DenahKamar from "./DenahKamar";
 import PageHeader from "../../components/portal/PageHeader";
 import StatusPill from "../../components/portal/StatusPill";
@@ -33,6 +34,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 const KOSONG: CreateKamarPayload = {
   nomor_kamar: "",
@@ -69,14 +71,14 @@ export default function DataKamar() {
       setKamarList(res.data);
     } catch (error) {
       console.error("Gagal mengambil data kamar", error);
-      toast.error("Data kamar belum bisa dimuat.");
+      toast.error("Data kamar belum bisa dimuat.", { label: 'Coba lagi', onClick: () => void fetchKamar() });
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void fetchKamar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -84,6 +86,7 @@ export default function DataKamar() {
   useEffect(() => {
     if (params.get("tambah") === "1") {
       const nomorParam = (params.get("nomor") || "").trim().toUpperCase();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditingId(null);
       setEditingJumlahPenghuni(0);
       setForm({ ...KOSONG, nomor_kamar: nomorParam });
@@ -122,6 +125,16 @@ export default function DataKamar() {
     halaman * PER_HALAMAN,
   );
 
+  const tutupForm = () => {
+    setFormOpen(false);
+    if (params.has("tambah") || params.has("nomor")) {
+      const next = new URLSearchParams(params);
+      next.delete("tambah");
+      next.delete("nomor");
+      setParams(next, { replace: true });
+    }
+  };
+
   const bukaTambah = () => {
     setEditingId(null);
     setEditingJumlahPenghuni(0);
@@ -157,12 +170,12 @@ export default function DataKamar() {
         await kamarService.createKamar(form);
         toast.success("Kamar baru berhasil ditambahkan.");
       }
-      setFormOpen(false); if (params.has('tambah') || params.has('nomor')) { const next = new URLSearchParams(params); next.delete('tambah'); next.delete('nomor'); setParams(next, { replace: true }); }
+      tutupForm();
       await fetchKamar();
     } catch (error) {
       console.error("Gagal menyimpan data kamar", error);
       toast.error(
-        "Gagal menyimpan kamar. Pastikan nomor kamar tidak duplikat.",
+        extractMessages(error, "Gagal menyimpan kamar. Pastikan nomor kamar tidak duplikat.")[0],
       );
     } finally {
       setIsSubmitting(false);
@@ -180,7 +193,7 @@ export default function DataKamar() {
     } catch (error) {
       console.error("Gagal menghapus kamar", error);
       toast.error(
-        "Gagal menghapus kamar. Kamar yang masih dihuni tidak bisa dihapus.",
+        extractMessages(error, "Gagal menghapus kamar. Kamar yang masih dihuni tidak bisa dihapus.")[0],
       );
     } finally {
       setMenghapus(false);
@@ -289,7 +302,7 @@ export default function DataKamar() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="tabel-lekat w-full">
                   <thead className="bg-cream/50">
                     <tr>
                       <th className={thCls}>No. Kamar</th>
@@ -394,7 +407,7 @@ export default function DataKamar() {
 
       <Modal
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={tutupForm}
         title={
           editingId ? `Edit Kamar ${form.nomor_kamar}` : "Tambah Kamar Baru"
         }
@@ -472,8 +485,8 @@ export default function DataKamar() {
                 const tambahan = !pakaiFasilitas
                   ? 0
                   : editingJumlahPenghuni >= 2
-                    ? 310000
-                    : 200000;
+                    ? 300000
+                    : 150000;
                 setForm({ ...form, biaya_fasilitas: tambahan });
               }}
               className={inputCls}
@@ -482,13 +495,13 @@ export default function DataKamar() {
                 Tanpa Fasilitas Tambahan (Sendiri Rp550.000 · Berdua Rp800.000)
               </option>
               <option value="fasilitas">
-                Pakai Fasilitas Tambahan (Sendiri Rp750.000 · Berdua
-                Rp1.110.000)
+                Pakai Fasilitas Tambahan (Sendiri Rp700.000 · Berdua
+                Rp1.100.000)
               </option>
             </select>
             <p className="mt-1.5 text-xs text-ink-soft">
-              Tarif fasilitas otomatis menyesuaikan kapasitas kamar (+Rp200.000
-              sendiri, +Rp310.000 berdua) saat kamar terisi penghuni.
+              Tarif fasilitas otomatis menyesuaikan kapasitas kamar (+Rp150.000
+              sendiri, +Rp300.000 berdua) saat kamar terisi penghuni.
             </p>
           </div>
 
@@ -500,14 +513,14 @@ export default function DataKamar() {
               <span className="text-sm font-bold text-kos-700 tabular-nums">
                 {rupiah(
                   (editingJumlahPenghuni >= 2
-                    ? Number(form.harga_berdua || 800000)
-                    : Number(form.harga_individu || 550000)) +
+                    ? Number(form.harga_berdua ?? 800000)
+                    : Number(form.harga_individu ?? 550000)) +
                     (editingJumlahPenghuni === 0
                       ? 0
                       : (form.biaya_fasilitas ?? 0) > 0
                         ? editingJumlahPenghuni >= 2
-                          ? 310000
-                          : 200000
+                          ? 300000
+                          : 150000
                         : 0),
                 )}{" "}
                 / bulan
@@ -528,10 +541,10 @@ export default function DataKamar() {
             />
           </div>
 
-          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
             <button
               type="button"
-              onClick={() => setFormOpen(false)}
+              onClick={tutupForm}
               className={btnOutline}
             >
               Batal
@@ -541,7 +554,7 @@ export default function DataKamar() {
               disabled={isSubmitting}
               className={btnPrimary}
             >
-              {isSubmitting ? "Menyimpan..." : "Simpan"}
+              {isSubmitting ? <><Spinner className="mr-1.5" />Menyimpan...</> : "Simpan"}
             </button>
           </div>
         </form>

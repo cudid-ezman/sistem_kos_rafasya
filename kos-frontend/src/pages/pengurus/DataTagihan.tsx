@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import axios from "axios";
+import { extractMessages } from "../../services/authService";
 import { useSearchParams } from "react-router-dom";
 import { tagihanService } from "../../services/tagihanService";
 import type { Tagihan } from "../../types/kos";
@@ -31,6 +31,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 type Filter =
   | "semua"
@@ -55,6 +56,7 @@ export default function DataTagihan() {
   const [periode, setPeriode] = useState(periodeSekarang());
   const [isGenerating, setIsGenerating] = useState(false);
   const [memprosesDispensasiId, setMemprosesDispensasiId] = useState<number | null>(null);
+  const [mengingatkanId, setMengingatkanId] = useState<number | null>(null);
 
   const fetchTagihan = async () => {
     try {
@@ -62,14 +64,14 @@ export default function DataTagihan() {
       setList(res.data);
     } catch (error) {
       console.error("Gagal mengambil data tagihan", error);
-      toast.error("Data tagihan belum bisa dimuat.");
+      toast.error("Data tagihan belum bisa dimuat.", { label: 'Coba lagi', onClick: () => void fetchTagihan() });
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void fetchTagihan();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -103,13 +105,22 @@ export default function DataTagihan() {
           : `Pengajuan perpanjangan Kamar ${t.nomor_kamar || ""} ditolak.`,
       );
       await fetchTagihan();
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data
-          ?.detail || "Gagal memproses pengajuan perpanjangan.";
-      toast.error(msg);
+    } catch (err) {
+      toast.error(extractMessages(err, "Gagal memproses pengajuan perpanjangan.")[0]);
     } finally {
       setMemprosesDispensasiId(null);
+    }
+  };
+
+  const ingatkanWA = async (t: Tagihan) => {
+    setMengingatkanId(t.id);
+    try {
+      const res = await tagihanService.ingatkanTagihan(t.id);
+      toast.success(res.data?.detail || `Pengingat WA terkirim ke ${t.nama_penghuni || "penghuni"}.`);
+    } catch (err) {
+      toast.error(extractMessages(err, "Gagal mengirim pengingat WhatsApp.")[0]);
+    } finally {
+      setMengingatkanId(null);
     }
   };
 
@@ -156,12 +167,10 @@ export default function DataTagihan() {
       toast.success(res.data?.detail || "Tagihan bulanan berhasil dibuat.");
       setGenOpen(false);
       await fetchTagihan();
+      window.dispatchEvent(new Event("kos:refresh-badge"));
     } catch (error) {
       console.error("Gagal generate tagihan", error);
-      const pesan = axios.isAxiosError(error)
-        ? error.response?.data?.detail
-        : null;
-      toast.error(pesan || "Generate tagihan gagal. Coba lagi.");
+      toast.error(extractMessages(error, "Generate tagihan gagal. Coba lagi.")[0]);
     } finally {
       setIsGenerating(false);
     }
@@ -272,7 +281,7 @@ export default function DataTagihan() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="tabel-lekat w-full">
               <thead className="bg-cream/50">
                 <tr>
                   <th className={thCls}>Penghuni</th>
@@ -365,6 +374,17 @@ export default function DataTagihan() {
                       <td className={tdCls}>
                         <div className="flex flex-col items-start gap-1">
                           <StatusPill status={statusTampil(t)} />
+                          {(t.status === "belum_dibayar" || t.status === "terlambat" || t.status === "ditolak") &&
+                            sudahTerbitH7(t) && (
+                              <button
+                                type="button"
+                                disabled={mengingatkanId === t.id}
+                                onClick={() => ingatkanWA(t)}
+                                className="mt-0.5 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                              >
+                                {mengingatkanId === t.id ? <><Spinner className="mr-1.5" />Mengirim...</> : "Ingatkan WA"}
+                              </button>
+                            )}
                           {t.status === "belum_dibayar" && !sudahTerbitH7(t) && (
                             <span
                               title={`Otomatis muncul di portal penghuni mulai ${tglPendek(tanggalTerbitH7(t.jatuh_tempo))}`}
@@ -436,7 +456,7 @@ export default function DataTagihan() {
               kamar. Nominal tagihan dihitung per kamar (tidak dibagi dua).
             </p>
           </div>
-          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
             <button
               type="button"
               onClick={() => setGenOpen(false)}
@@ -449,7 +469,7 @@ export default function DataTagihan() {
               disabled={isGenerating || !periode.trim()}
               className={btnPrimary}
             >
-              {isGenerating ? "Memproses..." : "Terbitkan Tagihan"}
+              {isGenerating ? <><Spinner className="mr-1.5" />Memproses...</> : "Terbitkan Tagihan"}
             </button>
           </div>
         </form>

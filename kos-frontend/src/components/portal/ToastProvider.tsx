@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ToastContext, type ToastApi } from './toastContext';
+import { ToastContext, type ToastApi, type ToastAksi } from './toastContext';
 import { CheckCircleIcon, WarningIcon, XIcon } from './icons';
 
 interface ToastItem {
   id: number;
   kind: 'success' | 'error';
   message: string;
+  aksi?: ToastAksi;
 }
 
 export default function ToastProvider({ children }: { children: ReactNode }) {
@@ -15,16 +16,16 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setItems((cur) => cur.filter((t) => t.id !== id)), []);
 
   const push = useCallback(
-    (kind: ToastItem['kind'], message: string) => {
+    (kind: ToastItem['kind'], message: string, aksi?: ToastAksi) => {
       const id = nextId.current++;
-      setItems((cur) => [...cur, { id, kind, message }]);
-      window.setTimeout(() => dismiss(id), 4500);
+      setItems((cur) => [...cur, { id, kind, message, aksi }]);
+      window.setTimeout(() => dismiss(id), aksi ? 9000 : 4500);
     },
     [dismiss]
   );
 
   const api = useMemo<ToastApi>(
-    () => ({ success: (m) => push('success', m), error: (m) => push('error', m) }),
+    () => ({ success: (m) => push('success', m), error: (m, a) => push('error', m, a) }),
     [push]
   );
 
@@ -47,6 +48,19 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
               {t.kind === 'error' ? <WarningIcon size={18} /> : <CheckCircleIcon size={18} />}
             </span>
             <p className="flex-1 leading-snug text-ink">{t.message}</p>
+            {t.aksi && (
+              <button
+                type="button"
+                onClick={() => {
+                  const aksi = t.aksi;
+                  dismiss(t.id);
+                  aksi?.onClick();
+                }}
+                className="shrink-0 cursor-pointer text-xs font-bold text-kos-700 hover:underline"
+              >
+                {t.aksi.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dismiss(t.id)}

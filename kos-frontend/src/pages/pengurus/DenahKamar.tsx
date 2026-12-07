@@ -154,6 +154,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
   const [keluhan, setKeluhan] = useState<Keluhan[]>([]);
   const [loading, setLoading] = useState(true);
   const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
   const [terpilih, setTerpilih] = useState<number | null>(null);
   const [slotKosongTerpilih, setSlotKosongTerpilih] = useState<{ kode: string; blok: string; nomor: number } | null>(null);
   const [filter, setFilter] = useState<StatusDenah | null>(null);
@@ -174,17 +175,52 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
     return () => {
       batal = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, percobaan]);
 
-  // Daftar periode (terbaru dulu)
+  // Daftar periode yang memiliki tagihan penghuni aktif (diurutkan kronologis terdekat dulu)
   const daftarPeriode = useMemo(() => {
-    const terakhir = new Map<string, string>();
+    const namaAktif = new Set(
+      penghuni
+        .filter((p) => p.status_aktif)
+        .map((p) => (p.nama_lengkap || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const awal = new Map<string, string>();
     tagihan.forEach((t) => {
-      if (!terakhir.has(t.periode) || t.jatuh_tempo > (terakhir.get(t.periode) as string)) terakhir.set(t.periode, t.jatuh_tempo);
+      const nt = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
+      const milikAktif = nt.split('&').map((part) => part.trim()).some((part) => namaAktif.has(part));
+      if (!milikAktif) return;
+      if (!awal.has(t.periode) || t.jatuh_tempo < (awal.get(t.periode) as string)) {
+        awal.set(t.periode, t.jatuh_tempo);
+      }
     });
-    return [...terakhir.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([p]) => p);
-  }, [tagihan]);
-  const periode = periodePilihan && daftarPeriode.includes(periodePilihan) ? periodePilihan : (daftarPeriode[0] ?? null);
+    return [...awal.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([p]) => p);
+  }, [tagihan, penghuni]);
+  const periodeBulanIni = useMemo(() => {
+    const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const now = new Date();
+    return `${namaBulan[now.getMonth()]} ${now.getFullYear()}`;
+  }, []);
+  const periodeDefault = useMemo(() => {
+    if (daftarPeriode.includes(periodeBulanIni)) return periodeBulanIni;
+    const namaAktif = new Set(
+      penghuni
+        .filter((p) => p.status_aktif)
+        .map((p) => (p.nama_lengkap || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const tagihanAktif = tagihan
+      .filter((t) => {
+        const nt = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
+        return nt.split('&').map((part) => part.trim()).some((part) => namaAktif.has(part));
+      })
+      .sort((a, b) => a.jatuh_tempo.localeCompare(b.jatuh_tempo));
+    if (tagihanAktif.length > 0 && daftarPeriode.includes(tagihanAktif[0].periode)) {
+      return tagihanAktif[0].periode;
+    }
+    return daftarPeriode[0] ?? null;
+  }, [daftarPeriode, periodeBulanIni, penghuni, tagihan]);
+  const periode = periodePilihan && daftarPeriode.includes(periodePilihan) ? periodePilihan : periodeDefault;
 
   const items = useMemo<KamarDenah[]>(() => {
     const dasar = kamar.map((k) => {
@@ -201,7 +237,20 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
 
     return dasar.map(({ k, blok, nomor }) => {
       const huni = penghuni.filter((p) => p.nomor_kamar === k.nomor_kamar && p.status_aktif);
-      const tgKamar = tagihan.filter((t) => t.nomor_kamar === k.nomor_kamar && t.periode === periode);
+      const namaPenghuniAktif = new Set(
+        huni.map((p) => (p.nama_lengkap || '').trim().toLowerCase()).filter(Boolean)
+      );
+      const cocokPenghuniAktif = (t: Tagihan) => {
+        if (namaPenghuniAktif.size === 0) return false;
+        const namaTagihan = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').trim().toLowerCase();
+        return namaTagihan.split('&').map((part) => part.trim()).some((part) => namaPenghuniAktif.has(part));
+      };
+      const tgKamar = tagihan.filter(
+        (t) =>
+          t.nomor_kamar === k.nomor_kamar &&
+          t.periode === periode &&
+          cocokPenghuniAktif(t)
+      );
 
       const per = new Map<string, Tagihan>();
       [...tgKamar]
@@ -290,7 +339,18 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
       <div className="rounded-2xl border border-field-line bg-white p-10 text-center">
         <WarningIcon size={28} className="mx-auto text-rose-500" />
         <p className="mt-3 font-semibold text-ink">Denah belum bisa dimuat</p>
-        <p className="mt-1 text-sm text-ink-soft">Periksa koneksi atau pastikan server menyala, lalu muat ulang halaman.</p>
+        <p className="mt-1 text-sm text-ink-soft">Periksa koneksi atau pastikan server menyala, lalu coba lagi.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setGalat(false);
+            setLoading(true);
+            setPercobaan((n) => n + 1);
+          }}
+          className={`${btnPrimary} mt-4`}
+        >
+          Coba lagi
+        </button>
       </div>
     );
   }
@@ -359,7 +419,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         {/* ───────── Denah ───────── */}
-        <section className="rounded-2xl border border-field-line bg-white p-5 sm:p-6" aria-label="Denah kos">
+        <section className="min-w-0 rounded-2xl border border-field-line bg-white p-5 sm:p-6" aria-label="Denah kos">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-field-line pb-4">
             <div className="flex items-center gap-3">
               <span className="h-2.5 w-2.5 rounded-full bg-kos-600" />
@@ -468,7 +528,7 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
                                     <button
                                       key={si}
                                       type="button"
-                                      onClick={() => { setSlotKosongTerpilih(null); setSlotKosongTerpilih(null); setTerpilih(s.item!.kamar.id); }}
+                                      onClick={() => { setSlotKosongTerpilih(null); setTerpilih(s.item!.kamar.id); }}
                                       aria-pressed={aktif}
                                       aria-label={`Kamar ${kode}, ${st.label}${s.item.keluhanAktif.length ? ', ada keluhan aktif' : ''}`}
                                       style={{ height: TINGGI_SEL }}
@@ -574,7 +634,12 @@ export default function DenahKamar({ onTambahKamar, refreshKey = 0 }: DenahKamar
                   </div>
 
                   {dipilih.penghuni.map((p, idx) => {
-                    const tg = dipilih.tagihan.find((t) => t.nama_penghuni === p.nama_lengkap);
+                    const namaLow = (p.nama_lengkap || '').trim().toLowerCase();
+                    const tg =
+                      dipilih.tagihan.find((t) => {
+                        const nt = (t.nama_penghuni || '').trim().toLowerCase();
+                        return nt === namaLow || nt.split('&').map((s) => s.trim()).includes(namaLow);
+                      }) ?? (dipilih.tagihan.length === 1 ? dipilih.tagihan[0] : undefined);
                     const stTg = tg ? statusDariTagihan(tg) : 'tanpa_tagihan';
                     const { hari, denda } = tg ? hitungDenda(tg) : { hari: 0, denda: 0 };
                     const total = tg ? Number(tg.nominal) + denda : 0;

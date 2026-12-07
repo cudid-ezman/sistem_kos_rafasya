@@ -4,6 +4,7 @@ import {
   deleteAkunStaff,
   extractMessages,
   getAkunStaff,
+  updateAkunStaff,
   type AkunStaffItem,
 } from "../../services/authService";
 import { inisial, tglPendek } from "../../lib/format";
@@ -27,6 +28,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 export default function KelolaAkun() {
   const toast = useToast();
@@ -39,15 +41,21 @@ export default function KelolaAkun() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [namaLengkap, setNamaLengkap] = useState("");
-  const [email, setEmail] = useState("");
+  const [noWa, setNoWa] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [akunBaru, setAkunBaru] = useState<{
     nama: string;
-    email: string;
+    no_wa: string;
     password: string;
   } | null>(null);
+  const [editTarget, setEditTarget] = useState<AkunStaffItem | null>(null);
+  const [editNama, setEditNama] = useState("");
+  const [editNoWa, setEditNoWa] = useState("");
+  const [editPassword, setEditPassword] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+
   const [hapusTarget, setHapusTarget] = useState<AkunStaffItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -66,6 +74,7 @@ export default function KelolaAkun() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -75,7 +84,7 @@ export default function KelolaAkun() {
     return akunList.filter(
       (a) =>
         (a.nama_lengkap || "").toLowerCase().includes(q) ||
-        (a.email || "").toLowerCase().includes(q),
+        (a.no_wa || a.username || "").toLowerCase().includes(q),
     );
   }, [akunList, cari]);
 
@@ -90,17 +99,17 @@ export default function KelolaAkun() {
     try {
       await createAkunStaff({
         nama_lengkap: namaLengkap.trim(),
-        email: email.trim().toLowerCase(),
+        no_wa: noWa.trim(),
         password,
       });
       setAkunBaru({
         nama: namaLengkap.trim(),
-        email: email.trim().toLowerCase(),
+        no_wa: noWa.trim(),
         password,
       });
       setFormOpen(false);
       setNamaLengkap("");
-      setEmail("");
+      setNoWa("");
       setPassword("");
       await fetchData();
     } catch (err) {
@@ -110,13 +119,47 @@ export default function KelolaAkun() {
     }
   };
 
+  const bukaEdit = (akun: AkunStaffItem) => {
+    const nilaiAwalWa = akun.no_wa || akun.username || "";
+    setEditTarget(akun);
+    setEditNama(akun.nama_lengkap || "");
+    setEditNoWa(nilaiAwalWa.includes("@") ? "" : nilaiAwalWa);
+    setEditPassword("");
+  };
+
+  const handleEditSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    if (editPassword && editPassword.length < 8) {
+      toast.error("Kata sandi baru minimal 8 karakter.");
+      return;
+    }
+
+    setIsEditing(true);
+    try {
+      await updateAkunStaff(editTarget.id, {
+        nama_lengkap: editNama.trim(),
+        no_wa: editNoWa.trim(),
+        ...(editPassword ? { password: editPassword } : {}),
+      });
+      toast.success(`Akun ${editNama.trim()} berhasil diperbarui.`);
+      setEditTarget(null);
+      setEditPassword("");
+      await fetchData();
+    } catch (err) {
+      toast.error(extractMessages(err, `Gagal memperbarui akun ${labelRole}.`)[0]);
+    } finally {
+      setIsEditing(false);
+    }
+  };
+
   const handleHapus = async () => {
     if (!hapusTarget) return;
     setIsDeleting(true);
     try {
       await deleteAkunStaff(hapusTarget.id);
       toast.success(
-        `Akun ${hapusTarget.nama_lengkap || hapusTarget.email} berhasil dihapus.`,
+        `Akun ${hapusTarget.nama_lengkap || hapusTarget.no_wa || hapusTarget.username} berhasil dihapus.`,
       );
       setHapusTarget(null);
       await fetchData();
@@ -154,7 +197,7 @@ export default function KelolaAkun() {
           { label: `Kelola Akun ${labelRole}` },
         ]}
         title={`Kelola Akun ${labelRole}`}
-        subtitle={`Tambahkan akun ${labelRole} baru menggunakan email dan tentukan kata sandi awal untuk login.`}
+        subtitle={`Tambahkan akun ${labelRole} baru menggunakan nomor WhatsApp dan tentukan kata sandi awal untuk login.`}
         action={
           <button
             type="button"
@@ -177,7 +220,7 @@ export default function KelolaAkun() {
           <SearchInput
             value={cari}
             onChange={setCari}
-            placeholder="Cari nama atau email..."
+            placeholder="Cari nama atau nomor WhatsApp..."
           />
         </div>
 
@@ -196,12 +239,51 @@ export default function KelolaAkun() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-field-line md:hidden">
+            {tersaring.map((a) => (
+              <li key={a.id} className="px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
+                    {inisial(a.nama_lengkap || a.no_wa || a.username)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-ink">{a.nama_lengkap || a.username}</p>
+                    <p className="text-xs text-ink-soft">{a.no_wa || a.username}</p>
+                  </div>
+                  <span className="inline-block rounded-full bg-kos-100/70 px-2.5 py-0.5 text-xs font-semibold text-kos-700 capitalize">
+                    {a.role}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <p className="text-xs text-ink-soft">Dibuat {tglPendek(a.date_joined)}</p>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => bukaEdit(a)}
+                      className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-kos-700 transition hover:bg-kos-100/70"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHapusTarget(a)}
+                      className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-cream/50">
                 <tr>
                   <th className={thCls}>Nama Lengkap</th>
-                  <th className={thCls}>Email Login</th>
+                  <th className={thCls}>Nomor WA Login</th>
                   <th className={thCls}>Peran</th>
                   <th className={thCls}>Tanggal Dibuat</th>
                   <th className={`${thCls} text-right`}>Aksi</th>
@@ -213,7 +295,7 @@ export default function KelolaAkun() {
                     <td className={tdCls}>
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
-                          {inisial(a.nama_lengkap || a.email)}
+                          {inisial(a.nama_lengkap || a.no_wa || a.username)}
                         </span>
                         <span className="font-semibold">
                           {a.nama_lengkap || a.username}
@@ -221,7 +303,7 @@ export default function KelolaAkun() {
                       </div>
                     </td>
                     <td className={`${tdCls} text-xs text-ink-soft`}>
-                      {a.email}
+                      {a.no_wa || a.username}
                     </td>
                     <td className={tdCls}>
                       <span className="inline-block rounded-full bg-kos-100/70 px-2.5 py-0.5 text-xs font-semibold text-kos-700 capitalize">
@@ -229,22 +311,32 @@ export default function KelolaAkun() {
                       </span>
                     </td>
                     <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>
-                      {tglPendek(a.date_joined.split("T")[0])}
+                      {tglPendek(a.date_joined)}
                     </td>
-                    <td className={`${tdCls} text-right`}>
-                      <button
-                        type="button"
-                        onClick={() => setHapusTarget(a)}
-                        className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
-                      >
-                        Hapus
-                      </button>
+                    <td className={`${tdCls} whitespace-nowrap text-right`}>
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => bukaEdit(a)}
+                          className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-kos-700 transition hover:bg-kos-100/70"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHapusTarget(a)}
+                          className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                        >
+                          Hapus
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
@@ -252,7 +344,7 @@ export default function KelolaAkun() {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={`Buat Akun ${labelRole}`}
-        description={`Masukkan email ${labelRole.toLowerCase()} dan tentukan kata sandi awal untuk masuk.`}
+        description={`Masukkan nomor WhatsApp ${labelRole.toLowerCase()} dan tentukan kata sandi awal untuk masuk.`}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -269,16 +361,17 @@ export default function KelolaAkun() {
             />
           </div>
           <div>
-            <label htmlFor="staff-email" className={labelCls}>
-              Email
+            <label htmlFor="staff-wa" className={labelCls}>
+              Nomor WhatsApp
             </label>
             <input
-              id="staff-email"
-              type="email"
+              id="staff-wa"
+              type="tel"
+              autoComplete="off"
               required
-              placeholder="nama@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              placeholder="081234567890"
+              value={noWa}
+              onChange={(e) => setNoWa(e.target.value)}
               className={inputCls}
             />
           </div>
@@ -289,6 +382,7 @@ export default function KelolaAkun() {
             <input
               id="staff-pw"
               type="text"
+              autoComplete="new-password"
               required
               minLength={8}
               placeholder="Minimal 8 karakter"
@@ -313,7 +407,7 @@ export default function KelolaAkun() {
               disabled={isSubmitting}
               className={btnPrimary}
             >
-              {isSubmitting ? "Menyimpan..." : `Buat Akun ${labelRole}`}
+              {isSubmitting ? <><Spinner className="mr-1.5" />Menyimpan...</> : `Buat Akun ${labelRole}`}
             </button>
           </div>
         </form>
@@ -333,7 +427,7 @@ export default function KelolaAkun() {
         </div>
         <dl className="space-y-3">
           {[
-            ["Email Login", akunBaru?.email ?? ""],
+            ["Nomor WA Login", akunBaru?.no_wa ?? ""],
             ["Kata Sandi Awal", akunBaru?.password ?? ""],
           ].map(([k, v]) => (
             <div
@@ -372,13 +466,87 @@ export default function KelolaAkun() {
         </button>
       </Modal>
 
+      <Modal
+        open={!!editTarget}
+        onClose={() => setEditTarget(null)}
+        title={`Edit Akun ${labelRole}`}
+        description={`Perbarui nama lengkap, nomor WhatsApp login, atau atur ulang kata sandi ${labelRole.toLowerCase()}.`}
+      >
+        <form onSubmit={handleEditSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="edit-staff-nama" className={labelCls}>
+              Nama Lengkap
+            </label>
+            <input
+              id="edit-staff-nama"
+              required
+              placeholder={`Nama lengkap ${labelRole.toLowerCase()}`}
+              value={editNama}
+              onChange={(e) => setEditNama(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-staff-wa" className={labelCls}>
+              Nomor WhatsApp Login
+            </label>
+            <input
+              id="edit-staff-wa"
+              type="tel"
+              autoComplete="off"
+              required
+              placeholder="081234567890"
+              value={editNoWa}
+              onChange={(e) => setEditNoWa(e.target.value)}
+              className={inputCls}
+            />
+            {(editTarget?.no_wa || editTarget?.username || "").includes("@") && (
+              <p className="mt-1.5 text-xs text-amber-700">
+                Akun ini sebelumnya masih memakai email ({editTarget?.no_wa || editTarget?.username}). Masukkan nomor WhatsApp aktif untuk login.
+              </p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="edit-staff-pw" className={labelCls}>
+              Kata Sandi Baru <span className="font-normal text-ink-soft">(Opsional)</span>
+            </label>
+            <input
+              id="edit-staff-pw"
+              type="text"
+              autoComplete="new-password"
+              minLength={8}
+              placeholder="Kosongkan jika tidak ingin mengubah kata sandi"
+              value={editPassword}
+              onChange={(e) => setEditPassword(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setEditTarget(null)}
+              className={btnOutline}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isEditing}
+              className={btnPrimary}
+            >
+              {isEditing ? <><Spinner className="mr-1.5" />Menyimpan...</> : "Simpan Perubahan"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
       <ConfirmDialog
         open={!!hapusTarget}
         onCancel={() => setHapusTarget(null)}
         onConfirm={handleHapus}
         loading={isDeleting}
         title={`Hapus Akun ${labelRole}`}
-        message={`Yakin ingin menghapus akun ${hapusTarget?.nama_lengkap || hapusTarget?.email}? Akun ini tidak akan bisa lagi masuk ke sistem.`}
+        message={`Yakin ingin menghapus akun ${hapusTarget?.nama_lengkap || hapusTarget?.no_wa || hapusTarget?.username}? Akun ini tidak akan bisa lagi masuk ke sistem.`}
         confirmLabel="Ya, Hapus Akun"
       />
     </div>

@@ -14,9 +14,7 @@ export interface CreateKamarPayload {
 
 export interface CreatePenghuniPayload {
   nama_lengkap: string;
-  email: string;
   password: string;
-  no_identitas?: string;
   no_kontak: string;
   kamar: number;
   tanggal_masuk: string;
@@ -24,8 +22,6 @@ export interface CreatePenghuniPayload {
 
 export interface UpdatePenghuniPayload {
   nama_lengkap?: string;
-  email?: string;
-  no_identitas?: string;
   no_kontak?: string;
   kamar?: number | null;
   tanggal_masuk?: string;
@@ -36,12 +32,13 @@ export const kamarService = {
   getAllKamar: () => api.get<Kamar[]>("/kamar/"),
   createKamar: (data: CreateKamarPayload) => api.post<Kamar>("/kamar/", data),
   updateKamar: (id: number, data: Partial<CreateKamarPayload>) =>
-    api.patch<Kamar>(`/kamar/${id}/`, data),
-  deleteKamar: (id: number) => api.delete(`/kamar/${id}/`),
+    api.patch<Kamar>(`/kamar/${encodeURIComponent(String(id))}/`, data),
+  deleteKamar: (id: number) =>
+    api.delete(`/kamar/${encodeURIComponent(String(id))}/`),
 
   getAllPenghuni: () => api.get<Penghuni[]>("/penghuni/"),
   createPenghuni: (data: CreatePenghuniPayload) =>
     api.post<Penghuni>("/penghuni/", data),
   updatePenghuni: (id: number, data: UpdatePenghuniPayload) =>
-    api.patch<Penghuni>(`/penghuni/${id}/`, data),
+    api.patch<Penghuni>(`/penghuni/${encodeURIComponent(String(id))}/`, data),
 };

@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tglAngka } from '../../lib/format';
 import { usePortal } from '../../components/portal/portalContext';
+import { Atap, panelCls } from '../../components/admin/DashboardParts';
 import PageHeader from '../../components/portal/PageHeader';
 import StatusPill from '../../components/portal/StatusPill';
 import { PageSkeleton } from '../../components/portal/Skeleton';
 import { btnOutline, btnPrimary } from '../../components/portal/buttons';
-import { ArrowRightIcon, PlusIcon, SparkleIcon, WarningIcon, WrenchIcon } from '../../components/portal/icons';
+import { ArrowRightIcon, PlusIcon, WarningIcon } from '../../components/portal/icons';
+import IkonKategori from '../../components/portal/IkonKategori';
 
 const PER_HALAMAN = 5;
 
@@ -38,9 +40,9 @@ export default function KeluhanSaya() {
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: 'Beranda' }, { label: 'Keluhan' }]}
+        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Keluhan' }]}
         title="Keluhan"
-        subtitle="Pantau status keluhan fasilitas Anda."
+        subtitle="Pantau status keluhan fasilitasmu."
         action={
           <Link to="/dashboard/keluhan-saya/baru" className={btnPrimary}>
             <PlusIcon size={17} /> Buat Keluhan
@@ -48,7 +50,8 @@ export default function KeluhanSaya() {
         }
       />
 
-      <section className="overflow-hidden rounded-2xl border border-field-line bg-field" aria-label="Daftar keluhan">
+      <section className={panelCls} aria-label="Daftar keluhan">
+        <Atap />
         <div className="flex items-center justify-between border-b border-field-line px-5 py-4">
           <h2 className="text-base font-bold text-ink">Daftar Keluhan &amp; Status</h2>
           <span className="rounded-md bg-cream px-2.5 py-1 text-xs font-semibold text-gerbang">Total {total} Laporan</span>
@@ -56,16 +59,10 @@ export default function KeluhanSaya() {
 
         {total === 0 ? (
           <div className="px-6 py-16 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-kos-100/60 text-kos-600">
-              <SparkleIcon size={30} />
-            </div>
             <p className="text-lg font-bold text-ink">Belum ada keluhan</p>
             <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-ink-soft">
               Semua fasilitas kos dalam kondisi baik. Jika mengalami kendala teknis atau fasilitas, laporkan segera di sini.
             </p>
-            <Link to="/dashboard/keluhan-saya/baru" className={`${btnPrimary} mt-6`}>
-              <PlusIcon size={17} /> Buat Keluhan
-            </Link>
           </div>
         ) : (
           <>
@@ -84,7 +81,7 @@ export default function KeluhanSaya() {
                 >
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cream text-gerbang">
-                      <WrenchIcon size={18} />
+                      <IkonKategori nama={k.nama_kategori} size={18} />
                     </span>
                     <span className="font-semibold text-ink">{k.nama_kategori || 'Lainnya'}</span>
                     <span className="ml-auto md:hidden">
@@ -107,8 +104,9 @@ export default function KeluhanSaya() {
 
             <div className="flex flex-col items-center justify-between gap-3 border-t border-field-line px-5 py-3.5 text-xs text-ink-soft sm:flex-row">
               <span>
-                Menampilkan {baris.length} dari {total} keluhan
+                Menampilkan {baris.length} dari {total} keluhan{jumlahHalaman > 1 ? ` (Halaman ${aktif} dari ${jumlahHalaman})` : ''}
               </span>
+              {total > PER_HALAMAN && (
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -127,6 +125,7 @@ export default function KeluhanSaya() {
                   Selanjutnya
                 </button>
               </div>
+              )}
             </div>
           </>
         )}

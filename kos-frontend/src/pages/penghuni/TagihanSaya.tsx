@@ -75,7 +75,7 @@ export default function TagihanSaya() {
           <WarningIcon size={26} />
         </div>
         <h2 className="text-lg font-bold text-ink">Data tagihan belum bisa dimuat</h2>
-        <p className="mt-1.5 text-sm text-ink-soft">Periksa koneksi Anda atau pastikan server menyala, lalu coba lagi.</p>
+        <p className="mt-1.5 text-sm text-ink-soft">Periksa koneksimu atau pastikan server menyala, lalu coba lagi.</p>
         <button type="button" onClick={() => void reload()} className={`${btnPrimary} mt-5`}>
           Coba lagi
         </button>
@@ -85,19 +85,23 @@ export default function TagihanSaya() {
 
   const { harusBayar, total, ditolak, adaDenda, terdekat, terakhirLunas } = ringkasan;
   const terlambatHari = terdekat ? hitungDenda(terdekat).hari : 0;
-  const sisaHari = terdekat ? hariSelisih(new Date(), parseTanggal(terdekat.jatuh_tempo)) : 0;
+  const tenggatEfektif =
+    terdekat?.status_perpanjangan === 'disetujui' && terdekat.tanggal_perpanjangan
+      ? terdekat.tanggal_perpanjangan
+      : terdekat?.jatuh_tempo;
+  const sisaHari = tenggatEfektif ? Math.max(0, hariSelisih(new Date(), parseTanggal(tenggatEfektif))) : 0;
 
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: 'Beranda' }, { label: 'Tagihan Saya' }]}
+        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Tagihan Saya' }]}
         title="Tagihan Saya"
-        subtitle="Kelola riwayat tagihan sewa kamar kos dan konfirmasi status pembayaran Anda secara berkala."
+        subtitle="Kelola riwayat tagihan sewa kamar kos dan konfirmasi status pembayaranmu secara berkala."
       />
 
       {/* Ringkasan */}
       <section className={panelCls} aria-label="Ringkasan tagihan">
-        <Atap />
+        <Atap tone={ditolak > 0 || adaDenda ? 'aksen' : 'tenang'} />
         <div className="grid lg:grid-cols-[1.5fr_1fr]">
           <div className="bg-cream p-6 lg:p-8">
             <p className="text-sm font-medium text-gerbang/70">Total yang harus dibayar</p>
@@ -133,7 +137,7 @@ export default function TagihanSaya() {
             <div className="p-6">
               <dt className="text-sm text-ink-soft">Jatuh tempo berikutnya</dt>
               <dd className={`mt-1 font-display text-2xl font-bold ${terlambatHari > 0 ? 'text-rose-700' : 'text-ink'}`}>
-                {terdekat ? tglPendek(terdekat.jatuh_tempo) : '—'}
+                {tenggatEfektif ? tglPendek(tenggatEfektif) : '—'}
               </dd>
               <dd className="mt-1 text-[13px] font-medium">
                 {terdekat ? (
@@ -149,7 +153,7 @@ export default function TagihanSaya() {
             </div>
             <div className="p-6">
               <dt className="text-sm text-ink-soft">Pembayaran terakhir yang terverifikasi</dt>
-              <dd className="mt-1 font-display text-2xl font-bold text-ink">{terakhirLunas ? rupiah(terakhirLunas.nominal) : '—'}</dd>
+              <dd className="mt-1 font-display text-2xl font-bold text-ink">{terakhirLunas ? rupiah(totalTagihan(terakhirLunas)) : '—'}</dd>
               <dd className="mt-1 text-[13px] text-ink-soft capitalize">
                 {terakhirLunas ? `Periode ${terakhirLunas.periode}` : 'Belum ada pembayaran'}
               </dd>
@@ -159,7 +163,8 @@ export default function TagihanSaya() {
       </section>
 
       {/* Daftar */}
-      <section className="mt-6 overflow-hidden rounded-2xl border border-field-line bg-field" aria-label="Daftar tagihan">
+      <section className={`${panelCls} mt-6`} aria-label="Daftar tagihan">
+        <Atap />
         <div className="flex flex-col gap-3 border-b border-field-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <ReceiptIcon size={19} className="text-kos-600" /> Daftar Tagihan &amp; Status
@@ -196,7 +201,7 @@ export default function TagihanSaya() {
             <p className="font-semibold text-ink">
               {tagihan.length === 0 ? 'Belum ada tagihan' : 'Tidak ada tagihan di kategori ini'}
             </p>
-            <p className="mt-1 text-sm text-ink-soft">Tagihan baru akan muncul di sini sesuai tanggal jatuh tempo Anda.</p>
+            <p className="mt-1 text-sm text-ink-soft">Tagihan baru akan muncul di sini sesuai tanggal jatuh tempomu.</p>
           </div>
         ) : (
           <>
@@ -228,6 +233,7 @@ export default function TagihanSaya() {
             </p>
             <button
               type="button"
+              aria-expanded={lihatMendatang}
               onClick={() => setLihatMendatang((v) => !v)}
               className="cursor-pointer text-xs font-semibold text-kos-700 hover:underline"
             >
@@ -246,7 +252,7 @@ export default function TagihanSaya() {
 
       <p className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-white/60 px-4 py-3 text-[13px] text-ink-soft">
         <InfoCircleIcon size={16} className="text-kos-600" />
-        Tagihan bulanan otomatis aktif mulai 7 hari (H-7) sebelum tanggal jatuh tempo Anda.
+        Tagihan bulanan otomatis aktif mulai 7 hari (H-7) sebelum tanggal jatuh tempomu.
       </p>
     </div>
   );

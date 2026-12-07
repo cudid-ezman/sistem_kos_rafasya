@@ -4,9 +4,11 @@ Aman dijalankan berulang: kamar yang sudah ada tidak diubah.
 
     python manage.py seed_kamar
 
-Semua kamar berstatus "tersedia". Kamar A12 dibuat bertipe berdua (Rp 750.000)
-agar cocok dengan penghuni demo; kamar lain bertipe individu (Rp 550.000).
-Ubah tipe/harga lewat menu Data Kamar atau edit konstanta di bawah.
+Aturan tarif & fasilitas:
+- Individu tanpa fasilitas : Rp 550.000
+- Individu dengan fasilitas: Rp 700.000
+- Berdua tanpa fasilitas   : Rp 800.000
+- Berdua dengan fasilitas  : Rp 1.100.000
 """
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -17,10 +19,12 @@ BLOK = {"A": 13, "B": 14, "C": 14, "D": 4}
 
 TIPE_DEFAULT = "individu"
 HARGA_DEFAULT = 550000
-FASILITAS = "Kasur, lemari, kamar mandi dalam"
+FASILITAS_DEFAULT = ""
 
-# Pengecualian per kamar: nomor -> (tipe, harga)
-KHUSUS = {"A12": ("berdua", 750000)}
+# Pengecualian per kamar: nomor -> (tipe, harga, fasilitas)
+KHUSUS = {
+    "A12": ("berdua", 800000, ""),
+}
 
 
 class Command(BaseCommand):
@@ -32,13 +36,15 @@ class Command(BaseCommand):
         for blok, jumlah in BLOK.items():
             for n in range(1, jumlah + 1):
                 nomor = f"{blok}{n:02d}"
-                tipe, harga = KHUSUS.get(nomor, (TIPE_DEFAULT, HARGA_DEFAULT))
+                tipe, harga, fasilitas = KHUSUS.get(
+                    nomor, (TIPE_DEFAULT, HARGA_DEFAULT, FASILITAS_DEFAULT)
+                )
                 _, baru = Kamar.objects.get_or_create(
                     nomor_kamar=nomor,
                     defaults={
                         "tipe": tipe,
                         "harga_sewa": harga,
-                        "fasilitas": FASILITAS,
+                        "fasilitas": fasilitas,
                         "status": "tersedia",
                     },
                 )

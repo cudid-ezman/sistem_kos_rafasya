@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Atap } from '../../components/admin/DashboardParts';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   hitungDenda,
@@ -13,6 +14,7 @@ import {
   hariIniISO,
 } from '../../lib/format';
 import { tagihanService } from '../../services/tagihanService';
+import { extractMessages } from '../../services/authService';
 import { useToast } from '../../components/portal/toastContext';
 import { usePortal } from '../../components/portal/portalContext';
 import PageHeader from '../../components/portal/PageHeader';
@@ -31,6 +33,8 @@ import {
   WarningIcon,
   XCircleIcon,
 } from '../../components/portal/icons';
+import Spinner from '../../components/portal/Spinner';
+import InputTanggal from '../../components/common/InputTanggal';
 
 function Baris({ label, sub, children }: { label: string; sub?: ReactNode; children: ReactNode }) {
   return (
@@ -67,7 +71,7 @@ export default function RincianTagihan() {
           <ReceiptIcon size={26} />
         </div>
         <h2 className="text-lg font-bold text-ink">Tagihan tidak ditemukan</h2>
-        <p className="mt-1.5 text-sm text-ink-soft">Tagihan ini mungkin sudah dihapus atau bukan milik Anda.</p>
+        <p className="mt-1.5 text-sm text-ink-soft">Tagihan ini mungkin sudah dihapus atau bukan milikmu.</p>
         <Link to="/dashboard/tagihan-saya" className={`${btnPrimary} mt-5`}>
           Kembali ke Tagihan Saya
         </Link>
@@ -112,11 +116,8 @@ export default function RincianTagihan() {
       toast.success('Pengajuan perpanjangan jatuh tempo berhasil dikirim ke pengurus.');
       setBukaAjukan(false);
       await reload();
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
-        'Gagal mengirim pengajuan perpanjangan.';
-      toast.error(msg);
+    } catch (err) {
+      toast.error(extractMessages(err, 'Gagal mengirim pengajuan perpanjangan.')[0]);
     } finally {
       setMengajukan(false);
     }
@@ -138,7 +139,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}td{border-bottom:1px s
 ${baris('Periode', t.periode)}${baris('Nominal tagihan', rupiah(t.nominal))}${denda > 0 ? baris(`Denda keterlambatan (${hari} hari)`, rupiah(denda)) : ''}
 ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tanggal verifikasi', tglAngka(buktiDiterima?.tanggal_verifikasi))}</table>
 <div class="total"><span>Total dibayar</span><b>${esc(rupiah(total))}</b></div>
-<p style="margin-top:28px;font-size:12px;color:#5d6054">Dokumen ini dibuat otomatis oleh Sistem Kost Putra Raffasya dan sah tanpa tanda tangan.</p>
+<p style="margin-top:28px;font-size:12px;color:#5d6054">Dokumen ini dibuat otomatis oleh Sistem Kos Putra Raffasya dan sah tanpa tanda tangan.</p>
 <script>window.onload=function(){window.print()}</script></body></html>`);
     w.document.close();
   };
@@ -160,6 +161,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
       <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
         {/* Rincian biaya */}
         <section className="overflow-hidden rounded-2xl border border-field-line bg-field">
+          <Atap tone={t.status === 'ditolak' || (hari > 0 && t.status !== 'lunas') ? 'aksen' : 'tenang'} />
           <div className="flex items-center justify-between border-b border-field-line px-6 py-4">
             <h2 className="text-base font-bold text-ink">Rincian Biaya Sewa</h2>
             <span className="rounded-full bg-kos-100/60 px-3 py-1 text-xs font-semibold text-kos-700 capitalize">{t.periode}</span>
@@ -171,12 +173,14 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
               {noKamar ? `Kamar ${noKamar}` : '-'}
               {t.penghuni?.kamar?.tipe ? ` (${berdua ? 'Kamar Berdua' : 'Kamar Individu'})` : ''}
             </Baris>
-            <Baris
-              label="Nominal Tagihan Kamar"
-              sub={berdua ? 'Tarif penuh kamar berdua per bulan' : undefined}
-            >
-              {rupiah(t.nominal)}
-            </Baris>
+            {denda > 0 && (
+              <Baris
+                label="Nominal Tagihan Kamar"
+                sub={berdua ? 'Tarif penuh kamar berdua per bulan' : undefined}
+              >
+                {rupiah(t.nominal)}
+              </Baris>
+            )}
             {denda > 0 && (
               <Baris label="Denda Keterlambatan" sub={`Terlambat ${hari} hari (@ ${rupiah(DENDA_PER_HARI)} / hari)`}>
                 <span className="text-orange-600">{rupiah(denda)}</span>
@@ -236,7 +240,9 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                   ? 'Tagihan pokok telah dibayar lunas'
                   : denda > 0
                     ? 'Tagihan pokok + denda keterlambatan'
-                    : 'Tagihan pokok'}
+                    : berdua
+                      ? 'Tarif penuh kamar berdua per bulan'
+                      : 'Tagihan pokok'}
               </p>
             </div>
             <p className="text-2xl font-bold tabular-nums sm:text-3xl">{rupiah(total)}</p>
@@ -276,7 +282,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                 Transaksi pembayaran sewa {t.periode} telah diverifikasi dan dinyatakan sah
                 {buktiDiterima?.tanggal_verifikasi ? ` pada tanggal ${tglAngka(buktiDiterima.tanggal_verifikasi)}` : ''}.
               </p>
-              <p className="mt-2 text-xs text-emerald-800/70">Simpan bukti pembayaran ini untuk arsip pribadi Anda.</p>
+              <p className="mt-2 text-xs text-emerald-800/70">Simpan bukti pembayaran ini untuk arsip pribadimu.</p>
               <button type="button" onClick={cetakBukti} className={`${btnPrimary} mt-4 w-full`}>
                 <DownloadIcon size={17} /> Download Bukti PDF
               </button>
@@ -294,7 +300,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                   <h3 className="font-bold">Pembayaran Sedang Diperiksa</h3>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-ink">
-                  Bukti pembayaran yang Anda unggah sedang diverifikasi oleh Pengurus Kos Rafasya. Proses verifikasi
+                  Bukti pembayaran yang kamu unggah sedang diverifikasi oleh Pengurus Kos Rafasya. Proses verifikasi
                   membutuhkan waktu maksimal 1x24 jam kerja.
                 </p>
               </div>
@@ -306,10 +312,10 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
             <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
               <div className="flex items-center gap-2 text-amber-700">
                 <WarningIcon size={20} />
-                <h3 className="font-bold">Menunggu pembayaran Anda</h3>
+                <h3 className="font-bold">Menunggu pembayaranmu</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-ink">
-                Bayar lewat QRIS sesuai nominal {rupiah(total)}, lalu unggah bukti pembayaran agar segera diverifikasi
+                Bayar lewat QRIS sesuai total tagihan, lalu unggah bukti pembayaran agar segera diverifikasi
                 pengurus.
               </p>
               {statusPerpanjangan === 'disetujui' && t.tanggal_perpanjangan && (
@@ -334,7 +340,8 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
           )}
 
           {bolehAjukanDispensasi && (
-            <div className="rounded-2xl border border-field-line bg-field p-5">
+            <div className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
+              <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-ink">Butuh Kelonggaran Waktu Bayar?</h3>
@@ -362,22 +369,22 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                     <label className="mb-1 block text-xs font-semibold text-ink">
                       Tanggal Kesanggupan Bayar (1–7 hari)
                     </label>
-                    <input
-                      type="date"
+                    <InputTanggal
                       required
                       min={minPerpanjangan}
                       max={maksPerpanjangan}
                       value={tglPerpanjangan}
-                      onChange={(e) => setTglPerpanjangan(e.target.value)}
-                      className="h-10 w-full rounded-lg border border-field-line px-3 text-sm text-ink outline-none focus:border-kos-600 focus:ring-2 focus:ring-kos-600/20"
+                      onChange={setTglPerpanjangan}
+                      className="h-10 w-full rounded-lg border border-field-line px-3 text-sm text-ink outline-none"
                     />
                     <p className="mt-1 text-[11px] text-ink-soft">
                       Bisa lebih cepat (1–6 hari) atau maksimal hingga {tglPendek(maksPerpanjangan)}.
                     </p>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-ink">Alasan Pengunduran</label>
+                    <label htmlFor="alasan-perpanjangan" className="mb-1 block text-xs font-semibold text-ink">Alasan Pengunduran</label>
                     <textarea
+                      id="alasan-perpanjangan"
                       required
                       rows={2}
                       minLength={5}
@@ -396,7 +403,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                       Batal
                     </button>
                     <button type="submit" disabled={mengajukan} className={`${btnPrimary} flex-1`}>
-                      {mengajukan ? 'Mengirim...' : 'Kirim Pengajuan'}
+                      {mengajukan ? <><Spinner className="mr-1.5" />Mengirim...</> : 'Kirim Pengajuan'}
                     </button>
                   </div>
                 </form>
@@ -405,7 +412,8 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
           )}
 
           {bisaUpload && (
-            <div className="rounded-2xl border border-field-line bg-field p-5">
+            <div className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
+              <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
               <div className="flex gap-3">
                 <Link to={`/dashboard/tagihan-saya/${t.id}/upload`} className={`${btnPrimary} flex-1`}>
                   <UploadCloudIcon size={17} /> Upload Bukti
@@ -415,7 +423,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                 </Link>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-                Tombol Upload Bukti tampil jika status Belum Dibayar atau Ditolak. Bukti pembayaran baru yang Anda unggah
+                Tombol Upload Bukti tampil jika status Belum Dibayar atau Ditolak. Bukti pembayaran baru yang kamu unggah
                 akan diverifikasi ulang oleh Pengurus dalam waktu maksimal 1x24 jam.
               </p>
             </div>
@@ -428,7 +436,8 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
 
 function BuktiKartu({ b, judul }: { b: import('../../types/kos').BuktiPembayaran; judul: string }) {
   return (
-    <div className="rounded-2xl border border-field-line bg-field p-5">
+    <div className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
+      <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-ink">{judul}</h3>
         <StatusPill status={b.status === 'diterima' ? 'lunas' : b.status} />
@@ -444,7 +453,7 @@ function BuktiKartu({ b, judul }: { b: import('../../types/kos').BuktiPembayaran
         <a
           href={b.berkas}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="shrink-0 text-xs font-semibold text-kos-700 hover:underline"
         >
           Lihat

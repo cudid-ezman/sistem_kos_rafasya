@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { tagihanService } from '../../services/tagihanService';
 import type { TransaksiLaporan } from '../../types/kos';
-import { rupiah, tglAngka } from '../../lib/format';
+import { hariIniISO, rupiah, tglAngka } from '../../lib/format';
 import {
   buatGrafik,
   filterPeriode,
@@ -29,6 +29,7 @@ import EmptyState from '../../components/admin/EmptyState';
 import FilterPeriode from '../../components/admin/FilterPeriode';
 import GrafikPemasukan from '../../components/admin/GrafikPemasukan';
 import { tdCls, thCls } from '../../components/admin/styles';
+import GagalMuat from '../../components/common/GagalMuat';
 
 const PER_HALAMAN = 10;
 
@@ -45,6 +46,8 @@ export default function LaporanKeuangan() {
   const [cari, setCari] = useState('');
   const [halaman, setHalaman] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
   const [menuCetakTerbuka, setMenuCetakTerbuka] = useState(false);
   const menuCetakRef = useRef<HTMLDivElement | null>(null);
 
@@ -53,12 +56,15 @@ export default function LaporanKeuangan() {
     tagihanService
       .getLaporanKeuangan()
       .then((res) => !batal && setTransaksi(res.data.transaksi || []))
-      .catch((error) => console.error('Gagal memuat laporan keuangan', error))
+      .catch((error) => {
+        console.error('Gagal memuat laporan keuangan', error);
+        if (!batal) setGalat(true);
+      })
       .finally(() => !batal && setIsLoading(false));
     return () => {
       batal = true;
     };
-  }, []);
+  }, [percobaan]);
 
   useEffect(() => {
     if (!menuCetakTerbuka) return;
@@ -74,7 +80,7 @@ export default function LaporanKeuangan() {
   const terfilter = useMemo(
     () =>
       filterPeriode(transaksi, mode, anchor).sort(
-        (a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime()
+        (a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime() || b.id - a.id
       ),
     [transaksi, mode, anchor]
   );
@@ -88,7 +94,7 @@ export default function LaporanKeuangan() {
   );
   const perubahan = sebelumnya === null ? null : persenPerubahan(total, sebelumnya);
   const grafik = useMemo(() => buatGrafik(transaksi, mode, anchor), [transaksi, mode, anchor]);
-  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar);
+  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar && !t.tanggal_verifikasi);
 
   const tersaring = useMemo(() => {
     const q = cari.trim().toLowerCase();
@@ -141,10 +147,10 @@ export default function LaporanKeuangan() {
   const handleExportExcel = () => {
     setMenuCetakTerbuka(false);
     const teksPeriode = labelPeriode(mode, anchor);
-    const tanggalCetak = tglAngka(new Date().toISOString().slice(0, 10));
+    const tanggalCetak = tglAngka(hariIniISO());
 
     const aoa: (string | number)[][] = [
-      ['LAPORAN KEUANGAN PEMASUKAN SEWA - KOST PUTRA RAFFASYA'],
+      ['LAPORAN KEUANGAN PEMASUKAN SEWA - KOS PUTRA RAFFASYA'],
       [`Periode: ${teksPeriode}`],
       [`Dicetak pada: ${tanggalCetak} | Total Transaksi: ${barisLaporanTerstruktur.length}`],
       [],
@@ -212,6 +218,19 @@ export default function LaporanKeuangan() {
     window.setTimeout(() => window.print(), 100);
   };
 
+  if (galat) {
+    return (
+      <GagalMuat
+        judul="Laporan keuangan belum bisa dimuat"
+        onCoba={() => {
+          setGalat(false);
+          setIsLoading(true);
+          setPercobaan((n) => n + 1);
+        }}
+      />
+    );
+  }
+
   if (isLoading) {
     return (
       <div aria-busy="true">
@@ -234,6 +253,8 @@ export default function LaporanKeuangan() {
             <div ref={menuCetakRef} className="relative">
               <button
                 type="button"
+                aria-expanded={menuCetakTerbuka}
+                aria-haspopup="menu"
                 onClick={() => setMenuCetakTerbuka((v) => !v)}
                 className={btnPrimary}
               >
@@ -288,8 +309,8 @@ export default function LaporanKeuangan() {
           </p>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[1fr_1.5fr]">
-          <section className="relative overflow-hidden rounded-2xl bg-kos-700 p-6 text-white">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_1.5fr]">
+          <section className="relative min-w-0 overflow-hidden rounded-2xl bg-kos-700 p-6 text-white">
             <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full border border-white/10" />
             <div className="relative flex items-start justify-between">
               <div>
@@ -318,7 +339,7 @@ export default function LaporanKeuangan() {
             </p>
           </section>
 
-          <section className="rounded-2xl border border-field-line bg-field p-6">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-field-line bg-field p-6">
             <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
               <ChartIcon size={18} className="text-kos-600" /> {JUDUL_GRAFIK[mode]}
             </h2>
@@ -359,7 +380,7 @@ export default function LaporanKeuangan() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="tabel-lekat w-full">
                 <thead className="bg-cream/50">
                   <tr>
                     <th className={thCls}>Tanggal Bayar</th>
@@ -430,7 +451,7 @@ export default function LaporanKeuangan() {
                 Dokumen Administrasi &amp; Keuangan
               </p>
               <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-slate-900">
-                KOST PUTRA RAFFASYA
+                KOS PUTRA RAFFASYA
               </h1>
               <p className="text-xs text-slate-600">
                 Jl. Balam Sakti Gang Kuantan, Kel. Simpang Baru, Kec. Bina Widya (Panam), Pekanbaru, Riau
@@ -442,7 +463,7 @@ export default function LaporanKeuangan() {
                 Periode: <span className="font-semibold">{labelPeriode(mode, anchor)}</span>
               </p>
               <p>
-                Dicetak: {tglAngka(new Date().toISOString().slice(0, 10))} •{' '}
+                Dicetak: {tglAngka(hariIniISO())} •{' '}
                 {barisLaporanTerstruktur.length} transaksi
               </p>
               {cari.trim() && <p className="text-[11px] text-slate-500">Filter: &ldquo;{cari.trim()}&rdquo;</p>}
@@ -529,8 +550,8 @@ export default function LaporanKeuangan() {
 
         <div className="mt-8 flex justify-end text-xs text-slate-800">
           <div className="w-56 text-center">
-            <p>Pekanbaru, {tglAngka(new Date().toISOString().slice(0, 10))}</p>
-            <p className="font-semibold">Pemilik Kost Putra Raffasya</p>
+            <p>Pekanbaru, {tglAngka(hariIniISO())}</p>
+            <p className="font-semibold">Pemilik Kos Putra Raffasya</p>
             <div className="h-14" />
             <p className="border-t border-slate-400 pt-1 font-semibold">( ______________________ )</p>
           </div>

@@ -19,6 +19,7 @@ import FilterPeriode from '../../components/admin/FilterPeriode';
 import GrafikPemasukan from '../../components/admin/GrafikPemasukan';
 import { Skeleton } from '../../components/portal/Skeleton';
 import { ArrowRightIcon, CheckCircleIcon, } from '../../components/portal/icons';
+import GagalMuat from '../../components/common/GagalMuat';
 
 const JUDUL_GRAFIK = {
   semua: 'Pemasukan per bulan',
@@ -32,6 +33,8 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
   const [transaksi, setTransaksi] = useState<TransaksiLaporan[]>([]);
   const [kamar, setKamar] = useState<Kamar[]>([]);
   const [loading, setLoading] = useState(true);
+  const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
 
   useEffect(() => {
     let batal = false;
@@ -41,12 +44,15 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
         setTransaksi(lap.data.transaksi || []);
         setKamar(km.data);
       })
-      .catch((e) => console.error('Gagal memuat ringkasan pemilik', e))
+      .catch((e) => {
+        console.error('Gagal memuat ringkasan pemilik', e);
+        if (!batal) setGalat(true);
+      })
       .finally(() => !batal && setLoading(false));
     return () => {
       batal = true;
     };
-  }, []);
+  }, [percobaan]);
 
   const terfilter = useMemo(() => filterPeriode(transaksi, mode, anchor), [transaksi, mode, anchor]);
   const total = useMemo(() => totalNominal(terfilter), [terfilter]);
@@ -57,10 +63,10 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
   const perubahan = sebelumnya === null ? null : persenPerubahan(total, sebelumnya);
   const grafik = useMemo(() => buatGrafik(transaksi, mode, anchor), [transaksi, mode, anchor]);
   const terbaru = useMemo(
-    () => [...terfilter].sort((a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime()).slice(0, 5),
+    () => [...terfilter].sort((a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime() || b.id - a.id).slice(0, 5),
     [terfilter]
   );
-  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar);
+  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar && !t.tanggal_verifikasi);
 
   const terisi = kamar.filter((k) => k.status === 'terisi').length;
   const tersedia = kamar.filter((k) => k.status === 'tersedia').length;
@@ -71,6 +77,19 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
     const terakhir = new Date(Math.max(...transaksi.map((t) => tanggalTransaksi(t).getTime())));
     ubah(mode, terakhir);
   };
+
+  if (galat) {
+    return (
+      <GagalMuat
+        judul="Beranda belum bisa dimuat"
+        onCoba={() => {
+          setGalat(false);
+          setLoading(true);
+          setPercobaan((n) => n + 1);
+        }}
+      />
+    );
+  }
 
   if (loading) {
     return (
@@ -110,8 +129,8 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
         <FilterPeriode mode={mode} anchor={anchor} onChange={ubah} />
       </section>
 
-      <section className={`${panelCls} grid lg:grid-cols-[1fr_300px]`}>
-        <div className="p-6 lg:p-8">
+      <section className={`${panelCls} grid min-w-0 lg:grid-cols-[1fr_300px]`}>
+        <div className="min-w-0 p-6 lg:p-8">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-ink-soft">Total pemasukan</p>
             <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">{labelPeriode(mode, anchor)}</span>
@@ -152,7 +171,7 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
               <h3 className="font-display text-base font-bold text-ink">{JUDUL_GRAFIK[mode]}</h3>
               <span className="text-xs text-ink-soft">{labelPeriode(mode, anchor)}</span>
             </div>
-            <GrafikPemasukan data={grafik} judul={JUDUL_GRAFIK[mode]} />
+            <GrafikPemasukan data={grafik} judul={JUDUL_GRAFIK[mode]} pesanKosong={mode === 'minggu' ? 'Belum ada transaksi minggu ini.' : 'Belum ada transaksi pada periode ini.'} />
           </div>
         </div>
 

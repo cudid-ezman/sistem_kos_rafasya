@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+import sys
 import threading
 import urllib.error
 import urllib.parse
@@ -25,6 +26,14 @@ def normalisasi_nomor_wa(nomor: str) -> str:
 
 def _rp(nominal) -> str:
     return f"Rp {int(round(float(nominal or 0))):,}".replace(",", ".")
+
+
+def _tgl_id(tgl) -> str:
+    if not tgl:
+        return "-"
+    if hasattr(tgl, "strftime"):
+        return tgl.strftime("%d-%m-%Y")
+    return str(tgl)
 
 
 def _penerima_kamar(tagihan):
@@ -56,7 +65,7 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
             respons_gateway="WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi).",
         )
         print(f"[WA SIMULASI -> {tujuan_role.upper()} {nomor_wa}] ({jenis_event})\n{pesan}\n")
-        return
+        return True
 
     try:
         if "fonnte.com" in url.lower():
@@ -76,6 +85,12 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
         with urllib.request.urlopen(req, timeout=15) as resp:
             resp_text = resp.read().decode("utf-8", errors="ignore")[:1000]
             status_kirim = "terkirim" if 200 <= resp.status < 300 else "gagal"
+            try:
+                parsed = json.loads(resp_text)
+                if isinstance(parsed, dict) and parsed.get("status") is False:
+                    status_kirim = "gagal"
+            except Exception:
+                pass
     except Exception as exc:
         resp_text = str(exc)[:1000]
         status_kirim = "gagal"
@@ -90,6 +105,7 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
         status_kirim=status_kirim,
         respons_gateway=resp_text,
     )
+    return status_kirim == "terkirim"
 
 
 def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: str, referensi_kode: str = "", sync: bool = False):
@@ -100,7 +116,7 @@ def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: st
         nomor_tujuan=nomor_wa, referensi_kode=referensi_kode, status_kirim__in=["simulasi", "terkirim"]
     ).exists():
         return
-    if sync:
+    if sync or ('test' in sys.argv):
         _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode)
     else:
         t = threading.Thread(
@@ -111,11 +127,42 @@ def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: st
         t.start()
 
 
+
+
+def _render_template_db(kode: str, default_judul: str, default_isi: str, context: dict) -> str:
+    from .models import DEFAULT_TEMPLATE_WA, TemplatePesanWA
+    if kode in DEFAULT_TEMPLATE_WA:
+        tpl = TemplatePesanWA.objects.filter(kode=kode).first()
+        teks = (tpl.isi if tpl and tpl.isi.strip() else default_isi)
+    else:
+        teks = default_isi
+    for k, v in context.items():
+        teks = teks.replace("{" + k + "}", str(v if v is not None else ""))
+    return teks
+
+def _nomor_wa_staff_aktif(role: str, fallback_env_key: str) -> list[str]:
+    """Ambil daftar nomor WA dari akun staff aktif di DB; fallback ke .env jika kosong."""
+    from django.contrib.auth.models import User
+    nomor_list: list[str] = []
+    users = User.objects.filter(profiluser__role=role, is_active=True).order_by("id")
+    for u in users:
+        raw = (u.username or "").strip()
+        if "@" in raw:
+            continue
+        norm = normalisasi_nomor_wa(raw)
+        if len(norm) >= 9 and norm not in nomor_list:
+            nomor_list.append(norm)
+    if nomor_list:
+        return nomor_list
+    fallback = normalisasi_nomor_wa(getattr(settings, fallback_env_key, ""))
+    return [fallback] if len(fallback) >= 9 else []
+
+
 # === TEMPLATE EVENT NOTIFIKASI ===
 
 def wa_bukti_diunggah(bukti):
-    no_pengurus = getattr(settings, "WA_PENGURUS", "")
-    if not no_pengurus:
+    daftar_pengurus = _nomor_wa_staff_aktif("pengurus", "WA_PENGURUS")
+    if not daftar_pengurus:
         return
     t = bukti.tagihan
     kamar = t.kamar.nomor_kamar if t.kamar else (t.penghuni.kamar.nomor_kamar if t.penghuni and t.penghuni.kamar else "-")
@@ -133,7 +180,8 @@ def wa_bukti_diunggah(bukti):
         f"• Total Tagihan: {_rp(total)}\n"
         f"Silakan cek & verifikasi di panel pengurus."
     )
-    kirim_wa_async("pengurus", no_pengurus, "bukti_pembayaran_baru", pesan)
+    for no_pengurus in daftar_pengurus:
+        kirim_wa_async("pengurus", no_pengurus, "bukti_pembayaran_baru", pesan)
 
 
 def wa_verifikasi_pembayaran(bukti, aksi: str, catatan: str = ""):
@@ -143,25 +191,29 @@ def wa_verifikasi_pembayaran(bukti, aksi: str, catatan: str = ""):
     for p in _penerima_kamar(t):
         nama = p.user.first_name or p.user.username
         if aksi == "terima":
-            pesan = (
-                f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, pembayaran sewa *Kamar {kamar}* periode *{t.periode}* sebesar *{_rp(total)}* telah *DIVERIFIKASI & LUNAS*.\n"
-                f"Terima kasih."
+            from django.utils.timezone import localdate
+            tgl_bayar = localdate().strftime("%d-%m-%Y")
+            pesan = _render_template_db(
+                "kuitansi",
+                "Kuitansi Pembayaran Lunas",
+                "*[Kos Putra Raffasya - KUITANSI LUNAS]*\nHalo *{nama}*, pembayaran sewa *Kamar {kamar}* periode *{periode}* sebesar *{total}* telah *DIVERIFIKASI & LUNAS* pada tanggal *{tanggal_bayar}*.\n\nTerima kasih telah melakukan pembayaran tepat waktu.",
+                {"nama": nama, "kamar": kamar, "periode": t.periode, "nominal": _rp(t.nominal), "denda": _rp(t.denda), "total": _rp(total), "tanggal_bayar": tgl_bayar},
             )
             kirim_wa_async("penghuni", p.no_kontak, "pembayaran_lunas", pesan)
         else:
             alasan = f"\nCatatan: {catatan}" if catatan else ""
-            pesan = (
-                f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, bukti pembayaran *Kamar {kamar}* periode *{t.periode}* *DITOLAK* pengurus.{alasan}\n"
-                f"Silakan unggah ulang bukti pembayaran yang sesuai di portal penghuni."
+            pesan = _render_template_db(
+                "pembayaran_ditolak",
+                "Notifikasi Bukti Pembayaran Ditolak",
+                "*[Kos Putra Raffasya]*\nHalo *{nama}*, bukti pembayaran *Kamar {kamar}* periode *{periode}* *DITOLAK* pengurus.{catatan}\nSilakan unggah ulang bukti pembayaran yang sesuai di portal penghuni.",
+                {"nama": nama, "kamar": kamar, "periode": t.periode, "catatan": alasan},
             )
             kirim_wa_async("penghuni", p.no_kontak, "pembayaran_ditolak", pesan)
 
 
 def wa_ajukan_perpanjangan(tagihan):
-    no_pengurus = getattr(settings, "WA_PENGURUS", "")
-    if not no_pengurus:
+    daftar_pengurus = _nomor_wa_staff_aktif("pengurus", "WA_PENGURUS")
+    if not daftar_pengurus:
         return
     kamar = tagihan.kamar.nomor_kamar if tagihan.kamar else "-"
     nama = tagihan.penghuni.user.first_name or tagihan.penghuni.user.username
@@ -170,10 +222,11 @@ def wa_ajukan_perpanjangan(tagihan):
         f"Pengajuan perpanjangan jatuh tempo:\n"
         f"• Kamar: {kamar} ({nama})\n"
         f"• Periode: {tagihan.periode}\n"
-        f"• Minta undur s/d: {tagihan.tanggal_perpanjangan}\n"
+        f"• Minta undur s/d: {_tgl_id(tagihan.tanggal_perpanjangan)}\n"
         f"• Alasan: {tagihan.alasan_perpanjangan}"
     )
-    kirim_wa_async("pengurus", no_pengurus, "ajukan_dispensasi", pesan)
+    for no_pengurus in daftar_pengurus:
+        kirim_wa_async("pengurus", no_pengurus, "ajukan_dispensasi", pesan)
 
 
 def wa_respon_perpanjangan(tagihan, aksi: str):
@@ -181,22 +234,25 @@ def wa_respon_perpanjangan(tagihan, aksi: str):
     for p in _penerima_kamar(tagihan):
         nama = p.user.first_name or p.user.username
         if aksi == "setujui":
-            pesan = (
-                f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({tagihan.periode}) *DISETUJUI* hingga *{tagihan.jatuh_tempo}*."
+            jt_baru = tagihan.tanggal_perpanjangan or tagihan.jatuh_tempo
+            pesan = _render_template_db(
+                "dispensasi_disetujui",
+                "Persetujuan Perpanjangan Jatuh Tempo",
+                "*[Kos Putra Raffasya]*\nHalo *{nama}*, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({periode}) *DISETUJUI* hingga *{jatuh_tempo}*.",
+                {"nama": nama, "kamar": kamar, "periode": tagihan.periode, "jatuh_tempo": _tgl_id(jt_baru)},
             )
             kirim_wa_async("penghuni", p.no_kontak, "dispensasi_disetujui", pesan)
         else:
             pesan = (
                 f"*[Kos Putra Raffasya]*\n"
-                f"Halo {nama}, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({tagihan.periode}) *BELUM DAPAT DISETUJUI*. Jatuh tempo tetap *{tagihan.jatuh_tempo}*."
+                f"Halo {nama}, pengajuan perpanjangan jatuh tempo *Kamar {kamar}* ({tagihan.periode}) *BELUM DAPAT DISETUJUI*. Jatuh tempo tetap *{_tgl_id(tagihan.jatuh_tempo)}*."
             )
             kirim_wa_async("penghuni", p.no_kontak, "dispensasi_ditolak", pesan)
 
 
 def wa_keluhan_baru(keluhan):
-    no_pengurus = getattr(settings, "WA_PENGURUS", "")
-    if not no_pengurus:
+    daftar_pengurus = _nomor_wa_staff_aktif("pengurus", "WA_PENGURUS")
+    if not daftar_pengurus:
         return
     nama = keluhan.penghuni.user.first_name or keluhan.penghuni.user.username
     kamar = keluhan.penghuni.kamar.nomor_kamar if keluhan.penghuni.kamar else "-"
@@ -208,7 +264,8 @@ def wa_keluhan_baru(keluhan):
         f"• Kategori: {kat}\n"
         f"• Kendala: {keluhan.deskripsi}"
     )
-    kirim_wa_async("pengurus", no_pengurus, "keluhan_baru", pesan)
+    for no_pengurus in daftar_pengurus:
+        kirim_wa_async("pengurus", no_pengurus, "keluhan_baru", pesan)
 
 
 def wa_keluhan_update_pengurus(keluhan, status_sebelumnya: str, eskalasi_sebelumnya: bool):
@@ -227,8 +284,8 @@ def wa_keluhan_update_pengurus(keluhan, status_sebelumnya: str, eskalasi_sebelum
         kirim_wa_async("penghuni", keluhan.penghuni.no_kontak, f"keluhan_{keluhan.status}", pesan_penghuni)
 
     # 2. Notifikasi ke pemilik jika baru diteruskan ke pemilik
-    no_pemilik = getattr(settings, "WA_PEMILIK", "")
-    if no_pemilik and keluhan.dieskalasi_pemilik and not eskalasi_sebelumnya and keluhan.status != "selesai":
+    daftar_pemilik = _nomor_wa_staff_aktif("pemilik", "WA_PEMILIK")
+    if daftar_pemilik and keluhan.dieskalasi_pemilik and not eskalasi_sebelumnya and keluhan.status != "selesai":
         ajuan_txt = f"• Pengajuan Dana: *{_rp(keluhan.nominal_pengajuan)}*\n" if float(keluhan.nominal_pengajuan or 0) > 0 else "• Pengajuan Dana: Tidak mengajukan dana\n"
         cat_ajuan = f"• Rincian: {keluhan.catatan_pengajuan}\n" if keluhan.catatan_pengajuan else ""
         pesan_pemilik = (
@@ -240,12 +297,13 @@ def wa_keluhan_update_pengurus(keluhan, status_sebelumnya: str, eskalasi_sebelum
             f"{ajuan_txt}{cat_ajuan}"
             f"Silakan tinjau & beri feedback di panel pemilik."
         )
-        kirim_wa_async("pemilik", no_pemilik, "eskalasi_keluhan_pemilik", pesan_pemilik)
+        for no_pemilik in daftar_pemilik:
+            kirim_wa_async("pemilik", no_pemilik, "eskalasi_keluhan_pemilik", pesan_pemilik)
 
 
 def wa_keluhan_respon_pemilik(keluhan):
-    no_pengurus = getattr(settings, "WA_PENGURUS", "")
-    if not no_pengurus:
+    daftar_pengurus = _nomor_wa_staff_aktif("pengurus", "WA_PENGURUS")
+    if not daftar_pengurus:
         return
     kamar = keluhan.penghuni.kamar.nomor_kamar if keluhan.penghuni.kamar else "-"
     kat = keluhan.kategori.nama if keluhan.kategori else "Umum"
@@ -261,4 +319,44 @@ def wa_keluhan_respon_pemilik(keluhan):
         f"Respon pemilik untuk keluhan *Kamar {kamar}* ({kat}):\n"
         f"• Keputusan: *{status_label}*{catatan}"
     )
-    kirim_wa_async("pengurus", no_pengurus, "respon_keluhan_pemilik", pesan)
+    for no_pengurus in daftar_pengurus:
+        kirim_wa_async("pengurus", no_pengurus, "respon_keluhan_pemilik", pesan)
+
+
+def wa_pengingat_tagihan_manual(tagihan) -> int:
+    kamar = tagihan.kamar.nomor_kamar if tagihan.kamar else "-"
+    pokok = float(tagihan.nominal or 0)
+    denda = float(tagihan.denda or 0)
+    if denda <= 0 and tagihan.status != "lunas":
+        _, denda_berjalan = tagihan.hitung_denda_pada()
+        denda = float(denda_berjalan or 0)
+    total = pokok + denda
+    jatuh_tempo_efektif = tagihan.tanggal_perpanjangan if (tagihan.status_perpanjangan == "disetujui" and tagihan.tanggal_perpanjangan) else tagihan.jatuh_tempo
+    penerima = _penerima_kamar(tagihan)
+    terkirim = 0
+    for p in penerima:
+        if not p.no_kontak:
+            continue
+        nama = p.user.first_name or p.user.username
+        info_denda = f" (termasuk denda keterlambatan {_rp(denda)})" if denda > 0 else ""
+        status_txt = " *TERLAMBAT*" if denda > 0 or tagihan.status == "terlambat" else ""
+        from django.conf import settings as dj_settings
+        link_login = getattr(dj_settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
+        pesan = _render_template_db(
+            "tagihan",
+            "Pengingat & Rincian Tagihan",
+            "*[Kos Putra Raffasya]*\nHalo *{nama}*, berikut rincian tagihan sewa *Kamar {kamar}* periode *{periode}*:\n\n• Pokok Sewa: {nominal}\n• Denda Keterlambatan: {denda}\n• Total Tagihan: *{total}*\n• Jatuh Tempo: *{jatuh_tempo}*\n\nSilakan lakukan pembayaran dan unggah bukti transfer melalui portal penghuni: {link_login}",
+            {
+                "nama": nama,
+                "kamar": kamar,
+                "periode": tagihan.periode,
+                "nominal": _rp(pokok),
+                "denda": _rp(denda),
+                "total": _rp(total),
+                "jatuh_tempo": _tgl_id(jatuh_tempo_efektif),
+                "link_login": link_login,
+            },
+        )
+        kirim_wa_async("penghuni", p.no_kontak, "pengingat_tagihan_manual", pesan)
+        terkirim += 1
+    return terkirim

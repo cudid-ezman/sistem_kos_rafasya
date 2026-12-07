@@ -12,7 +12,6 @@ import {
   LockIcon,
   LockResetIcon,
   LoginIcon,
-  MailIcon,
 } from '../../components/auth/icons';
 import {
   confirmPasswordReset,
@@ -27,16 +26,16 @@ type Banner = { kind: 'info' | 'error'; message: string } | null;
 export default function ResetPassword() {
   const location = useLocation();
   const navigate = useNavigate();
-  const navState = (location.state as { email?: string; baruTerkirim?: boolean } | null) ?? null;
+  const navState = (location.state as { noWa?: string; baruTerkirim?: boolean } | null) ?? null;
 
   const [tahap, setTahap] = useState<Tahap>('otp');
-  const [email, setEmail] = useState(navState?.email ?? '');
+  const [noWa, setNoWa] = useState(navState?.noWa ?? '');
   const [otp, setOtp] = useState('');
   const [password, setPassword] = useState('');
   const [konfirmasi, setKonfirmasi] = useState('');
   const [banner, setBanner] = useState<Banner>(
-    navState?.baruTerkirim && navState?.email
-      ? { kind: 'info', message: `Kode OTP 6 digit telah dikirim ke ${navState.email}.` }
+    navState?.baruTerkirim && navState?.noWa
+      ? { kind: 'info', message: `Kode OTP 6 digit telah dikirim ke WhatsApp ${navState.noWa}.` }
       : null
   );
   const [isLoading, setIsLoading] = useState(false);
@@ -56,19 +55,19 @@ export default function ResetPassword() {
   const mismatch = konfirmasi.length > 0 && password !== konfirmasi;
 
   const handleKirimUlang = async () => {
-    const emailBersih = email.trim().toLowerCase();
-    if (!emailBersih || cooldown > 0 || resending) return;
+    const waBersih = noWa.trim();
+    if (!waBersih || cooldown > 0 || resending) return;
     setResending(true);
     setBanner(null);
     try {
-      await requestPasswordReset(emailBersih);
+      await requestPasswordReset(waBersih);
       setOtp('');
       setCooldown(60);
-      setBanner({ kind: 'info', message: `Kode OTP baru telah dikirim ke ${emailBersih}.` });
+      setBanner({ kind: 'info', message: `Kode OTP baru telah dikirim ke WhatsApp ${waBersih}.` });
     } catch (err) {
       setBanner({
         kind: 'error',
-        message: extractMessages(err, 'Gagal mengirim ulang kode OTP.')[0],
+        message: extractMessages(err, 'Gagal mengirim ulang kode OTP ke WhatsApp.')[0],
       });
     } finally {
       setResending(false);
@@ -77,20 +76,20 @@ export default function ResetPassword() {
 
   const handleVerifikasiOtp = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const emailBersih = email.trim().toLowerCase();
-    if (!emailBersih) {
-      setBanner({ kind: 'error', message: 'Email terdaftar wajib diisi.' });
+    const waBersih = noWa.trim();
+    if (!waBersih) {
+      setBanner({ kind: 'error', message: 'Nomor WhatsApp terdaftar wajib diisi.' });
       return;
     }
     if (!otpValid) {
-      setBanner({ kind: 'error', message: 'Masukkan 6 digit kode OTP dari email Anda.' });
+      setBanner({ kind: 'error', message: 'Masukkan 6 digit kode OTP dari pesan WhatsApp Anda.' });
       return;
     }
 
     setBanner(null);
     setIsLoading(true);
     try {
-      await verifyPasswordResetOtp(emailBersih, otp);
+      await verifyPasswordResetOtp(waBersih, otp);
       setTahap('password');
       setBanner({
         kind: 'info',
@@ -120,7 +119,7 @@ export default function ResetPassword() {
     setBanner(null);
     setIsLoading(true);
     try {
-      await confirmPasswordReset(email.trim().toLowerCase(), otp, password);
+      await confirmPasswordReset(noWa.trim(), otp, password);
       setTahap('selesai');
     } catch (err) {
       const pesan = extractMessages(err, 'Gagal menyimpan kata sandi baru.')[0];
@@ -134,7 +133,6 @@ export default function ResetPassword() {
     }
   };
 
-  // === TAHAP 3: LAYAR SUKSES BERSIH ===
   if (tahap === 'selesai') {
     return (
       <AuthLayout showHelp={false}>
@@ -146,7 +144,7 @@ export default function ResetPassword() {
             Kata Sandi Berhasil Diubah
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-ink-soft">
-            Kata sandi akun <span className="font-semibold text-ink">{email}</span> telah diperbarui.
+            Kata sandi akun <span className="font-semibold text-ink">{noWa}</span> telah diperbarui.
             Silakan masuk kembali menggunakan kata sandi baru Anda.
           </p>
 
@@ -165,7 +163,6 @@ export default function ResetPassword() {
     );
   }
 
-  // === TAHAP 1 (VERIFIKASI OTP) & TAHAP 2 (INPUT SANDI BARU) ===
   return (
     <AuthLayout>
       <h2 className="text-2xl font-bold tracking-tight text-kos-950">
@@ -173,8 +170,8 @@ export default function ResetPassword() {
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
         {tahap === 'otp'
-          ? 'Masukkan 6 digit kode OTP yang telah dikirim ke email Anda untuk melanjutkan.'
-          : `Buat kata sandi baru yang kuat untuk akun ${email}.`}
+          ? 'Masukkan 6 digit kode OTP yang telah dikirim ke WhatsApp Anda untuk melanjutkan.'
+          : `Buat kata sandi baru yang kuat untuk akun ${noWa}.`}
       </p>
 
       {banner && (
@@ -191,14 +188,15 @@ export default function ResetPassword() {
       {tahap === 'otp' ? (
         <form onSubmit={handleVerifikasiOtp} className="mt-5 space-y-4" noValidate>
           <Field
-            label="Email Terdaftar"
+            label="Nomor WhatsApp Terdaftar"
+            icon={<svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>}
             required
-            type="email"
-            icon={<MailIcon />}
-            value={email}
-            onChange={setEmail}
-            placeholder="nama@email.com"
-            autoComplete="email"
+            type="text"
+            inputMode="numeric"
+            value={noWa}
+            onChange={setNoWa}
+            placeholder="081234567890"
+            autoComplete="tel"
             disabled={isLoading}
           />
 
@@ -209,7 +207,7 @@ export default function ResetPassword() {
               </label>
               <button
                 type="button"
-                disabled={!email.trim() || cooldown > 0 || resending}
+                disabled={!noWa.trim() || cooldown > 0 || resending}
                 onClick={() => void handleKirimUlang()}
                 className="cursor-pointer text-xs font-semibold text-kos-600 hover:text-kos-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
               >
@@ -239,7 +237,7 @@ export default function ResetPassword() {
               />
             </div>
             <p className="mt-1.5 text-xs text-ink-soft">
-              Kode berlaku 10 menit. Periksa kotak masuk atau folder spam email Anda.
+              Kode berlaku 10 menit. Periksa pesan WhatsApp masuk dari Kos Putra Raffasya.
             </p>
           </div>
 
@@ -248,7 +246,7 @@ export default function ResetPassword() {
             icon={<CheckIcon size={16} />}
             loading={isLoading}
             loadingText="Memeriksa Kode..."
-            disabled={!email.trim() || !otpValid}
+            disabled={!noWa.trim() || !otpValid}
           >
             Verifikasi Kode OTP
           </SubmitButton>
@@ -298,7 +296,20 @@ export default function ResetPassword() {
         </form>
       )}
 
-      <div className="mt-6 border-t border-slate-200 pt-5 text-center">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-200 pt-5 text-center">
+        {tahap === 'password' && (
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => {
+              setTahap('otp');
+              setBanner(null);
+            }}
+            className="cursor-pointer text-[13px] font-medium text-kos-600 hover:text-kos-700 hover:underline disabled:opacity-50"
+          >
+            Ubah nomor / kirim ulang OTP
+          </button>
+        )}
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft hover:text-ink hover:underline"

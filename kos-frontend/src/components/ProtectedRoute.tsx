@@ -13,8 +13,15 @@ export default function ProtectedRoute({ user, allowedRoles }: Props) {
   }
 
   // Jika halaman butuh role khusus dan role user tidak cocok, blokir!
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/dashboard" replace />;
+  const userRole = (user.role || "").toLowerCase();
+  const normalizedAllowed = allowedRoles?.map((r) => r.toLowerCase());
+  if (normalizedAllowed && !normalizedAllowed.includes(userRole)) {
+    return (
+      <Navigate
+        to={userRole === "penghuni" ? "/dashboard/beranda" : "/dashboard"}
+        replace
+      />
+    );
   }
 
   // Jika aman, render komponen anak (Outlet)

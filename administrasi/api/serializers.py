@@ -39,13 +39,12 @@ class KamarSerializer(serializers.ModelSerializer):
 class PenghuniSerializer(serializers.ModelSerializer):
     nama_lengkap = serializers.CharField(source='user.first_name', read_only=True)
     nomor_kamar = serializers.CharField(source='kamar.nomor_kamar', read_only=True)
-    email = serializers.EmailField(source='user.email', read_only=True)
 
     class Meta:
         model = Penghuni
         fields = [
             'id', 'user', 'nama_lengkap', 'kamar', 'nomor_kamar',
-            'no_identitas', 'email', 'no_kontak', 'tanggal_masuk', 'status_aktif'
+            'no_identitas', 'no_kontak', 'tanggal_masuk', 'status_aktif'
         ]
         read_only_fields = ['user']
 
@@ -103,7 +102,6 @@ class TagihanSerializer(serializers.ModelSerializer):
         model = Tagihan
         fields = '__all__'
         read_only_fields = ('tanggal_perpanjangan', 'alasan_perpanjangan', 'status_perpanjangan')
-        depth = 2
 
 class BuktiPembayaranSerializer(serializers.ModelSerializer):
     periode_tagihan = serializers.CharField(source='tagihan.periode', read_only=True)
@@ -164,10 +162,29 @@ class KeluhanSerializer(serializers.ModelSerializer):
     kategori_custom = serializers.CharField(write_only=True, required=False, allow_blank=True)
     nama_penghuni = serializers.CharField(source='penghuni.user.first_name', read_only=True)
     nomor_kamar = serializers.CharField(source='penghuni.kamar.nomor_kamar', read_only=True)
-    riwayat_status = RiwayatStatusKeluhanSerializer(
-        source='riwayatstatuskeluhan_set', many=True, read_only=True
-    )
+    riwayat_status = serializers.SerializerMethodField()
     tanggal_diperbarui = serializers.SerializerMethodField()
+
+    def _is_staff_or_pemilik(self):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return False
+        role = getattr(getattr(user, 'profiluser', None), 'role', '')
+        return bool(user.is_superuser or role in ('pengurus', 'pemilik'))
+
+    def get_riwayat_status(self, obj):
+        qs = obj.riwayatstatuskeluhan_set.all().order_by('waktu', 'id')
+        if not self._is_staff_or_pemilik():
+            qs = qs.exclude(catatan__startswith='[Internal Pemilik]')
+        return RiwayatStatusKeluhanSerializer(qs, many=True).data
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self._is_staff_or_pemilik():
+            for field in ('nominal_pengajuan', 'catatan_pengajuan', 'nominal_pencairan', 'catatan_pemilik'):
+                data.pop(field, None)
+        return data
 
     class Meta:
         model = Keluhan
@@ -189,33 +206,45 @@ class KeluhanSerializer(serializers.ModelSerializer):
         return terakhir.waktu if terakhir else None
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Mengizinkan login menggunakan Email, Username, maupun Nama Lengkap (case-insensitive)."""
+    """Mengizinkan login menggunakan Nomor WhatsApp (+62/62/08), Username, maupun Nama Lengkap."""
     def validate(self, attrs):
         identifier = (attrs.get('username') or '').strip()
         if identifier:
-            if '@' in identifier:
-                user_match = User.objects.filter(email__iexact=identifier).first() or User.objects.filter(username__iexact=identifier).first()
-                if user_match:
-                    attrs['username'] = user_match.username
-            else:
-                # 1. Cek berdasarkan username (case-insensitive)
-                user_match = User.objects.filter(username__iexact=identifier).first()
-                # 2. Jika tidak ketemu, cek berdasarkan nama lengkap (first_name) jika unik
-                if not user_match:
-                    qs_nama = User.objects.filter(first_name__iexact=identifier)
-                    if qs_nama.count() == 1:
-                        user_match = qs_nama.first()
-                if user_match:
-                    attrs['username'] = user_match.username
+            digits = re.sub(r'\D', '', identifier)
+            kandidat_wa = set()
+            if len(digits) >= 9:
+                wa_lokal = ('0' + digits[2:]) if digits.startswith('62') else (('0' + digits) if digits.startswith('8') else digits)
+                wa_intl = ('62' + wa_lokal[1:]) if wa_lokal.startswith('0') else wa_lokal
+                kandidat_wa.update([identifier, digits, wa_lokal, wa_intl, '+' + wa_intl])
+
+            # 1. Cek username persis / case-insensitive
+            user_match = User.objects.filter(username__iexact=identifier).first()
+
+            # 2. Cek variasi nomor WA pada username maupun profil Penghuni.no_kontak
+            if not user_match and kandidat_wa:
+                user_match = (
+                    User.objects.filter(username__in=list(kandidat_wa)).first()
+                    or User.objects.filter(penghuni__no_kontak__in=list(kandidat_wa)).first()
+                )
+
+            # 3. Jika belum ketemu, cek berdasarkan nama lengkap (first_name) jika unik
+            if not user_match:
+                qs_nama = User.objects.filter(first_name__iexact=identifier)
+                if qs_nama.count() == 1:
+                    user_match = qs_nama.first()
+
+            if user_match:
+                attrs['username'] = user_match.username
         return super().validate(attrs)
 
 class AkunStaffSerializer(serializers.ModelSerializer):
+    no_wa = serializers.CharField(source='username', read_only=True)
     nama_lengkap = serializers.CharField(source='first_name', read_only=True)
     role = serializers.CharField(source='profiluser.role', read_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'nama_lengkap', 'role', 'date_joined']
+        fields = ['id', 'username', 'no_wa', 'nama_lengkap', 'role', 'date_joined']
 
 class InformasiSerializer(serializers.ModelSerializer):
     class Meta:

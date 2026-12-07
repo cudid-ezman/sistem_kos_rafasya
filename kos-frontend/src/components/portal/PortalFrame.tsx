@@ -81,7 +81,7 @@ export default function PortalFrame({
 
             <div className="flex items-center gap-1.5">
               {bell}
-              <div className="relative">
+              <div className="relative z-50">
                 <button
                   type="button"
                   onClick={() => setAkunBuka((v) => !v)}
@@ -179,10 +179,13 @@ export default function PortalFrame({
 
       <main
         id="konten"
-        className="mx-auto w-full max-w-screen-2xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 print:max-w-none print:p-0"
+        className="mx-auto w-full max-w-screen-2xl px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 print:max-w-none print:p-0"
       >
         {children}
       </main>
+
+      {/* Penutup celah di bawah nav ponsel agar konten tidak mengintip */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-5 bg-page lg:hidden print:hidden" />
 
       {/* Navigasi bawah (ponsel) */}
       <nav
@@ -195,15 +198,15 @@ export default function PortalFrame({
             to={n.to}
             end={n.end}
             className={({ isActive }) =>
-              `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-400 ${
-                isActive ? "bg-kos-600 text-white" : "text-white/70"
+              `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
+                isActive ? "bg-kos-600 text-white" : "text-ink-soft"
               }`
             }
           >
             <n.icon size={20} />
             <span className="max-w-full truncate px-1">{n.short}</span>
             {!!n.badge && n.badge > 0 && (
-              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-cream px-1 text-[10px] font-bold text-gerbang ring-2 ring-gerbang">
+              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-terracotta px-1 text-[10px] font-bold text-white ring-2 ring-white">
                 {n.badge}
               </span>
             )}

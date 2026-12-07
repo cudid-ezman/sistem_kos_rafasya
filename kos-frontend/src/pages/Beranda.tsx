@@ -5,7 +5,7 @@ import type { BuktiPembayaran, Kamar, Keluhan, Tagihan } from '../types/kos';
 import { kamarService } from '../services/kamarService';
 import { tagihanService } from '../services/tagihanService';
 import { keluhanService } from '../services/keluhanService';
-import { rupiah, statusTampil, tglAngka, tglPendek, totalTagihan } from '../lib/format';
+import { periodeSekarang, rupiah, statusTampil, tglAngka, tglPendek, totalTagihan } from '../lib/format';
 import StatusPill from '../components/portal/StatusPill';
 import { Skeleton } from '../components/portal/Skeleton';
 import { btnPrimary } from '../components/portal/buttons';
@@ -28,6 +28,7 @@ import {
   ShieldCheckIcon,
   WarningIcon,
 } from '../components/portal/icons';
+import GagalMuat from '../components/common/GagalMuat';
 
 interface Props {
   user: UserProfile;
@@ -40,6 +41,8 @@ function BerandaPengurus({ nama }: { nama: string }) {
   const [keluhan, setKeluhan] = useState<Keluhan[]>([]);
   const [tagihan, setTagihan] = useState<Tagihan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [galat, setGalat] = useState(false);
+  const [percobaan, setPercobaan] = useState(0);
 
   useEffect(() => {
     let batal = false;
@@ -58,6 +61,7 @@ function BerandaPengurus({ nama }: { nama: string }) {
         setTagihan(tg.data);
       } catch (e) {
         console.error('Gagal memuat ringkasan beranda', e);
+        if (!batal) setGalat(true);
       } finally {
         if (!batal) setLoading(false);
       }
@@ -65,7 +69,7 @@ function BerandaPengurus({ nama }: { nama: string }) {
     return () => {
       batal = true;
     };
-  }, []);
+  }, [percobaan]);
 
   const ringkas = useMemo(() => {
     const terisi = kamar.filter((k) => k.status === 'terisi').length;
@@ -84,12 +88,12 @@ function BerandaPengurus({ nama }: { nama: string }) {
       keluhanAktif,
       tunggakan,
       terlambat,
-      totalTunggakan: tunggakan.reduce((s, t) => s + Number(t.nominal || 0), 0),
+      totalTunggakan: tunggakan.reduce((s, t) => s + totalTagihan(t), 0),
     };
   }, [kamar, bukti, keluhan, tagihan]);
 
   const pemasukan = useMemo(() => {
-    const periode = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    const periode = periodeSekarang();
     const bulanIni = tagihan.filter(
       (t) => (t.periode || '').toLowerCase() === periode.toLowerCase(),
     );
@@ -103,6 +107,19 @@ function BerandaPengurus({ nama }: { nama: string }) {
       persen: ditagih ? Math.round((terkumpul / ditagih) * 100) : 0,
     };
   }, [tagihan]);
+
+  if (galat) {
+    return (
+      <GagalMuat
+        judul="Beranda belum bisa dimuat"
+        onCoba={() => {
+          setGalat(false);
+          setLoading(true);
+          setPercobaan((n) => n + 1);
+        }}
+      />
+    );
+  }
 
   if (loading) {
     return (
@@ -175,7 +192,7 @@ function BerandaPengurus({ nama }: { nama: string }) {
           value={ringkas.keluhanAktif.length}
           hint="Perlu ditindaklanjuti"
           icon={<WarningIcon size={20} />}
-          tone="kos"
+          tone="rose"
         />
       </div>
 
@@ -305,7 +322,7 @@ function BerandaPengurus({ nama }: { nama: string }) {
           <ul className="divide-y divide-field-line">
             {ringkas.keluhanAktif.slice(0, 5).map((k) => (
               <li key={k.id} className="flex items-center gap-4 px-6 py-3.5">
-                <IkonKotak tone="kos">
+                <IkonKotak tone="rose">
                   <WarningIcon size={19} />
                 </IkonKotak>
                 <div className="min-w-0 flex-1">

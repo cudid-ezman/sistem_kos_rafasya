@@ -10,10 +10,12 @@ export interface InformasiPayload {
 
 export const informasiService = {
   getAll: () => api.get<InformasiItem[]>("/informasi/"),
-  getById: (id: number | string) => api.get<InformasiItem>(`/informasi/${id}/`),
+  getById: (id: number | string) =>
+    api.get<InformasiItem>(`/informasi/${encodeURIComponent(String(id))}/`),
   create: (data: InformasiPayload) =>
     api.post<InformasiItem>("/informasi/", data),
   update: (id: number, data: Partial<InformasiPayload>) =>
-    api.patch<InformasiItem>(`/informasi/${id}/`, data),
-  remove: (id: number) => api.delete(`/informasi/${id}/`),
+    api.patch<InformasiItem>(`/informasi/${encodeURIComponent(String(id))}/`, data),
+  remove: (id: number) =>
+    api.delete(`/informasi/${encodeURIComponent(String(id))}/`),
 };

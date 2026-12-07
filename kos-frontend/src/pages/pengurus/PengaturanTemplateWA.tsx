@@ -10,31 +10,32 @@ import { useToast } from '../../components/portal/toastContext';
 import { btnOutline, btnPrimary } from '../../components/portal/buttons';
 import { CheckCircleIcon } from '../../components/portal/icons';
 import { labelCls } from '../../components/admin/styles';
+import Spinner from '../../components/portal/Spinner';
 
 const CONTOH_KONTEKS: Record<TemplatePesanWAItem['kode'], Record<string, string>> = {
   sambutan: {
-    nama: 'Ahmad Hadid',
+    nama: 'Budi Santoso',
     kamar: 'A03',
     jatuh_tempo: '25',
     link_login: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173',
-    email: 'ahmadhadid058@gmail.com',
-    password: 'PasswordBaru123',
+    no_wa: '081234567890',
+    password: 'KataSandiContoh',
   },
   tagihan: {
-    nama: 'Ahmad Hadid',
+    nama: 'Budi Santoso',
     kamar: 'A03',
     periode: 'November 2026',
-    nominal: 'Rp 750.000',
+    nominal: 'Rp 700.000',
     denda: 'Rp 20.000',
     total: 'Rp 770.000',
     jatuh_tempo: '25 Nov 2026',
     link_login: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173',
   },
   kuitansi: {
-    nama: 'Ahmad Hadid',
+    nama: 'Budi Santoso',
     kamar: 'A03',
     periode: 'November 2026',
-    nominal: 'Rp 750.000',
+    nominal: 'Rp 700.000',
     denda: 'Rp 20.000',
     total: 'Rp 770.000',
     tanggal_bayar: '25/11/2026',
@@ -76,7 +77,7 @@ export default function PengaturanTemplateWA() {
   );
 
   const isiSaatIni = itemAktif ? drafts[itemAktif.kode] ?? itemAktif.isi : '';
-  const adaPerubahan = itemAktif ? isiSaatIni.trim() !== itemAktif.isi.trim() : false;
+  const adaPerubahan = itemAktif ? isiSaatIni !== itemAktif.isi : false;
 
   const daftarVariabel = useMemo(() => {
     if (!itemAktif?.variabel) return [];
@@ -129,6 +130,7 @@ export default function PengaturanTemplateWA() {
 
   const resetDefault = async () => {
     if (!itemAktif) return;
+    if (!window.confirm(`Kembalikan template "${itemAktif.judul}" ke teks bawaan sistem?`)) return;
     setIsSaving(true);
     try {
       const res = await templateWaService.reset(itemAktif.kode);
@@ -244,7 +246,7 @@ export default function PengaturanTemplateWA() {
                 className={btnPrimary}
               >
                 <CheckCircleIcon size={16} />
-                {isSaving ? 'Menyimpan...' : 'Simpan Template'}
+                {isSaving ? <><Spinner className="mr-1.5" />Menyimpan...</> : 'Simpan Template'}
               </button>
             </div>
           </section>

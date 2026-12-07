@@ -4,7 +4,7 @@ import api from "./api";
 export interface AkunStaffItem {
   id: number;
   username: string;
-  email: string;
+  no_wa: string;
   nama_lengkap: string;
   role: "pemilik" | "pengurus";
   date_joined: string;
@@ -22,39 +22,46 @@ export const getAkunStaff = () => api.get<KelolaAkunResponse>("/kelola-akun/");
 
 export const createAkunStaff = (payload: {
   nama_lengkap: string;
-  email: string;
+  no_wa: string;
   password: string;
 }) => api.post<AkunStaffItem>("/kelola-akun/", payload);
 
-export const deleteAkunStaff = (userId: number) =>
-  api.delete(`/kelola-akun/${userId}/`);
+export const updateAkunStaff = (
+  userId: number,
+  payload: {
+    nama_lengkap: string;
+    no_wa: string;
+    password?: string;
+  },
+) => {
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return Promise.reject(new Error("ID akun tidak valid."));
+  }
+  return api.patch<AkunStaffItem>(`/kelola-akun/${userId}/`, payload);
+};
 
-export interface RegisterPayload {
-  nama_lengkap: string;
-  no_identitas: string;
-  email: string;
-  password: string;
-  password_confirm: string;
-}
+export const deleteAkunStaff = (userId: number) => {
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return Promise.reject(new Error("ID akun tidak valid."));
+  }
+  return api.delete(`/kelola-akun/${userId}/`);
+};
 
-export const registerPenghuni = (payload: RegisterPayload) =>
-  api.post("/register/", payload);
+export const requestPasswordReset = (no_wa: string) =>
+  api.post("/password-reset/", { no_wa });
 
-export const requestPasswordReset = (email: string) =>
-  api.post("/password-reset/", { email });
-
-export const verifyPasswordResetOtp = (email: string, otp: string) =>
-  api.post("/password-reset/verify-otp/", { email, otp });
+export const verifyPasswordResetOtp = (no_wa: string, otp: string) =>
+  api.post("/password-reset/verify-otp/", { no_wa, otp });
 
 export const confirmPasswordReset = (
-  email: string,
+  no_wa: string,
   otp: string,
   password: string,
-) => api.post("/password-reset/confirm/", { email, otp, password });
+) => api.post("/password-reset/confirm/", { no_wa, otp, password });
 
 /**
- * Ambil pesan error dari respons Django REST Framework.
- * Mendukung bentuk { detail }, { errors: [] }, dan { field: [pesan] }.
+- Ambil pesan error dari respons Django REST Framework.
+- Mendukung bentuk { detail }, { errors: [] }, dan { field: [pesan] }.
  */
 export function extractMessages(err: unknown, fallback: string): string[] {
   if (!axios.isAxiosError(err)) return [fallback];
@@ -65,10 +72,11 @@ export function extractMessages(err: unknown, fallback: string): string[] {
   if (!data || typeof data !== "object") return [fallback];
 
   const out: string[] = [];
-  const collect = (v: unknown) => {
+  const collect = (v: unknown, depth = 0) => {
+    if (depth > 4) return;
     if (typeof v === "string") out.push(v);
-    else if (Array.isArray(v)) v.forEach(collect);
-    else if (v && typeof v === "object") Object.values(v).forEach(collect);
+    else if (Array.isArray(v)) v.forEach((item) => collect(item, depth + 1));
+    else if (v && typeof v === "object") Object.values(v).forEach((val) => collect(val, depth + 1));
   };
   collect(data);
   return out.length ? out : [fallback];

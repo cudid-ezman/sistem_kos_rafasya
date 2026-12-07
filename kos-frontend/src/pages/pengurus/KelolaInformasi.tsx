@@ -23,6 +23,7 @@ import {
   tdCls,
   thCls,
 } from "../../components/admin/styles";
+import Spinner from '../../components/portal/Spinner';
 
 const PILIHAN_IKON = [
   { value: "aturan-kos", label: "Buku / Aturan Kos", icon: BookIcon },
@@ -56,13 +57,14 @@ export default function KelolaInformasi() {
       setList(res.data);
     } catch (error) {
       console.error("Gagal memuat data informasi", error);
-      toast.error("Data pusat informasi belum bisa dimuat.");
+      toast.error("Data pusat informasi belum bisa dimuat.", { label: 'Coba lagi', onClick: () => void fetchInformasi() });
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
+     
     void fetchInformasi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -181,7 +183,7 @@ export default function KelolaInformasi() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-field-line bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+            <table className="tabel-lekat w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-field-line bg-cream/50">
                   <th className={thCls}>Kategori / Judul</th>
@@ -284,6 +286,7 @@ export default function KelolaInformasi() {
               value={kategori}
               onChange={(e) => setKategori(e.target.value)}
               placeholder="Contoh: Aturan Kos, Jadwal Gerbang, Status Wi-Fi"
+              maxLength={100}
               className={inputCls}
               required
             />
@@ -317,6 +320,7 @@ export default function KelolaInformasi() {
               value={ringkasan}
               onChange={(e) => setRingkasan(e.target.value)}
               placeholder="Deskripsi singkat 1 kalimat..."
+              maxLength={255}
               className={inputCls}
             />
           </div>
@@ -335,7 +339,7 @@ export default function KelolaInformasi() {
             />
           </div>
 
-          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-2.5 border-t border-field-line bg-white px-6 py-4">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-2.5 border-t border-field-line bg-white px-6 py-4">
             <button
               type="button"
               disabled={isSubmitting}
@@ -350,7 +354,7 @@ export default function KelolaInformasi() {
               className={btnPrimary}
             >
               {isSubmitting
-                ? "Menyimpan..."
+                ? <><Spinner className="mr-1.5" />Menyimpan...</>
                 : editItem
                   ? "Simpan Perubahan"
                   : "Tambah Informasi"}
@@ -371,7 +375,7 @@ export default function KelolaInformasi() {
             <span className="font-bold text-ink">{hapusItem?.kategori}</span>?
             Informasi ini tidak akan lagi muncul di portal penghuni.
           </p>
-          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-2.5 border-t border-field-line bg-white px-6 py-4">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-2.5 border-t border-field-line bg-white px-6 py-4">
             <button
               type="button"
               disabled={isSubmitting}
@@ -386,7 +390,7 @@ export default function KelolaInformasi() {
               onClick={() => void konfirmasiHapus()}
               className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
             >
-              {isSubmitting ? "Menghapus..." : "Ya, Hapus"}
+              {isSubmitting ? <><Spinner className="mr-1.5" />Menghapus...</> : "Ya, Hapus"}
             </button>
           </div>
         </div>

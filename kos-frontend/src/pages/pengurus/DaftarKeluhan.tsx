@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keluhanService } from '../../services/keluhanService';
+import { extractMessages } from '../../services/authService';
 import type { KategoriKeluhan, Keluhan } from '../../types/kos';
 import { inisial, rupiah, tglPendek } from '../../lib/format';
 import PageHeader from '../../components/portal/PageHeader';
@@ -15,6 +16,7 @@ import SearchInput from '../../components/admin/SearchInput';
 import FilterTabs from '../../components/admin/FilterTabs';
 import EmptyState from '../../components/admin/EmptyState';
 import { inputCls, labelCls, tdCls, thCls } from '../../components/admin/styles';
+import Spinner from '../../components/portal/Spinner';
 
 type Status = Keluhan['status'];
 type Filter = 'perlu' | 'semua' | Status;
@@ -79,13 +81,14 @@ export default function DaftarKeluhan() {
       setKategoriList(kat.data);
     } catch (error) {
       console.error('Gagal mengambil daftar keluhan', error);
-      toast.error('Daftar keluhan belum bisa dimuat.');
+      toast.error('Daftar keluhan belum bisa dimuat.', { label: 'Coba lagi', onClick: () => void fetchKeluhan() });
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
+     
     void fetchKeluhan();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -172,9 +175,10 @@ export default function DaftarKeluhan() {
       );
       setTerpilih(null);
       await fetchKeluhan();
+      window.dispatchEvent(new Event('kos:refresh-badge'));
     } catch (error) {
       console.error('Gagal memperbarui keluhan', error);
-      toast.error('Terjadi kesalahan saat memperbarui status keluhan.');
+      toast.error(extractMessages(error, 'Terjadi kesalahan saat memperbarui status keluhan.')[0]);
     } finally {
       setIsSubmitting(false);
     }
@@ -189,8 +193,8 @@ export default function DaftarKeluhan() {
       setNamaKatBaru('');
       toast.success('Kategori keluhan ditambahkan.');
       await fetchKeluhan();
-    } catch {
-      toast.error('Gagal menambahkan kategori.');
+    } catch (err) {
+      toast.error(extractMessages(err, 'Gagal menambahkan kategori.')[0]);
     } finally {
       setProsesKat(false);
     }
@@ -204,8 +208,8 @@ export default function DaftarKeluhan() {
       setEditKatId(null);
       toast.success('Nama kategori diperbarui.');
       await fetchKeluhan();
-    } catch {
-      toast.error('Gagal mengubah kategori.');
+    } catch (err) {
+      toast.error(extractMessages(err, 'Gagal mengubah kategori.')[0]);
     } finally {
       setProsesKat(false);
     }
@@ -218,8 +222,8 @@ export default function DaftarKeluhan() {
       await keluhanService.deleteKategori(kat.id);
       toast.success('Kategori dihapus.');
       await fetchKeluhan();
-    } catch {
-      toast.error('Gagal menghapus kategori.');
+    } catch (err) {
+      toast.error(extractMessages(err, 'Gagal menghapus kategori.')[0]);
     } finally {
       setProsesKat(false);
     }
@@ -283,7 +287,7 @@ export default function DaftarKeluhan() {
        ) : (
           <>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full">
+              <table className="tabel-lekat w-full">
                 <thead className="bg-cream/50">
                   <tr>
                     <th className={thCls}>Tanggal</th>
@@ -315,7 +319,7 @@ export default function DaftarKeluhan() {
                           <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">{k.nama_kategori || 'Umum'}</span>
                           <p className="mt-1.5 line-clamp-2 text-ink-soft">{k.deskripsi}</p>
                           {k.foto && (
-                            <a href={k.foto} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-semibold text-kos-700 hover:underline">
+                            <a href={k.foto} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-semibold text-kos-700 hover:underline">
                               Lihat foto
                             </a>
                           )}
@@ -381,7 +385,7 @@ export default function DaftarKeluhan() {
                       <span className="rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">{k.nama_kategori || 'Umum'}</span>
                       <p className="mt-1.5 text-sm text-ink-soft">{k.deskripsi}</p>
                       {k.foto && (
-                        <a href={k.foto} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-semibold text-kos-700 hover:underline">
+                        <a href={k.foto} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-semibold text-kos-700 hover:underline">
                           Lihat foto
                         </a>
                       )}
@@ -436,7 +440,7 @@ export default function DaftarKeluhan() {
           <form onSubmit={simpan} className="space-y-4">
             {terpilih.foto && (
               <div className="rounded-2xl bg-slate-50 p-3">
-                <a href={terpilih.foto} target="_blank" rel="noreferrer">
+                <a href={terpilih.foto} target="_blank" rel="noopener noreferrer">
                   <img src={terpilih.foto} alt="Foto keluhan" className="max-h-44 w-full rounded-lg object-cover ring-1 ring-slate-200" />
                 </a>
                 <p className="mt-1.5 text-[11px] text-ink-soft">Klik gambar untuk membuka ukuran penuh.</p>
@@ -625,9 +629,9 @@ export default function DaftarKeluhan() {
               )
             )}
 
-            <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
+            <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-3 border-t border-field-line bg-white px-6 py-4">
               <button type="button" onClick={() => setTerpilih(null)} className={btnOutline}>Batal</button>
-              <button type="submit" disabled={isSubmitting} className={btnPrimary}>{isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
+              <button type="submit" disabled={isSubmitting} className={btnPrimary}>{isSubmitting ? <><Spinner className="mr-1.5" />Menyimpan...</> : 'Simpan Perubahan'}</button>
             </div>
           </form>
         )}

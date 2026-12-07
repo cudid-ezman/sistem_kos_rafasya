@@ -186,3 +186,34 @@ input[type='radio'] {
   scrollbar-width: thin;
   scrollbar-color: #cfc597 transparent;
 }
+
+/* Respons tekan instan: tanpa jeda ketuk di ponsel, tombol langsung 'masuk' saat ditekan */
+button,
+a,
+[role='tab'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+
+/* Tabel di ponsel: kolom pertama tetap terlihat saat tabel digeser ke samping. */
+@media (max-width: 767px) {
+  .tabel-lekat th:first-child,
+  .tabel-lekat td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    box-shadow: inset -1px 0 0 var(--color-field-line), 6px 0 8px -6px rgb(27 29 25 / 0.22);
+  }
+  .tabel-lekat td:first-child {
+    background-color: #fff;
+  }
+  .tabel-lekat th:first-child {
+    background-color: #f9f2d7; /* krem 50% di atas putih, sama dengan baris judul */
+    z-index: 2;
+  }
+}

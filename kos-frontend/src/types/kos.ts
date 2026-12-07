@@ -15,10 +15,8 @@ export interface Penghuni {
   id: number;
   user: number;
   nama_lengkap: string;
-  email: string;
   kamar: number | null;
   nomor_kamar?: string;
-  no_identitas: string;
   no_kontak: string;
   tanggal_masuk: string;
   status_aktif: boolean;

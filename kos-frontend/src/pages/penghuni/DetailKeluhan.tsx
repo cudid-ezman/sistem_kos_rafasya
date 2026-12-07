@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Atap } from '../../components/admin/DashboardParts';
 import { namaBerkas, tglWaktu } from "../../lib/format";
 import { usePortal } from "../../components/portal/portalContext";
 import PageHeader from "../../components/portal/PageHeader";
@@ -10,8 +11,8 @@ import {
   CheckIcon,
   FileImageIcon,
   WarningIcon,
-  WrenchIcon,
 } from "../../components/portal/icons";
+import IkonKategori from "../../components/portal/IkonKategori";
 
 const TAHAP = [
   {
@@ -41,7 +42,7 @@ const bersihkanCatatan = (catatan: string) =>
 export default function DetailKeluhan() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, kamar, keluhan, loading } = usePortal();
+  const { kamar, keluhan, loading } = usePortal();
 
   if (loading) return <PageSkeleton />;
 
@@ -72,7 +73,7 @@ export default function DetailKeluhan() {
         ]}
         title="Detail Keluhan"
         badge={<StatusPill status={k.status} />}
-        subtitle="Pantau penanganan kendala fasilitas Anda."
+        subtitle="Pantau penanganan kendala fasilitasmu."
         action={
           <button
             type="button"
@@ -85,9 +86,10 @@ export default function DetailKeluhan() {
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
-        <section className="rounded-2xl border border-field-line bg-field p-6">
+        <section className="overflow-hidden rounded-2xl border border-field-line bg-field p-6">
+          <Atap className="-mx-6 -mt-6 mb-6 shrink-0" />
           <h2 className="mb-5 flex items-center gap-2 text-base font-bold text-ink">
-            <WrenchIcon size={19} className="text-kos-600" /> Informasi Keluhan
+            <IkonKategori nama={k.nama_kategori} size={19} className="text-kos-600" /> Informasi Keluhan
           </h2>
 
           <dl className="grid gap-5 sm:grid-cols-2">
@@ -97,15 +99,6 @@ export default function DetailKeluhan() {
               </dt>
               <dd className="mt-1 font-semibold text-ink">
                 {k.nama_kategori || "Lainnya"}
-              </dd>
-            </div>
-            <div className="hidden sm:block" />
-            <div>
-              <dt className="text-[11px] font-semibold text-ink-soft">
-                Pelapor
-              </dt>
-              <dd className="mt-1 font-semibold text-ink">
-                {k.nama_penghuni || user.nama_lengkap || user.username}
               </dd>
             </div>
             <div>
@@ -134,7 +127,7 @@ export default function DetailKeluhan() {
                     <a
                       href={k.foto}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="shrink-0"
                     >
                       <img
@@ -154,7 +147,7 @@ export default function DetailKeluhan() {
                     <a
                       href={k.foto}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="shrink-0 text-xs font-semibold text-kos-700 hover:underline"
                     >
                       Lihat
@@ -171,7 +164,8 @@ export default function DetailKeluhan() {
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border border-field-line bg-field p-6">
+          <section className="overflow-hidden rounded-2xl border border-field-line bg-field p-6">
+            <Atap className="-mx-6 -mt-6 mb-6 shrink-0" />
             <h2 className="mb-5 text-base font-bold text-ink">
               Riwayat Status
             </h2>
@@ -196,6 +190,7 @@ export default function DetailKeluhan() {
                 return (
                   <li
                     key={t.key}
+                    aria-current={saatIni ? "step" : undefined}
                     className="relative flex gap-4 pb-6 last:pb-0"
                   >
                     {!terakhir && (
@@ -238,7 +233,8 @@ export default function DetailKeluhan() {
             </ol>
           </section>
 
-          <section className="rounded-2xl border border-field-line bg-field p-6">
+          <section className="overflow-hidden rounded-2xl border border-field-line bg-field p-6">
+            <Atap className="-mx-6 -mt-6 mb-6 shrink-0" />
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-bold text-ink">

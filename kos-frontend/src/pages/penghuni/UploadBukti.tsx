@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react';
+import { Atap } from '../../components/admin/DashboardParts';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { tagihanService } from '../../services/tagihanService';
-import { hariIniISO, hitungDenda, rupiah, totalTagihan } from '../../lib/format';
+import { extractMessages } from '../../services/authService';
+import { hariIniISO, hitungDenda, rupiah, statusTampil, totalTagihan } from '../../lib/format';
 import { usePortal } from '../../components/portal/portalContext';
 import { useToast } from '../../components/portal/toastContext';
 import PageHeader from '../../components/portal/PageHeader';
 import StatusPill from '../../components/portal/StatusPill';
 import Dropzone from '../../components/portal/Dropzone';
+import InputTanggal from '../../components/common/InputTanggal';
 import { PageSkeleton } from '../../components/portal/Skeleton';
 import { btnOutline, btnPrimary } from '../../components/portal/buttons';
 import {
@@ -51,7 +54,7 @@ export default function UploadBukti() {
         </div>
         <h2 className="text-lg font-bold text-ink">{t ? 'Tagihan ini tidak perlu dibayar' : 'Tagihan tidak ditemukan'}</h2>
         <p className="mt-1.5 text-sm text-ink-soft">
-          {t ? 'Status tagihan sudah lunas atau sedang diverifikasi pengurus.' : 'Periksa kembali tautan yang Anda buka.'}
+          {t ? 'Status tagihan sudah lunas atau sedang diverifikasi pengurus.' : 'Periksa kembali tautan yang kamu buka.'}
         </p>
         <Link to="/dashboard/tagihan-saya" className={`${btnPrimary} mt-5`}>
           Kembali ke Tagihan Saya
@@ -96,8 +99,11 @@ export default function UploadBukti() {
       console.error('Gagal mengunggah bukti', err);
       setGalat(
         axios.isAxiosError(err) && !err.response
-          ? 'Tidak dapat terhubung ke server. Pastikan koneksi Anda aktif.'
-          : 'Format atau ukuran berkas tidak sesuai / isian wajib kosong. Pastikan berkas berformat JPG atau PNG dengan ukuran maksimal 2 MB.'
+          ? 'Tidak dapat terhubung ke server. Pastikan koneksimu aktif.'
+          : extractMessages(
+              err,
+              'Format atau ukuran berkas tidak sesuai / isian wajib kosong. Pastikan berkas berformat JPG atau PNG dengan ukuran maksimal 2 MB.'
+            )[0]
       );
     } finally {
       setKirim(false);
@@ -117,7 +123,8 @@ export default function UploadBukti() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_1fr]">
         {/* QRIS */}
-        <section className="rounded-2xl border border-field-line bg-field p-5">
+        <section className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
+          <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
           <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
             <QrIcon size={19} className="text-kos-600" /> Bayar dengan QRIS
           </h2>
@@ -174,10 +181,11 @@ export default function UploadBukti() {
                 <CopyIcon size={14} /> Salin
               </button>
             </div>
-            <p className="mt-1 text-xs text-ink-soft">
-              Sewa kamar {rupiah(t.nominal)}
-              {denda > 0 ? ` + denda ${rupiah(denda)}` : ''}
-            </p>
+            {denda > 0 && (
+              <p className="mt-1 text-xs text-ink-soft">
+                Sewa kamar {rupiah(t.nominal)} + denda {rupiah(denda)}
+              </p>
+            )}
           </div>
 
           <ol className="mt-5 space-y-3">
@@ -195,13 +203,14 @@ export default function UploadBukti() {
         </section>
 
         {/* Form */}
-        <form onSubmit={submit} className="rounded-2xl border border-field-line bg-field p-5 sm:p-6" noValidate>
+        <form onSubmit={submit} className="overflow-hidden rounded-2xl border border-field-line bg-field p-5 sm:p-6" noValidate>
+          <Atap className="-mx-5 -mt-5 mb-5 shrink-0 sm:-mx-6 sm:-mt-6 sm:mb-6" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-field-line pb-4">
             <p className="flex items-center gap-2 text-sm text-ink-soft">
               Periode Tagihan:
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-ink capitalize">{periodeLabel}</span>
             </p>
-            <StatusPill status={t.status === 'ditolak' ? 'ditolak' : 'belum_dibayar'} />
+            <StatusPill status={statusTampil(t)} />
           </div>
 
           {galat && (
@@ -230,7 +239,7 @@ export default function UploadBukti() {
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-ink-soft">
-                {t.penghuni?.kamar?.tipe === 'berdua' ? 'Bagian Anda (kamar berdua dibagi rata) ' : 'Tagihan sewa '}
+                {t.penghuni?.kamar?.tipe === 'berdua' ? 'Tagihan sewa kamar berdua ' : 'Tagihan sewa '}
                 {rupiah(t.nominal)}
                 {denda > 0 ? ` + denda ${rupiah(denda)}` : ''}
               </p>
@@ -240,17 +249,16 @@ export default function UploadBukti() {
               <label htmlFor="tgl-bayar" className="mb-1.5 block text-sm font-semibold text-ink">
                 Tanggal bayar <span className="text-rose-600">*</span>
               </label>
-              <input
+              <InputTanggal
                 id="tgl-bayar"
-                type="date"
                 required
                 max={hariIniISO()}
                 value={tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-                className="h-12 w-full rounded-lg border border-field-line bg-field px-4 text-sm text-ink outline-none transition focus:border-kos-600 focus:ring-2 focus:ring-kos-600/20"
+                onChange={setTanggal}
+                className="h-12 w-full rounded-lg border border-field-line bg-field px-4 text-sm text-ink outline-none transition"
               />
               <p className="mt-1.5 text-xs text-ink-soft">
-                Sesuaikan dengan tanggal transaksi pada bukti pembayaran Anda. Tanggal tidak boleh lebih dari hari ini.
+                Sesuaikan dengan tanggal transaksi pada bukti pembayaranmu. Tanggal tidak boleh lebih dari hari ini.
               </p>
             </div>
 

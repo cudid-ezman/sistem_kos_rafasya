@@ -70,8 +70,8 @@ class Tagihan(models.Model):
     alasan_perpanjangan = models.TextField(blank=True, null=True)
 
     def hitung_denda_pada(self, tanggal_acuan=None):
-        from django.utils.timezone import now
-        tgl = tanggal_acuan or now().date()
+        from django.utils.timezone import localdate
+        tgl = tanggal_acuan or localdate()
         patokan = (
             self.tanggal_perpanjangan
             if self.status_perpanjangan == 'disetujui' and self.tanggal_perpanjangan
@@ -164,17 +164,17 @@ def sinkron_status_kamar(kamar):
     if jumlah_aktif == 0:
         kamar.status = 'tersedia'
         kamar.tipe = 'individu'
-        kamar.biaya_fasilitas = 200000 if pakai_fasilitas else 0
-        kamar.harga_sewa = kamar.harga_individu
+        kamar.biaya_fasilitas = 150000 if pakai_fasilitas else 0
+        kamar.harga_sewa = kamar.harga_individu + kamar.biaya_fasilitas
     elif jumlah_aktif == 1:
         kamar.status = 'terisi'
         kamar.tipe = 'individu'
-        kamar.biaya_fasilitas = 200000 if pakai_fasilitas else 0
+        kamar.biaya_fasilitas = 150000 if pakai_fasilitas else 0
         kamar.harga_sewa = kamar.harga_individu + kamar.biaya_fasilitas
     else:
         kamar.status = 'terisi'
         kamar.tipe = 'berdua'
-        kamar.biaya_fasilitas = 310000 if pakai_fasilitas else 0
+        kamar.biaya_fasilitas = 300000 if pakai_fasilitas else 0
         kamar.harga_sewa = kamar.harga_berdua + kamar.biaya_fasilitas
 
     kamar.save(update_fields=['status', 'tipe', 'biaya_fasilitas', 'harga_sewa'])
@@ -240,19 +240,19 @@ class PasswordResetOTP(models.Model):
         ordering = ['-dibuat_pada']
 
     def __str__(self):
-        return f"OTP {self.user.email} - {self.kode} ({'dipakai' if self.sudah_dipakai else 'aktif'})"
+        return f"OTP {self.user.username} - {self.kode} ({'dipakai' if self.sudah_dipakai else 'aktif'})"
 
 
 DEFAULT_TEMPLATE_WA = {
     'sambutan': {
         'judul': 'Sambutan Penghuni Baru',
         'deskripsi': 'Dikirim melalui tombol WhatsApp setelah pengurus mendaftarkan akun penghuni baru.',
-        'variabel': '{nama}, {kamar}, {jatuh_tempo}, {link_login}, {email}, {password}',
+        'variabel': '{nama}, {kamar}, {jatuh_tempo}, {link_login}, {no_wa}, {password}',
         'isi': (
             "Halo *{nama}*, selamat datang di *Kost Putra Raffasya*!\n\n"
             "Akun portal penghuni Anda telah aktif untuk *Kamar {kamar}* (jatuh tempo setiap tanggal *{jatuh_tempo}*).\n\n"
             "Link Login: {link_login}\n"
-            "Email Login: {email}\n"
+            "Nomor WA Login: {no_wa}\n"
             "Kata Sandi Awal: {password}\n\n"
             "Tagihan bulan pertama Anda sudah diterbitkan otomatis dan dapat dilihat pada menu *Tagihan Saya*.\n"
             "Demi keamanan akun, mohon segera ubah kata sandi Anda secara mandiri melalui tombol *Ubah Sandi* setelah berhasil login."

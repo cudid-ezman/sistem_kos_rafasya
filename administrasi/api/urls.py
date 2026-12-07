@@ -1,5 +1,5 @@
 from django.urls import path
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
 from . import views
 
 urlpatterns = [
@@ -26,6 +26,7 @@ urlpatterns = [
     path('tagihan/generate/', views.generate_tagihan_bulanan, name='api_tagihan_generate'),
     path('tagihan/<int:pk>/ajukan-perpanjangan/', views.ajukan_perpanjangan_api, name='api_tagihan_ajukan_perpanjangan'),
     path('tagihan/<int:pk>/respon-perpanjangan/', views.respon_perpanjangan_api, name='api_tagihan_respon_perpanjangan'),
+    path('tagihan/<int:pk>/ingatkan/', views.ingatkan_tagihan_api, name='api_tagihan_ingatkan'),
 
     path('bukti-pembayaran/', views.BuktiPembayaranListCreateAPI.as_view(), name='api-bukti-pembayaran'),
     path('verifikasi/<int:bukti_id>/', views.proses_verifikasi_api, name='api_proses_verifikasi'),
