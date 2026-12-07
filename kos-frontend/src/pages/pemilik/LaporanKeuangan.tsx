@@ -378,60 +378,105 @@ export default function LaporanKeuangan() {
                   : 'Coba geser periode atau pilih rentang waktu lain.'
               }
             />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="tabel-lekat w-full">
-                <thead className="bg-cream/50">
-                  <tr>
-                    <th className={thCls}>Tanggal Bayar</th>
-                    <th className={thCls}>Periode</th>
-                    <th className={thCls}>Penghuni</th>
-                    <th className={thCls}>Nomor Kamar</th>
-                    <th className={`${thCls} text-right`}>Nominal Masuk</th>
-                    <th className={thCls}>Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-field-line">
-                  {baris.map((t) => (
-                    <tr key={t.id} className="transition hover:bg-cream/40">
-                      <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
-                        {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
-                      </td>
-                      <td className={`${tdCls} font-semibold capitalize`}>{t.periode}</td>
-                      <td className={tdCls}>
-                        {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
-                      </td>
-                      <td className={tdCls}>
-                        Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}
-                      </td>
-                      <td className={`${tdCls} text-right font-bold tabular-nums`}>
-                        <div>{rupiah(Number(t.nominal || 0) + Number(t.denda || 0))}</div>
-                        {Number(t.denda || 0) > 0 && (
-                          <div className="text-[11px] font-medium text-orange-600">
-                            Pokok {rupiah(t.nominal)} + denda {rupiah(t.denda || 0)}
-                          </div>
-                        )}
-                      </td>
-                      <td className={tdCls}>
-                        <div className="flex flex-col items-start gap-1">
-                          <StatusPill status={t.status} />
-                          {t.status_perpanjangan === 'disetujui' && t.tanggal_perpanjangan && (
-                            <span
-                              title={
-                                t.alasan_perpanjangan || 'Dispensasi jatuh tempo disetujui pengurus'
-                              }
-                              className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700"
-                            >
-                              Dispensasi s/d {tglAngka(t.tanggal_perpanjangan)}
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                    ) : (
+            <>
+              {/* Tampilan laptop: tabel */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="tabel-lekat w-full">
+                  <thead className="bg-cream/50">
+                    <tr>
+                      <th className={thCls}>Tanggal Bayar</th>
+                      <th className={thCls}>Periode</th>
+                      <th className={thCls}>Penghuni</th>
+                      <th className={thCls}>Nomor Kamar</th>
+                      <th className={`${thCls} text-right`}>Nominal Masuk</th>
+                      <th className={thCls}>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-field-line">
+                    {baris.map((t) => (
+                      <tr key={t.id} className="transition hover:bg-cream/40">
+                        <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
+                          {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
+                        </td>
+                        <td className={`${tdCls} font-semibold capitalize`}>{t.periode}</td>
+                        <td className={tdCls}>
+                          {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
+                        </td>
+                        <td className={tdCls}>
+                          Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}
+                        </td>
+                        <td className={`${tdCls} text-right font-bold tabular-nums`}>
+                          <div>{rupiah(Number(t.nominal || 0) + Number(t.denda || 0))}</div>
+                          {Number(t.denda || 0) > 0 && (
+                            <div className="text-[11px] font-medium text-orange-600">
+                              Pokok {rupiah(t.nominal)} + denda {rupiah(t.denda || 0)}
+                            </div>
+                          )}
+                        </td>
+                        <td className={tdCls}>
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusPill status={t.status} />
+                            {t.status_perpanjangan === 'disetujui' && t.tanggal_perpanjangan && (
+                              <span
+                                title={
+                                  t.alasan_perpanjangan || 'Dispensasi jatuh tempo disetujui pengurus'
+                                }
+                                className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700"
+                              >
+                                Dispensasi s/d {tglAngka(t.tanggal_perpanjangan)}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Tampilan HP: kartu */}
+              <div className="divide-y divide-field-line md:hidden">
+                {baris.map((t) => {
+                  const denda = Number(t.denda || 0);
+                  return (
+                    <div key={t.id} className="px-5 py-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold capitalize text-ink">{t.periode}</p>
+                          <p className="text-sm text-ink-soft">
+                            {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'} · Kamar{' '}
+                            {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-bold tabular-nums text-ink">
+                            {rupiah(Number(t.nominal || 0) + denda)}
+                          </p>
+                          <StatusPill status={t.status} />
+                        </div>
+                      </div>
+
+                      <p className="mt-2 text-xs tabular-nums text-ink-soft">
+                        Dibayar {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
+                      </p>
+
+                      {denda > 0 && (
+                        <p className="mt-1 text-[11px] font-medium text-orange-600">
+                          Pokok {rupiah(t.nominal)} + denda {rupiah(denda)}
+                        </p>
+                      )}
+
+                      {t.status_perpanjangan === 'disetujui' && t.tanggal_perpanjangan && (
+                        <span className="mt-2 inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700">
+                          Dispensasi s/d {tglAngka(t.tanggal_perpanjangan)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
           <Pagination
             total={tersaring.length}
