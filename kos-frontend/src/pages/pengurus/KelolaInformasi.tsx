@@ -180,54 +180,100 @@ export default function KelolaInformasi() {
             </button>
           }
         />
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-field-line bg-white">
-          <div className="overflow-x-auto">
-            <table className="tabel-lekat w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-field-line bg-cream/50">
-                  <th className={thCls}>Kategori / Judul</th>
-                  <th className={thCls}>Ringkasan & Cuplikan Isi</th>
-                  <th className={thCls}>Status Konten</th>
-                  <th className={thCls}>Diperbarui</th>
-                  <th className={`${thCls} text-right`}>Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-field-line">
-                {list.map((item) => {
-                  const terisi = Boolean(
-                    item.isi && item.isi.trim().length > 0,
-                  );
-                  return (
-                    <tr
-                      key={item.id}
-                      className="transition hover:bg-cream/40"
-                    >
-                      <td className={tdCls}>
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-kos-100/60 text-kos-700">
-                            {renderIkon(item.ikon)}
-                          </span>
-                          <span className="font-bold text-ink">
-                            {item.kategori}
-                          </span>
-                        </div>
-                      </td>
-                      <td className={`${tdCls} max-w-md`}>
-                        {item.ringkasan && (
-                          <p className="text-sm font-medium text-ink">
-                            {item.ringkasan}
+            ) : (
+        <>
+          {/* Tampilan laptop: tabel */}
+          <div className="hidden overflow-hidden rounded-2xl border border-field-line bg-white md:block">
+            <div className="overflow-x-auto">
+              <table className="tabel-lekat w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-field-line bg-cream/50">
+                    <th className={thCls}>Kategori / Judul</th>
+                    <th className={thCls}>Ringkasan & Cuplikan Isi</th>
+                    <th className={thCls}>Status Konten</th>
+                    <th className={thCls}>Diperbarui</th>
+                    <th className={`${thCls} text-right`}>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-field-line">
+                  {list.map((item) => {
+                    const terisi = Boolean(item.isi && item.isi.trim().length > 0);
+                    return (
+                      <tr key={item.id} className="transition hover:bg-cream/40">
+                        <td className={tdCls}>
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-kos-100/60 text-kos-700">
+                              {renderIkon(item.ikon)}
+                            </span>
+                            <span className="font-bold text-ink">{item.kategori}</span>
+                          </div>
+                        </td>
+                        <td className={`${tdCls} max-w-md`}>
+                          {item.ringkasan && (
+                            <p className="text-sm font-medium text-ink">{item.ringkasan}</p>
+                          )}
+                          <p className="mt-0.5 line-clamp-2 text-xs text-ink-soft">
+                            {terisi ? item.isi : "Belum ada isi detail yang ditulis pengurus."}
                           </p>
-                        )}
-                        <p className="mt-0.5 line-clamp-2 text-xs text-ink-soft">
-                          {terisi
-                            ? item.isi
-                            : "Belum ada isi detail yang ditulis pengurus."}
-                        </p>
-                      </td>
-                      <td className={tdCls}>
+                        </td>
+                        <td className={tdCls}>
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              terisi
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
+                            {terisi ? "Terisi" : "Kosong"}
+                          </span>
+                        </td>
+                        <td className={`${tdCls} whitespace-nowrap text-xs text-ink-soft`}>
+                          {tglPendek(item.tanggal_pembaruan)}
+                        </td>
+                        <td className={`${tdCls} text-right whitespace-nowrap`}>
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => bukaEdit(item)}
+                              className="cursor-pointer rounded-lg border border-field-line px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-50"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setHapusItem(item)}
+                              className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Tampilan HP: kartu */}
+          <div className="space-y-3 md:hidden">
+            {list.map((item) => {
+              const terisi = Boolean(item.isi && item.isi.trim().length > 0);
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-field-line bg-white p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-kos-100/60 text-kos-700">
+                      {renderIkon(item.ikon)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-bold text-ink">{item.kategori}</p>
                         <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                             terisi
                               ? "bg-emerald-50 text-emerald-700"
                               : "bg-amber-50 text-amber-700"
@@ -235,37 +281,40 @@ export default function KelolaInformasi() {
                         >
                           {terisi ? "Terisi" : "Kosong"}
                         </span>
-                      </td>
-                      <td
-                        className={`${tdCls} whitespace-nowrap text-xs text-ink-soft`}
-                      >
-                        {tglPendek(item.tanggal_pembaruan)}
-                      </td>
-                      <td className={`${tdCls} text-right whitespace-nowrap`}>
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => bukaEdit(item)}
-                            className="cursor-pointer rounded-lg border border-field-line px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-50"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setHapusItem(item)}
-                            className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
-                          >
-                            Hapus
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                      {item.ringkasan && (
+                        <p className="mt-1 text-sm font-medium text-ink">{item.ringkasan}</p>
+                      )}
+                      <p className="mt-0.5 line-clamp-2 text-xs text-ink-soft">
+                        {terisi ? item.isi : "Belum ada isi detail yang ditulis pengurus."}
+                      </p>
+                      <p className="mt-2 text-[11px] text-ink-soft">
+                        Diperbarui {tglPendek(item.tanggal_pembaruan)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => bukaEdit(item)}
+                      className="flex-1 cursor-pointer rounded-lg border border-field-line px-3 py-2 text-xs font-semibold text-ink transition hover:bg-slate-50"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHapusItem(item)}
+                      className="flex-1 cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        </>
       )}
 
       {/* Modal Tambah / Edit Informasi */}

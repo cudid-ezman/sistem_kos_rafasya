@@ -1,7 +1,8 @@
 import re
 from rest_framework import serializers
 from administrasi.models import (
-    Kamar, Penghuni, Tagihan, BuktiPembayaran, Keluhan, KategoriKeluhan, RiwayatStatusKeluhan, Informasi
+    Kamar, Penghuni, Tagihan, BuktiPembayaran, Keluhan, KategoriKeluhan, RiwayatStatusKeluhan, Informasi,
+    Pengeluaran, PemasukanLain
 )
 from django.contrib.auth.models import User
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -251,3 +252,50 @@ class InformasiSerializer(serializers.ModelSerializer):
         model = Informasi
         fields = ['id', 'kategori', 'ringkasan', 'isi', 'ikon', 'tanggal_pembaruan']
         read_only_fields = ['tanggal_pembaruan']
+
+
+class PengeluaranSerializer(serializers.ModelSerializer):
+    sumber = serializers.SerializerMethodField()
+    readonly = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Pengeluaran
+        fields = [
+            'id', 'tanggal', 'periode_bulan', 'kategori', 'kode_template',
+            'keterangan', 'nominal', 'is_rutin', 'sumber', 'readonly'
+        ]
+        read_only_fields = ['periode_bulan', 'kode_template', 'is_rutin', 'sumber', 'readonly']
+
+    def get_sumber(self, obj):
+        return 'rutin' if obj.is_rutin else 'manual'
+
+    def get_readonly(self, obj):
+        return False
+
+    def validate_nominal(self, value):
+        if value is None or float(value) < 0:
+            raise serializers.ValidationError("Nominal pengeluaran tidak boleh negatif.")
+        return float(value)
+
+    def validate_keterangan(self, value):
+        teks = (value or '').strip()
+        if not teks:
+            raise serializers.ValidationError("Keterangan pengeluaran wajib diisi.")
+        return teks
+
+
+class PemasukanLainSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PemasukanLain
+        fields = ['id', 'tanggal', 'keterangan', 'nominal']
+
+    def validate_nominal(self, value):
+        if value is None or float(value) <= 0:
+            raise serializers.ValidationError("Nominal pemasukan lain harus lebih dari 0.")
+        return float(value)
+
+    def validate_keterangan(self, value):
+        teks = (value or '').strip()
+        if not teks:
+            raise serializers.ValidationError("Keterangan pemasukan wajib diisi.")
+        return teks

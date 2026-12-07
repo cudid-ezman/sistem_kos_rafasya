@@ -1,15 +1,17 @@
 import api from './api';
-import type { Tagihan, BuktiPembayaran, TransaksiLaporan } from '../types/kos';
+import type {
+  Tagihan,
+  BuktiPembayaran,
+  LaporanKeuanganResponse,
+  PengeluaranItem,
+} from '../types/kos';
 
-export interface LaporanKeuanganResponse {
-  total_pemasukan: number;
-  transaksi: TransaksiLaporan[];
-}
+export type { LaporanKeuanganResponse };
 
 export const tagihanService = {
   getAll: () => api.get<Tagihan[]>('/tagihan/'),
-  
-  generateBulanan: (periode: string) => 
+
+  generateBulanan: (periode: string) =>
     api.post('/tagihan/generate/', { periode }),
 
   uploadBukti: (formData: FormData) => api.post('/bukti-pembayaran/', formData),
@@ -31,6 +33,23 @@ export const tagihanService = {
   ingatkanTagihan: (id: number) =>
     api.post<{ detail: string }>(`/tagihan/${encodeURIComponent(String(id))}/ingatkan/`),
 
-  getLaporanKeuangan: () =>
-    api.get<LaporanKeuanganResponse>('/laporan-keuangan/'),
+  getLaporanKeuangan: (bulan?: string) =>
+    api.get<LaporanKeuanganResponse>('/laporan-keuangan/', {
+      params: bulan ? { bulan } : undefined,
+    }),
+
+  tambahPengeluaran: (data: {
+    tanggal: string;
+    kategori: string;
+    keterangan: string;
+    nominal: number;
+  }) => api.post<PengeluaranItem>('/pengeluaran/', data),
+
+  ubahPengeluaran: (
+    id: number | string,
+    data: { nominal?: number; keterangan?: string; tanggal?: string; kategori?: string }
+  ) => api.patch<PengeluaranItem>(`/pengeluaran/${encodeURIComponent(String(id))}/`, data),
+
+  hapusPengeluaran: (id: number | string) =>
+    api.delete(`/pengeluaran/${encodeURIComponent(String(id))}/`),
 };

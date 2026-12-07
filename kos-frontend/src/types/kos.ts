@@ -119,3 +119,33 @@ export interface InformasiItem {
   ikon: "aturan-kos" | "jadwal-gerbang" | "wifi" | string;
   tanggal_pembaruan: string;
 }
+
+
+export type KategoriPengeluaran =
+  | "gaji_pengurus"
+  | "wifi"
+  | "listrik"
+  | "perbaikan"
+  | "lainnya";
+
+export interface PengeluaranItem {
+  id: number | string;
+  keluhan_id?: number;
+  tanggal: string;
+  periode_bulan: string;
+  kategori: KategoriPengeluaran;
+  kode_template?: string;
+  keterangan: string;
+  nominal: number;
+  is_rutin: boolean;
+  sumber: "rutin" | "manual" | "keluhan";
+  readonly: boolean;
+}
+
+export interface LaporanKeuanganResponse {
+  total_pemasukan: number;
+  total_pengeluaran: number;
+  laba_rugi: number;
+  transaksi: TransaksiLaporan[];
+  pengeluaran: PengeluaranItem[];
+}

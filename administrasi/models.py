@@ -321,3 +321,84 @@ class TemplatePesanWA(models.Model):
         for k, v in konteks.items():
             teks = teks.replace('{' + str(k) + '}', str(v if v is not None else ''))
         return teks
+
+
+DEFAULT_TEMPLATE_PENGELUARAN = [
+    {
+        'kode': 'gaji_pengurus',
+        'kategori': 'gaji_pengurus',
+        'keterangan': 'Gaji Pengurus Kos',
+        'nominal': 1000000.0,
+    },
+    {
+        'kode': 'wifi',
+        'kategori': 'wifi',
+        'keterangan': 'Tagihan WiFi / Internet',
+        'nominal': 0.0,
+    },
+    {
+        'kode': 'listrik',
+        'kategori': 'listrik',
+        'keterangan': 'Tagihan Listrik',
+        'nominal': 0.0,
+    },
+]
+
+
+class Pengeluaran(models.Model):
+    KATEGORI_CHOICES = (
+        ('gaji_pengurus', 'Gaji Pengurus'),
+        ('wifi', 'WiFi / Internet'),
+        ('listrik', 'Listrik'),
+        ('perbaikan', 'Perbaikan'),
+        ('lainnya', 'Pengeluaran Lainnya'),
+    )
+    tanggal = models.DateField(db_index=True)
+    periode_bulan = models.CharField(max_length=7, db_index=True)
+    kategori = models.CharField(max_length=30, choices=KATEGORI_CHOICES, default='lainnya')
+    kode_template = models.CharField(max_length=30, blank=True, default='', db_index=True)
+    keterangan = models.CharField(max_length=255)
+    nominal = models.FloatField(default=0)
+    is_rutin = models.BooleanField(default=False)
+    dibuat_pada = models.DateTimeField(auto_now_add=True)
+    diperbarui_pada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-tanggal', '-id']
+
+    def __str__(self):
+        return f"{self.periode_bulan} - {self.keterangan} ({self.nominal})"
+
+    @classmethod
+    def pastikan_template_bulan(cls, tahun: int, bulan: int):
+        from datetime import date
+        periode = f"{tahun:04d}-{bulan:02d}"
+        tgl_default = date(tahun, bulan, 1)
+        hasil = []
+        for item in DEFAULT_TEMPLATE_PENGELUARAN:
+            obj, _ = cls.objects.get_or_create(
+                periode_bulan=periode,
+                kode_template=item['kode'],
+                defaults={
+                    'tanggal': tgl_default,
+                    'kategori': item['kategori'],
+                    'keterangan': item['keterangan'],
+                    'nominal': item['nominal'],
+                    'is_rutin': True,
+                },
+            )
+            hasil.append(obj)
+        return hasil
+
+
+class PemasukanLain(models.Model):
+    tanggal = models.DateField(db_index=True)
+    keterangan = models.CharField(max_length=255)
+    nominal = models.FloatField(default=0)
+    dibuat_pada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-tanggal', '-id']
+
+    def __str__(self):
+        return f"{self.tanggal} - {self.keterangan} ({self.nominal})"

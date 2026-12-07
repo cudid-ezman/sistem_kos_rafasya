@@ -172,3 +172,85 @@ class KosRaffasyaSecurityAndLogicTests(APITestCase):
         self.client.force_authenticate(user=self.user_pemilik)
         res_pemilik = self.client.get('/api/laporan-keuangan/')
         self.assertEqual(res_pemilik.status_code, status.HTTP_200_OK)
+
+
+from datetime import date
+from django.contrib.auth.models import User
+from django.utils import timezone
+from rest_framework.test import APITestCase
+from administrasi.models import (
+    Kamar, KategoriKeluhan, Keluhan, Pengeluaran, Penghuni, ProfilUser, Tagihan
+)
+
+
+class LaporanLabaRugiAPITests(APITestCase):
+    def setUp(self):
+        self.pemilik = User.objects.create_user(username='pemilik_test', password='Password123!')
+        ProfilUser.objects.create(user=self.pemilik, role='pemilik')
+
+        user_penghuni = User.objects.create_user(
+            username='081234567890', password='Password123!', first_name='Budi Santoso'
+        )
+        ProfilUser.objects.create(user=user_penghuni, role='penghuni')
+        self.kamar = Kamar.objects.create(nomor_kamar='A01', harga_individu=600000, harga_sewa=600000)
+        self.penghuni = Penghuni.objects.create(
+            user=user_penghuni,
+            kamar=self.kamar,
+            no_identitas='123456',
+            no_kontak='081234567890',
+            tanggal_masuk=date(2026, 11, 1),
+        )
+        Tagihan.objects.create(
+            penghuni=self.penghuni,
+            kamar=self.kamar,
+            periode='Desember 2026',
+            nominal=600000,
+            denda=0,
+            jatuh_tempo=date(2026, 12, 10),
+            status='lunas',
+        )
+        kat = KategoriKeluhan.objects.create(nama='Kelistrikan')
+        Keluhan.objects.create(
+            penghuni=self.penghuni,
+            kategori=kat,
+            deskripsi='Lampu kamar mandi mati',
+            dieskalasi_pemilik=True,
+            nominal_pengajuan=75000,
+            status_pemilik='dicairkan',
+            nominal_pencairan=75000,
+            tanggal_pencairan=timezone.now(),
+        )
+        self.client.force_authenticate(user=self.pemilik)
+
+    def test_laporan_auto_template_keluhan_dan_laba_rugi(self):
+        res = self.client.get('/api/laporan-keuangan/', {'bulan': '2026-12'})
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+
+        # 3 templat rutin otomatis dibuat (Gaji 1.000.000 + WiFi 0 + Listrik 0) + 1 perbaikan keluhan (75.000)
+        self.assertEqual(Pengeluaran.objects.filter(periode_bulan='2026-12', is_rutin=True).count(), 3)
+        self.assertEqual(float(data['total_pemasukan']), 600000.0)
+        self.assertEqual(float(data['total_pengeluaran']), 1075000.0)
+        self.assertEqual(float(data['laba_rugi']), -475000.0)
+
+        # Ubah nominal listrik & tambah pemasukan lain -> laba bersih berubah otomatis
+        listrik = Pengeluaran.objects.get(periode_bulan='2026-12', kode_template='listrik')
+        patch_res = self.client.patch(f'/api/pengeluaran/{listrik.id}/', {'nominal': 225000}, format='json')
+        self.assertEqual(patch_res.status_code, 200)
+
+        # Tambah tagihan lunas kedua agar pemasukan naik murni dari pembayaran penghuni
+        Tagihan.objects.create(
+            penghuni=self.penghuni,
+            kamar=self.kamar,
+            periode='Januari 2027',
+            nominal=1000000,
+            denda=0,
+            jatuh_tempo=date(2026, 12, 20),
+            status='lunas',
+        )
+
+        res2 = self.client.get('/api/laporan-keuangan/', {'bulan': '2026-12'})
+        data2 = res2.json()
+        self.assertEqual(float(data2['total_pemasukan']), 1600000.0)
+        self.assertEqual(float(data2['total_pengeluaran']), 1300000.0)
+        self.assertEqual(float(data2['laba_rugi']), 300000.0)

@@ -1,4 +1,4 @@
-import type { TransaksiLaporan } from '../types/kos';
+import type { PengeluaranItem, TransaksiLaporan } from '../types/kos';
 import { BULAN, BULAN_PENDEK, parseTanggal } from './format';
 
 export type ModePeriode = 'semua' | 'minggu' | 'bulan' | 'tahun';
@@ -156,4 +156,129 @@ export function buatGrafik(list: TransaksiLaporan[], mode: ModePeriode, anchor: 
     sub: `${BULAN[b.getMonth()]} ${b.getFullYear()}`,
     nilai: jumlah((d) => d.getFullYear() === b.getFullYear() && d.getMonth() === b.getMonth()),
   }));
+}
+
+
+export interface TitikGrafikLabaRugi {
+  label: string;
+  sub: string;
+  pemasukan: number;
+  pengeluaran: number;
+  labaRugi: number;
+}
+
+export function kodeBulanISO(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function filterItemTanggal<T extends { tanggal: string }>(
+  list: T[],
+  mode: ModePeriode,
+  anchor: Date
+): T[] {
+  const r = rentang(mode, anchor);
+  if (!r) return list;
+  return list.filter((item) => {
+    const d = parseTanggal(item.tanggal);
+    return d >= r.mulai && d <= r.akhir;
+  });
+}
+
+export function buatGrafikLabaRugi(
+  transaksi: TransaksiLaporan[],
+  pengeluaran: PengeluaranItem[],
+  mode: ModePeriode,
+  anchor: Date
+): TitikGrafikLabaRugi[] {
+  const r = rentang(mode, anchor);
+
+  const hitungPemasukan = (cocok: (d: Date) => boolean) =>
+    totalNominal(transaksi.filter((t) => cocok(tanggalTransaksi(t))));
+
+  const hitungPengeluaran = (cocok: (d: Date) => boolean) =>
+    pengeluaran
+      .filter((p) => cocok(parseTanggal(p.tanggal)))
+      .reduce((s, p) => s + Number(p.nominal || 0), 0);
+
+  if (mode === 'minggu' && r) {
+    return ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((h, i) => {
+      const tgl = tambahHari(r.mulai, i);
+      const cocok = (d: Date) => awalHari(d).getTime() === tgl.getTime();
+      const masuk = hitungPemasukan(cocok);
+      const keluar = hitungPengeluaran(cocok);
+      return {
+        label: h,
+        sub: `${tgl.getDate()} ${BULAN_PENDEK[tgl.getMonth()]}`,
+        pemasukan: masuk,
+        pengeluaran: keluar,
+        labaRugi: masuk - keluar,
+      };
+    });
+  }
+
+  if (mode === 'bulan' && r) {
+    const hariBulan = r.akhir.getDate();
+    const titik: TitikGrafikLabaRugi[] = [];
+    for (let mulai = 1; mulai <= hariBulan; mulai += 7) {
+      const selesai = Math.min(mulai + 6, hariBulan);
+      const cocok = (d: Date) =>
+        d >= r.mulai && d <= r.akhir && d.getDate() >= mulai && d.getDate() <= selesai;
+      const masuk = hitungPemasukan(cocok);
+      const keluar = hitungPengeluaran(cocok);
+      titik.push({
+        label: `${mulai}–${selesai}`,
+        sub: `${mulai}–${selesai} ${BULAN[r.mulai.getMonth()]}`,
+        pemasukan: masuk,
+        pengeluaran: keluar,
+        labaRugi: masuk - keluar,
+      });
+    }
+    return titik;
+  }
+
+  if (mode === 'tahun' && r) {
+    const tahun = r.mulai.getFullYear();
+    return BULAN_PENDEK.map((b, i) => {
+      const cocok = (d: Date) => d.getFullYear() === tahun && d.getMonth() === i;
+      const masuk = hitungPemasukan(cocok);
+      const keluar = hitungPengeluaran(cocok);
+      return {
+        label: b,
+        sub: `${BULAN[i]} ${tahun}`,
+        pemasukan: masuk,
+        pengeluaran: keluar,
+        labaRugi: masuk - keluar,
+      };
+    });
+  }
+
+  // Semua waktu: kumpulkan rentang bulan dari seluruh data masuk & keluar (maks 12 bulan terakhir)
+  const semuaTanggal: number[] = [
+    ...transaksi.map((t) => tanggalTransaksi(t).getTime()),
+    ...pengeluaran.map((p) => parseTanggal(p.tanggal).getTime()),
+  ].filter((n) => !Number.isNaN(n));
+
+  if (semuaTanggal.length === 0) return [];
+  const min = new Date(Math.min(...semuaTanggal));
+  const maks = new Date(Math.max(...semuaTanggal));
+  const bulanBulan: Date[] = [];
+  for (
+    let c = new Date(min.getFullYear(), min.getMonth(), 1);
+    c <= maks;
+    c = new Date(c.getFullYear(), c.getMonth() + 1, 1)
+  ) {
+    bulanBulan.push(c);
+  }
+  return bulanBulan.slice(-12).map((b) => {
+    const cocok = (d: Date) => d.getFullYear() === b.getFullYear() && d.getMonth() === b.getMonth();
+    const masuk = hitungPemasukan(cocok);
+    const keluar = hitungPengeluaran(cocok);
+    return {
+      label: `${BULAN_PENDEK[b.getMonth()]} ’${String(b.getFullYear()).slice(2)}`,
+      sub: `${BULAN[b.getMonth()]} ${b.getFullYear()}`,
+      pemasukan: masuk,
+      pengeluaran: keluar,
+      labaRugi: masuk - keluar,
+    };
+  });
 }
