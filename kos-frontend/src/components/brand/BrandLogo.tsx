@@ -1,78 +1,73 @@
 interface MarkProps {
   size?: number;
   className?: string;
-  /** Warna atap; default terakota, pakai versi terang di latar gelap. */
-  roof?: string;
+  /** Pakai hijau yang lebih terang agar terbaca di latar gelap (sidebar, panel login). */
+  onDark?: boolean;
 }
 
-/** Siluet 3 puncak atap terhubung (terakota) + badan rumah dengan jendela kembar. */
-export function LogoMark({ size = 48, className = '', roof = 'var(--color-terracotta)' }: MarkProps) {
+/**
+ * Logo Kost Raffasya: huruf R yang membentuk atap rumah, dengan lengkung emas di bawahnya.
+ * Dibuat ulang sebagai SVG dari logo resmi (tanpa latar), jadi tajam di ukuran berapa pun.
+ */
+export function LogoMark({ size = 48, className = '', onDark = false }: MarkProps) {
+  const hijau = onDark ? '#46c46c' : '#2a9d4f';
+  const hijauTitik = onDark ? '#5fd584' : '#25a653';
   return (
     <svg
-      width={size}
-      height={(size * 56) / 64}
-      viewBox="0 0 64 56"
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      width={(size * 690) / 770}
+      height={size}
+      viewBox="40 40 690 770"
       aria-hidden="true"
       className={className}
     >
       <path
-        d="M5 27 16 12l8 8 8-12 8 12 8-8 11 15"
-        stroke={roof}
-        strokeWidth="4.5"
+        fill={hijau}
+        fillRule="evenodd"
+        d="M55 785 L55 335 Q55 265 108 238 L328 88 Q378 56 428 88 L648 236 Q714 290 712 392 Q710 495 642 538 Q600 558 546 558 L706 792 Q383 530 55 785 Z M205 660 L205 372 L370 236 Q378 230 386 236 L548 365 Q568 385 560 405 Q554 420 536 420 L386 420 L386 665 Q300 690 205 660 Z"
       />
-      <g stroke="currentColor" strokeWidth="3.5">
-        <path d="M11 27v21h42V27" />
-        <rect x="18" y="32" width="10" height="10" rx="1.5" strokeWidth="2.5" />
-        <rect x="36" y="32" width="10" height="10" rx="1.5" strokeWidth="2.5" />
-        <path d="M23 32v10M18 37h10M41 32v10M36 37h10" strokeWidth="1.8" />
-      </g>
+      <path
+        fill={hijauTitik}
+        d="M552 78 Q552 57 574 57 L664 57 Q686 57 686 78 L686 222 L560 132 Q552 126 552 112 Z"
+      />
+      <path fill="#efca45" d="M55 788 Q383 528 712 796 Q383 688 55 800 Z" />
     </svg>
   );
 }
 
 interface LockupProps {
-  /** onDark: untuk latar hitam gerbang. onLight: untuk latar terang. */
+  /** onDark: untuk latar gelap. onLight: untuk latar terang. */
   tone?: 'onDark' | 'onLight';
   className?: string;
 }
 
-/** Horizontal lockup: logo mark + "KOST PUTRA" + wordmark Raffasya. */
+/** Lockup horizontal: logo + "KOST" hijau + "RAFFASYA" tebal, mengikuti susunan logo resmi. */
 export function BrandLockup({ tone = 'onLight', className = '' }: LockupProps) {
   const onDark = tone === 'onDark';
   return (
-    <div className={`flex items-center gap-3 ${className}`}>
-      <LogoMark
-        size={46}
-        className={onDark ? 'text-cream' : 'text-kos-950'}
-        roof={onDark ? 'var(--color-atap-terang)' : undefined}
-      />
+    <div className={`flex items-center gap-3.5 ${className}`}>
+      <LogoMark size={52} onDark={onDark} />
       <div className="flex flex-col leading-none">
         <span
-          className={`flex items-center gap-2 font-subtitle text-[10px] font-semibold uppercase tracking-[0.25em] ${
-            onDark ? 'text-white/80' : 'text-kos-600'
+          className={`font-brand text-[13px] font-extrabold tracking-[0.32em] ${
+            onDark ? 'text-kos-400' : 'text-kos-500'
           }`}
         >
-          <span className="h-px w-4 bg-current opacity-70" />
-          Kost Putra
-          <span className="h-px w-4 bg-current opacity-70" />
+          KOST
         </span>
         <span
-          className={`mt-1.5 font-brand text-[28px] font-extrabold tracking-tight ${
-            onDark ? 'text-white' : 'text-kos-950'
+          className={`mt-1 font-brand text-[30px] font-black tracking-tight ${
+            onDark ? 'text-white' : 'text-gerbang'
           }`}
         >
-          <span className={onDark ? 'text-atap-terang' : 'text-terracotta'}>R</span>affasya
+          RAFFASYA
         </span>
       </div>
     </div>
   );
 }
 
-/** Nama merek untuk header/sidebar: "Raffasya" dengan huruf R terakota. */
-export function BrandName({ className = '', accent = 'text-terracotta' }: { className?: string; accent?: string }) {
+/** Nama merek untuk header/sidebar: "Raffasya" dengan huruf R hijau (emas di latar gelap). */
+export function BrandName({ className = '', accent = 'text-kos-500' }: { className?: string; accent?: string }) {
   return (
     <span className={`font-brand font-extrabold tracking-tight ${className}`}>
       <span className={accent}>R</span>affasya

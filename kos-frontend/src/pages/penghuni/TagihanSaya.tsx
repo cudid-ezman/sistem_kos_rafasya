@@ -107,7 +107,7 @@ export default function TagihanSaya() {
             <p className="text-sm font-medium text-gerbang/70">Total yang harus dibayar</p>
             {harusBayar.length > 0 ? (
               <>
-                <p className="mt-2 font-display text-5xl font-extrabold tracking-tight text-gerbang tabular-nums">{rupiah(total)}</p>
+                <p className="mt-2 font-display text-4xl font-extrabold tracking-tight text-gerbang tabular-nums sm:text-5xl">{rupiah(total)}</p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   {terdekat && (
                     <Link to={`/dashboard/tagihan-saya/${terdekat.id}/upload`} className={btnPrimary}>
@@ -115,7 +115,7 @@ export default function TagihanSaya() {
                     </Link>
                   )}
                   {ditolak > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-terracotta px-2.5 py-1.5 text-xs font-semibold text-white">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-gerbang px-2.5 py-1.5 text-xs font-semibold text-cream">
                       {ditolak} bukti ditolak, upload ulang
                     </span>
                   )}
@@ -136,7 +136,7 @@ export default function TagihanSaya() {
           <dl className="divide-y divide-field-line border-t border-field-line lg:border-l lg:border-t-0">
             <div className="p-6">
               <dt className="text-sm text-ink-soft">Jatuh tempo berikutnya</dt>
-              <dd className={`mt-1 font-display text-2xl font-bold ${terlambatHari > 0 ? 'text-rose-700' : 'text-ink'}`}>
+              <dd className={`mt-1 font-display text-2xl font-bold ${terlambatHari > 0 ? 'text-amber-800' : 'text-ink'}`}>
                 {tenggatEfektif ? tglPendek(tenggatEfektif) : '—'}
               </dd>
               <dd className="mt-1 text-[13px] font-medium">

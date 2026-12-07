@@ -132,6 +132,13 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           Akun dibuat oleh pengelola kos. Gunakan nomor WhatsApp &amp; kata sandi awal yang diberikan.
         </span>
       </div>
+
+      <p className="mt-4 text-center text-sm text-ink-soft">
+        Belum jadi penghuni?{" "}
+        <Link to="/profil-kos" className="font-semibold text-kos-700 hover:underline">
+          Lihat foto dan lokasi kos
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

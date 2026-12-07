@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { inisial } from "../../lib/format";
 import { BrandName, LogoMark } from "../brand/BrandLogo";
 import { DoorIcon, LockIcon, LogoutIcon, type ReceiptIcon } from "./icons";
@@ -46,6 +46,7 @@ export default function PortalFrame({
   children,
 }: Props) {
   const [akunBuka, setAkunBuka] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     if (!akunBuka) return;
@@ -72,7 +73,7 @@ export default function PortalFrame({
               to={homeTo}
               className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
             >
-              <LogoMark size={38} className="shrink-0 text-gerbang" />
+              <LogoMark size={40} className="shrink-0" />
               <span className="leading-tight">
                 <BrandName className="block text-[19px] text-gerbang" />
                 <span className="block text-xs text-ink-soft">{subtitle}</span>
@@ -114,6 +115,15 @@ export default function PortalFrame({
                         <p className="text-xs text-ink-soft">{roleLabel}</p>
                       </div>
                       <div className="border-t border-field-line pt-1">
+                        <Link
+                          to="/selamat-datang"
+                          state={{ dari: location.pathname + location.search }}
+                          role="menuitem"
+                          onClick={() => setAkunBuka(false)}
+                          className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink transition hover:bg-cream/60"
+                        >
+                          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-ink-soft"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg> Profil dan lokasi kos
+                        </Link>
                         <button
                           type="button"
                           role="menuitem"
@@ -160,7 +170,7 @@ export default function PortalFrame({
                   <n.icon size={18} />
                   {n.label}
                   {!!n.badge && n.badge > 0 && (
-                    <span className="rounded-md bg-terracotta px-1.5 py-px text-[11px] font-bold text-white">
+                    <span className="rounded-md bg-emas px-1.5 py-px text-[11px] font-bold text-gerbang">
                       {n.badge}
                     </span>
                   )}
@@ -206,7 +216,7 @@ export default function PortalFrame({
             <n.icon size={20} />
             <span className="max-w-full truncate px-1">{n.short}</span>
             {!!n.badge && n.badge > 0 && (
-              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-terracotta px-1 text-[10px] font-bold text-white ring-2 ring-white">
+              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emas px-1 text-[10px] font-bold text-gerbang ring-2 ring-gerbang">
                 {n.badge}
               </span>
             )}

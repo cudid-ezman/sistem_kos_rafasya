@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-/** Pita atap seng merah bata, penanda visual khas Kost Raffasya. */
 /**
  * Strip "atap" di atas panel.
  * - tenang (bawaan): strip hijau tipis polos untuk panel biasa.
- * - aksen: strip bata bermotif, khusus untuk hero/penanda utama atau kondisi
+ * - aksen: strip emas bermotif, khusus untuk hero/penanda utama atau kondisi
  *   yang perlu perhatian (mis. tagihan terlambat/ditolak).
  */
 export function Atap({ className = '', tone = 'tenang' }: { className?: string; tone?: 'tenang' | 'aksen' }) {
@@ -13,8 +12,8 @@ export function Atap({ className = '', tone = 'tenang' }: { className?: string; 
     return (
       <div
         aria-hidden="true"
-        className={`h-3.5 bg-terracotta ${className}`}
-        style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgb(0 0 0 / .18) 0 2px, transparent 2px 12px)' }}
+        className={`h-3.5 bg-emas ${className}`}
+        style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgb(18 21 18 / .16) 0 2px, transparent 2px 12px)' }}
       />
     );
   }

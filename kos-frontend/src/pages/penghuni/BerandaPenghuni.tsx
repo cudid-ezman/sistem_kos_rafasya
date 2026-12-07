@@ -59,14 +59,14 @@ function Tile({
   return (
     <Link
       to={to}
-      className="group flex flex-col gap-3 rounded-2xl border border-field-line bg-field p-4 transition hover:border-kos-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
+      className="group flex min-w-0 flex-col gap-2.5 rounded-2xl border border-field-line bg-field p-3 sm:gap-3 sm:p-4 transition hover:border-kos-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
     >
       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-cream text-gerbang transition group-hover:bg-kos-600 group-hover:text-white">
         {ikon}
       </span>
       <span>
         <span className="block text-sm font-bold text-ink">{judul}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
+        <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-ink-soft sm:text-xs">
           {teks}
         </span>
       </span>
@@ -156,14 +156,14 @@ export default function BerandaPenghuni() {
           <Atap tone={telat > 0 ? "aksen" : "tenang"} />
           {terdekat ? (
             <div className="p-5 lg:p-6">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                 <div>
                   <p className="text-sm font-medium text-ink-soft">
                     {harusBayar.length > 1
                       ? `${harusBayar.length} tagihan perlu dibayar`
                       : "Tagihan yang perlu dibayar"}
                   </p>
-                  <p className="mt-1 text-4xl font-extrabold tracking-tight text-ink tabular-nums">
+                  <p className="mt-1 text-[2rem] font-extrabold leading-tight tracking-tight text-ink tabular-nums sm:text-4xl">
                     {rupiah(totalBayar)}
                   </p>
                 </div>
@@ -181,14 +181,14 @@ export default function BerandaPenghuni() {
                   }
                 >
                   <div
-                    className={`hatch h-full rounded-full ${telat > 0 ? "bg-terracotta" : "bg-kos-500"}`}
+                    className={`h-full rounded-full ${telat > 0 ? "bg-emas" : "hatch bg-kos-500"}`}
                     style={{ width: `${terpakai}%` }}
                   />
                 </div>
                 <p className="mt-2 flex justify-between text-[13px] text-ink-soft">
                   <span className="capitalize">Periode {terdekat.periode}</span>
                   <span
-                    className={`font-semibold ${telat > 0 ? "text-terracotta" : "text-kos-700"}`}
+                    className={`font-semibold ${telat > 0 ? "text-amber-800" : "text-kos-700"}`}
                   >
                     {telat > 0
                       ? `Terlambat ${telat} hari`
@@ -253,7 +253,7 @@ export default function BerandaPenghuni() {
             <div className="flex flex-1 flex-col justify-between rounded-lg border border-cream/30 p-4">
               <p className="text-sm text-cream/70">Kamarmu</p>
               <div className="mt-1 flex items-end justify-between gap-3">
-                <p className="font-display text-6xl font-extrabold leading-none tracking-tight text-cream">
+                <p className="font-display text-5xl font-extrabold leading-none sm:text-6xl tracking-tight text-cream">
                   {kamar?.nomor ?? "-"}
                 </p>
                 <p className="pb-1 text-right text-sm leading-snug text-cream/80">
@@ -278,7 +278,7 @@ export default function BerandaPenghuni() {
         </section>
 
         {/* Pintasan */}
-        <div className="grid grid-cols-3 gap-3 lg:col-start-1 lg:row-start-2">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-start-1 lg:row-start-2">
           <Tile
             to="/dashboard/tagihan-saya"
             ikon={<ReceiptIcon size={20} />}

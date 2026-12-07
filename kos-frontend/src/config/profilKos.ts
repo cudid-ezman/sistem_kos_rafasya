@@ -1,0 +1,83 @@
+/**
+ * Isi halaman "Profil Kos" yang tampil setelah login, untuk semua peran.
+ * Ubah file ini saja untuk memperbarui alamat, peta, foto, fasilitas, dan tata tertib.
+ */
+
+export interface FotoKos {
+  /** File di folder public/galeri (mis. "/galeri/kamar-individu.jpg"). */
+  src: string;
+  /** Keterangan singkat di bawah foto. */
+  keterangan: string;
+  /** Teks alternatif untuk pembaca layar. */
+  alt: string;
+}
+
+export const PROFIL_KOS = {
+  nama: 'Kost Putra Raffasya',
+
+  /** Wilayah singkat untuk subjudul. */
+  wilayah: 'Panam, Pekanbaru',
+
+  /** Alamat lengkap. Kosongkan bila belum ingin ditampilkan. */
+  alamat: '',
+
+  /**
+   * Lokasi di peta. Cara paling akurat: buka lokasi kos di Google Maps, klik kanan pada titiknya,
+   * lalu salin angka koordinat ke `lat` dan `lng`. Selama koordinat kosong, peta mencari memakai `kueri`.
+   */
+  peta: {
+    kueri: 'Kost Putra Raffasya',
+    lat: null as number | null,
+    lng: null as number | null,
+  },
+
+  /** Angka nyata yang tampil di halaman depan. Ubah di sini bila tarif atau aturan berubah. */
+  tarif: {
+    individu: { tanpaFasilitas: 550000, fasilitas: 700000 },
+    berdua: { tanpaFasilitas: 800000, fasilitas: 1100000 },
+    /** Sudah termasuk di semua tipe kamar. */
+    termasuk: 'listrik dan WiFi',
+    /** Tambahan di kamar berfasilitas. */
+    tambahan: 'lemari, kasur, dan kipas',
+  },
+  dendaPerHari: 10000,
+  jumlahAccessPoint: 4,
+
+  /**
+   * Foto dokumentasi. Foto pertama jadi latar paling atas. Tambah foto baru dengan menaruh file di
+   * public/galeri lalu menambah satu baris di sini. Foto yang gagal dimuat otomatis disembunyikan.
+   */
+  foto: [
+    {
+      src: '/galeri/kamar-individu.jpg',
+      keterangan: 'Kamar individu: kasur, lemari pakaian, dan kipas dinding.',
+      alt: 'Kamar individu bercat hijau dengan kasur, lemari, dan kipas dinding',
+    },
+    {
+      src: '/galeri/kamar-kosong.jpg',
+      keterangan: 'Kamar berlantai keramik putih dengan plafon berlis.',
+      alt: 'Kamar kosong bercat hijau berlantai keramik putih',
+    },
+  ] as FotoKos[],
+
+};
+
+/** Alamat yang dipakai untuk iframe peta. */
+export function urlPetaTanam(): string {
+  const { kueri, lat, lng } = PROFIL_KOS.peta;
+  const q = lat !== null && lng !== null ? `${lat},${lng}` : kueri;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=17&output=embed`;
+}
+
+/** Tautan untuk membuka Google Maps (aplikasi di ponsel). */
+export function urlPetaBuka(): string {
+  const { kueri, lat, lng } = PROFIL_KOS.peta;
+  const q = lat !== null && lng !== null ? `${lat},${lng}` : kueri;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+
+export function urlPetunjukArah(): string {
+  const { kueri, lat, lng } = PROFIL_KOS.peta;
+  const q = lat !== null && lng !== null ? `${lat},${lng}` : kueri;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+}

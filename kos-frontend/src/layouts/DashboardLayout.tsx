@@ -362,9 +362,9 @@ export default function DashboardLayout({ user, onLogout }: Props) {
       onClick={() => setDrawer(false)}
       className="flex items-center gap-3 rounded-lg px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400"
     >
-      <LogoMark size={40} className="shrink-0 text-cream" roof="var(--color-atap-terang)" />
+      <LogoMark size={42} onDark className="shrink-0" />
       <span className="leading-tight">
-        <BrandName className="block text-[19px] text-white" accent="text-atap-terang" />
+        <BrandName className="block text-[19px] text-white" accent="text-emas" />
         <span className="block text-xs text-white/55">Panel {roleLabel}</span>
       </span>
     </Link>
@@ -383,6 +383,18 @@ export default function DashboardLayout({ user, onLogout }: Props) {
             role="menu"
             className="absolute inset-x-0 bottom-full z-20 mb-2 rounded-xl border border-white/10 bg-gerbang p-1.5 shadow-2xl"
           >
+            <Link
+              to="/selamat-datang"
+              state={{ dari: location.pathname + location.search }}
+              role="menuitem"
+              onClick={() => {
+                setAkunBuka(false);
+                setDrawer(false);
+              }}
+              className="flex h-10 w-full items-center rounded-lg px-3 text-sm font-medium text-white/85 transition hover:bg-white/10"
+            >
+              Profil dan lokasi kos
+            </Link>
             <button
               type="button"
               role="menuitem"
@@ -471,7 +483,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                 >
                   <MenuIcon />
                 </button>
-                <LogoMark size={34} className="shrink-0 text-gerbang lg:hidden" />
+                <LogoMark size={34} className="shrink-0 lg:hidden" />
                 <span className="text-sm font-medium text-ink-soft">
                   Sistem Manajemen Kos Rafasya
                 </span>

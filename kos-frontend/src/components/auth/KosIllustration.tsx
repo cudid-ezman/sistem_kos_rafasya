@@ -24,15 +24,15 @@ export default function KosIllustration({ className = '' }: { className?: string
         <circle cx="-28" cy="102" r="10" fill="#9fdba0" opacity=".55" />
 
         {/* Badan bangunan */}
-        <rect x="14" y="60" width="442" height="118" fill="#f3e6b0" />
-        <rect x="14" y="178" width="442" height="20" fill="#2a9438" />
+        <rect x="14" y="60" width="442" height="118" fill="#eef4ea" />
+        <rect x="14" y="178" width="442" height="20" fill="#efca45" />
         <path d="M14 186h442M14 192h442" stroke={DARK} strokeOpacity=".45" />
 
         {/* Atap 3 puncak */}
         <path
           d="M0 64 98 12l70 34 68-46 68 46 72-34 94 52Z"
-          fill="#a2432f"
-          stroke="#7c2f20"
+          fill="#2a9d4f"
+          stroke="#1b7a3b"
           strokeWidth="3"
           strokeLinejoin="round"
         />
@@ -59,7 +59,7 @@ export default function KosIllustration({ className = '' }: { className?: string
           <g key={label}>
             <circle cx={doorX(i) + 15} cy="94" r="2" fill="#ffd75e" />
             <rect x={doorX(i)} y="98" width="30" height="100" rx="2" fill={DARK} />
-            <rect x={doorX(i) + 1} y="102" width="28" height="13" rx="2.5" fill="#faf5e3" stroke={DARK} />
+            <rect x={doorX(i) + 1} y="102" width="28" height="13" rx="2.5" fill="#fbfdf9" stroke={DARK} />
             <text
               x={doorX(i) + 15}
               y="111.5"
@@ -79,7 +79,7 @@ export default function KosIllustration({ className = '' }: { className?: string
           const cx = (doorX(b * 2) + doorX(b * 2 + 1) + 30) / 2;
           return (
             <g key={label}>
-              <rect x={cx - 26} y="68" width="52" height="14" rx="4" fill="#faf5e3" stroke={DARK} strokeWidth="1.2" />
+              <rect x={cx - 26} y="68" width="52" height="14" rx="4" fill="#fbfdf9" stroke={DARK} strokeWidth="1.2" />
               <text x={cx} y="78.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fill={DARK}>
                 {label}
               </text>
@@ -96,7 +96,7 @@ export default function KosIllustration({ className = '' }: { className?: string
           <circle cx="462" cy="188" r="9" />
           <path d="M430 188 441 172l11 16M441 172h6M452 188l4-18-6-2" />
         </g>
-        <path d="M458 166 482 171 458 176Z" fill="#a39a52" opacity=".85" />
+        <path d="M458 166 482 171 458 176Z" fill="#efca45" opacity=".85" />
       </g>
     </svg>
   );
