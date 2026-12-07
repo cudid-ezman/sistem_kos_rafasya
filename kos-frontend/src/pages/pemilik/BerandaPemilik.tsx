@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Kamar, PemasukanLainItem, PengeluaranItem, TransaksiLaporan } from '../../types/kos';
+import type { Kamar, PengeluaranItem, TransaksiLaporan } from '../../types/kos';
 import { kamarService } from '../../services/kamarService';
 import { tagihanService } from '../../services/tagihanService';
 import { rupiah, tglAngka } from '../../lib/format';
@@ -43,7 +43,6 @@ const JUDUL_GRAFIK = {
 export default function BerandaPemilik({ nama }: { nama: string }) {
   const { mode, anchor, ubah, query } = usePeriode();
   const [transaksi, setTransaksi] = useState<TransaksiLaporan[]>([]);
-  const [pemasukanLain, setPemasukanLain] = useState<PemasukanLainItem[]>([]);
   const [pengeluaran, setPengeluaran] = useState<PengeluaranItem[]>([]);
   const [kamar, setKamar] = useState<Kamar[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +57,6 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
       .then(([lap, km]) => {
         if (batal) return;
         setTransaksi(lap.data.transaksi || []);
-        setPemasukanLain(lap.data.pemasukan_lain || []);
         setPengeluaran(lap.data.pengeluaran || []);
         setKamar(km.data);
       })
@@ -73,21 +71,12 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
   }, [percobaan, bulanAktif]);
 
   const terfilterMasuk = useMemo(() => filterPeriode(transaksi, mode, anchor), [transaksi, mode, anchor]);
-  const terfilterMasukLain = useMemo(
-    () => filterItemTanggal(pemasukanLain, mode, anchor),
-    [pemasukanLain, mode, anchor]
-  );
   const terfilterKeluar = useMemo(
     () => filterItemTanggal(pengeluaran, mode, anchor),
     [pengeluaran, mode, anchor]
   );
 
-  const totalMasuk = useMemo(
-    () =>
-      totalNominal(terfilterMasuk) +
-      terfilterMasukLain.reduce((s, p) => s + Number(p.nominal || 0), 0),
-    [terfilterMasuk, terfilterMasukLain]
-  );
+  const totalMasuk = useMemo(() => totalNominal(terfilterMasuk), [terfilterMasuk]);
   const totalKeluar = useMemo(
     () => terfilterKeluar.reduce((s, p) => s + Number(p.nominal || 0), 0),
     [terfilterKeluar]
@@ -99,21 +88,17 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
     if (mode === 'semua') return null;
     const prevAnchor = geser(mode, anchor, -1);
     const prevSewa = totalNominal(filterPeriode(transaksi, mode, prevAnchor));
-    const prevLain = filterItemTanggal(pemasukanLain, mode, prevAnchor).reduce(
-      (s, p) => s + Number(p.nominal || 0),
-      0
-    );
     const prevKeluar = filterItemTanggal(pengeluaran, mode, prevAnchor).reduce(
       (s, p) => s + Number(p.nominal || 0),
       0
     );
-    return prevSewa + prevLain - prevKeluar;
-  }, [transaksi, pemasukanLain, pengeluaran, mode, anchor]);
+    return prevSewa - prevKeluar;
+  }, [transaksi, pengeluaran, mode, anchor]);
 
   const perubahan = labaSebelumnya === null ? null : persenPerubahan(labaRugi, labaSebelumnya);
   const grafik = useMemo(
-    () => buatGrafikLabaRugi(transaksi, pemasukanLain, pengeluaran, mode, anchor),
-    [transaksi, pemasukanLain, pengeluaran, mode, anchor]
+    () => buatGrafikLabaRugi(transaksi, pengeluaran, mode, anchor),
+    [transaksi, pengeluaran, mode, anchor]
   );
   const terbaru = useMemo(
     () =>

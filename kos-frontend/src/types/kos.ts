@@ -121,13 +121,6 @@ export interface InformasiItem {
 }
 
 
-export interface PemasukanLainItem {
-  id: number;
-  tanggal: string;
-  keterangan: string;
-  nominal: number;
-}
-
 export type KategoriPengeluaran =
   | "gaji_pengurus"
   | "wifi"
@@ -151,11 +144,8 @@ export interface PengeluaranItem {
 
 export interface LaporanKeuanganResponse {
   total_pemasukan: number;
-  total_sewa: number;
-  total_pemasukan_lain: number;
   total_pengeluaran: number;
   laba_rugi: number;
   transaksi: TransaksiLaporan[];
-  pemasukan_lain: PemasukanLainItem[];
   pengeluaran: PengeluaranItem[];
 }

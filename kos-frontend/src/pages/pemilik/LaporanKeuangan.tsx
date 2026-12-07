@@ -3,7 +3,6 @@ import * as XLSX from 'xlsx';
 import { tagihanService } from '../../services/tagihanService';
 import type {
   KategoriPengeluaran,
-  PemasukanLainItem,
   PengeluaranItem,
   TransaksiLaporan,
 } from '../../types/kos';
@@ -24,7 +23,7 @@ import { usePeriode } from '../../lib/usePeriode';
 import PageHeader from '../../components/portal/PageHeader';
 import StatusPill from '../../components/portal/StatusPill';
 import { Skeleton } from '../../components/portal/Skeleton';
-import { btnPrimary, btnOutline } from '../../components/portal/buttons';
+import { btnOutline, btnPrimary } from '../../components/portal/buttons';
 import {
   ChartIcon,
   DownloadIcon,
@@ -61,7 +60,6 @@ const LABEL_KATEGORI: Record<KategoriPengeluaran, string> = {
 export default function LaporanKeuangan() {
   const { mode, anchor, ubah } = usePeriode();
   const [transaksi, setTransaksi] = useState<TransaksiLaporan[]>([]);
-  const [pemasukanLain, setPemasukanLain] = useState<PemasukanLainItem[]>([]);
   const [pengeluaran, setPengeluaran] = useState<PengeluaranItem[]>([]);
   const [cari, setCari] = useState('');
   const [halaman, setHalaman] = useState(1);
@@ -85,13 +83,6 @@ export default function LaporanKeuangan() {
   const [nomKeluarBaru, setNomKeluarBaru] = useState('');
   const [menyimpanKeluar, setMenyimpanKeluar] = useState(false);
 
-  // State Modal Tambah Pemasukan Lain (opsi kecil di luar sewa)
-  const [modalMasukLain, setModalMasukLain] = useState(false);
-  const [tglMasukBaru, setTglMasukBaru] = useState(hariIniISO());
-  const [ketMasukBaru, setKetMasukBaru] = useState('');
-  const [nomMasukBaru, setNomMasukBaru] = useState('');
-  const [menyimpanMasuk, setMenyimpanMasuk] = useState(false);
-
   const bulanAktif = useMemo(() => kodeBulanISO(anchor), [anchor]);
 
   const muatLaporan = useCallback(
@@ -101,7 +92,6 @@ export default function LaporanKeuangan() {
         .getLaporanKeuangan(bulanAktif)
         .then((res) => {
           setTransaksi(res.data.transaksi || []);
-          setPemasukanLain(res.data.pemasukan_lain || []);
           setPengeluaran(res.data.pengeluaran || []);
         })
         .catch((error) => {
@@ -136,26 +126,15 @@ export default function LaporanKeuangan() {
     [transaksi, mode, anchor]
   );
 
-  const terfilterMasukLain = useMemo(
-    () => filterItemTanggal(pemasukanLain, mode, anchor),
-    [pemasukanLain, mode, anchor]
-  );
-
   const terfilterPengeluaran = useMemo(() => {
     const list = filterItemTanggal(pengeluaran, mode, anchor);
-    // Urutkan templat rutin di atas pada periode bulan agar mudah diedit pemilik
     return [...list].sort((a, b) => {
       if (a.is_rutin !== b.is_rutin) return a.is_rutin ? -1 : 1;
       return b.tanggal.localeCompare(a.tanggal);
     });
   }, [pengeluaran, mode, anchor]);
 
-  const totalSewa = useMemo(() => totalNominal(terfilterSewa), [terfilterSewa]);
-  const totalMasukLain = useMemo(
-    () => terfilterMasukLain.reduce((s, p) => s + Number(p.nominal || 0), 0),
-    [terfilterMasukLain]
-  );
-  const totalPemasukan = totalSewa + totalMasukLain;
+  const totalPemasukan = useMemo(() => totalNominal(terfilterSewa), [terfilterSewa]);
   const totalPengeluaran = useMemo(
     () => terfilterPengeluaran.reduce((s, p) => s + Number(p.nominal || 0), 0),
     [terfilterPengeluaran]
@@ -167,21 +146,17 @@ export default function LaporanKeuangan() {
     if (mode === 'semua') return null;
     const prevAnchor = geser(mode, anchor, -1);
     const prevSewa = totalNominal(filterPeriode(transaksi, mode, prevAnchor));
-    const prevLain = filterItemTanggal(pemasukanLain, mode, prevAnchor).reduce(
-      (s, p) => s + Number(p.nominal || 0),
-      0
-    );
     const prevKeluar = filterItemTanggal(pengeluaran, mode, prevAnchor).reduce(
       (s, p) => s + Number(p.nominal || 0),
       0
     );
-    return prevSewa + prevLain - prevKeluar;
-  }, [transaksi, pemasukanLain, pengeluaran, mode, anchor]);
+    return prevSewa - prevKeluar;
+  }, [transaksi, pengeluaran, mode, anchor]);
 
   const perubahan = labaSebelumnya === null ? null : persenPerubahan(labaRugi, labaSebelumnya);
   const grafik = useMemo(
-    () => buatGrafikLabaRugi(transaksi, pemasukanLain, pengeluaran, mode, anchor),
-    [transaksi, pemasukanLain, pengeluaran, mode, anchor]
+    () => buatGrafikLabaRugi(transaksi, pengeluaran, mode, anchor),
+    [transaksi, pengeluaran, mode, anchor]
   );
 
   const tersaringSewa = useMemo(() => {
@@ -196,46 +171,39 @@ export default function LaporanKeuangan() {
   const barisSewa = tersaringSewa.slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN);
 
   // Data terstruktur untuk Ekspor Excel & PDF
-  const barisPemasukanExport = useMemo(() => {
-    const rows: {
-      no: number;
-      tanggal: string;
-      sumber: string;
-      keterangan: string;
-      pokok: number;
-      denda: number;
-      total: number;
-    }[] = tersaringSewa.map((t, idx) => {
-      const pokok = Number(t.nominal || 0);
-      const denda = Number(t.denda || 0);
-      const nama = t.nama_penghuni || t.penghuni?.nama_lengkap || '-';
-      const kmr = t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-';
-      return {
-        no: idx + 1,
-        tanggal: tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo),
-        sumber: 'Sewa Kamar',
-        keterangan: `${nama} (Kamar ${kmr}) — ${t.periode || '-'}`,
-        pokok,
-        denda,
-        total: pokok + denda,
-      };
-    });
+  const barisPemasukanExport = useMemo(
+    () =>
+      tersaringSewa.map((t, idx) => {
+        const pokok = Number(t.nominal || 0);
+        const denda = Number(t.denda || 0);
+        const nama = t.nama_penghuni || t.penghuni?.nama_lengkap || '-';
+        const kmr = t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-';
+        return {
+          no: idx + 1,
+          tanggal: tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo),
+          periode: t.periode || '-',
+          penghuni: nama,
+          kamar: `Kamar ${kmr}`,
+          pokok,
+          denda,
+          total: pokok + denda,
+        };
+      }),
+    [tersaringSewa]
+  );
 
-    terfilterMasukLain.forEach((p) => {
-      const nom = Number(p.nominal || 0);
-      rows.push({
-        no: rows.length + 1,
-        tanggal: tglAngka(p.tanggal),
-        sumber: 'Pemasukan Lain',
-        keterangan: p.keterangan,
-        pokok: nom,
-        denda: 0,
-        total: nom,
-      });
-    });
-
-    return rows;
-  }, [tersaringSewa, terfilterMasukLain]);
+  const ringkasanSewaExport = useMemo(
+    () =>
+      barisPemasukanExport.reduce(
+        (acc, r) => ({
+          pokok: acc.pokok + r.pokok,
+          denda: acc.denda + r.denda,
+          total: acc.total + r.total,
+        }),
+        { pokok: 0, denda: 0, total: 0 }
+      ),
+    [barisPemasukanExport]
+  );
 
   const barisPengeluaranExport = useMemo(
     () =>
@@ -320,39 +288,6 @@ export default function LaporanKeuangan() {
     }
   };
 
-  const simpanPemasukanLainBaru = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ketMasukBaru.trim() || Number(nomMasukBaru || 0) <= 0) return;
-    setMenyimpanMasuk(true);
-    try {
-      await tagihanService.tambahPemasukanLain({
-        tanggal: tglMasukBaru,
-        keterangan: ketMasukBaru.trim(),
-        nominal: Number(nomMasukBaru || 0),
-      });
-      setModalMasukLain(false);
-      setKetMasukBaru('');
-      setNomMasukBaru('');
-      await muatLaporan(true);
-    } catch (err) {
-      console.error('Gagal menambah pemasukan lain', err);
-      alert('Gagal menyimpan pemasukan lain.');
-    } finally {
-      setMenyimpanMasuk(false);
-    }
-  };
-
-  const hapusItemPemasukanLain = async (item: PemasukanLainItem) => {
-    if (!window.confirm(`Hapus catatan pemasukan "${item.keterangan}"?`)) return;
-    try {
-      await tagihanService.hapusPemasukanLain(item.id);
-      await muatLaporan(true);
-    } catch (err) {
-      console.error('Gagal menghapus pemasukan lain', err);
-      alert('Gagal menghapus pemasukan lain.');
-    }
-  };
-
   const handleExportExcel = () => {
     setMenuCetakTerbuka(false);
     const teksPeriode = labelPeriode(mode, anchor);
@@ -366,10 +301,8 @@ export default function LaporanKeuangan() {
       [`Dicetak pada: ${tanggalCetak}`],
       [],
       ['Komponen Keuangan', 'Nominal (Rp)'],
-      ['Pemasukan Sewa Kamar (Lunas)', totalSewa],
-      ['Pemasukan Lain di Luar Sewa', totalMasukLain],
-      ['TOTAL PEMASUKAN', totalPemasukan],
-      ['TOTAL PENGELUARAN (Rutin, Perbaikan & Tak Terduga)', totalPengeluaran],
+      ['Total Pemasukan Sewa (Tagihan Lunas)', totalPemasukan],
+      ['Total Pengeluaran (Rutin, Perbaikan & Tak Terduga)', totalPengeluaran],
       [isRugi ? 'RUGI BERSIH PERIODE INI' : 'LABA BERSIH PERIODE INI', labaRugi],
     ]);
     wsRingkasan['!cols'] = [{ wch: 52 }, { wch: 24 }];
@@ -380,29 +313,31 @@ export default function LaporanKeuangan() {
     ];
     XLSX.utils.book_append_sheet(wb, wsRingkasan, 'Ringkasan Laba Rugi');
 
-    // Sheet 2: Rincian Pemasukan
+    // Sheet 2: Rincian Pemasukan Sewa
     const wsMasuk = XLSX.utils.aoa_to_sheet([
-      ['RINCIAN PEMASUKAN - KOS PUTRA RAFFASYA'],
+      ['RINCIAN PEMASUKAN SEWA - KOS PUTRA RAFFASYA'],
       [`Periode: ${teksPeriode}`],
       [],
-      ['No', 'Tanggal', 'Sumber', 'Keterangan', 'Pokok (Rp)', 'Denda (Rp)', 'Total Masuk (Rp)'],
+      ['No', 'Tanggal Bayar', 'Periode', 'Penghuni', 'Nomor Kamar', 'Pokok Sewa (Rp)', 'Denda (Rp)', 'Total Masuk (Rp)'],
       ...barisPemasukanExport.map((r) => [
         r.no,
         r.tanggal,
-        r.sumber,
-        r.keterangan,
+        r.periode,
+        r.penghuni,
+        r.kamar,
         r.pokok,
         r.denda,
         r.total,
       ]),
-      ['', '', '', 'TOTAL PEMASUKAN', '', '', totalPemasukan],
+      ['', '', '', '', 'TOTAL PEMASUKAN', ringkasanSewaExport.pokok, ringkasanSewaExport.denda, ringkasanSewaExport.total],
     ]);
     wsMasuk['!cols'] = [
       { wch: 5 },
       { wch: 15 },
       { wch: 18 },
-      { wch: 38 },
-      { wch: 16 },
+      { wch: 24 },
+      { wch: 14 },
+      { wch: 18 },
       { wch: 14 },
       { wch: 20 },
     ];
@@ -475,7 +410,7 @@ export default function LaporanKeuangan() {
         <PageHeader
           crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Laporan Keuangan' }]}
           title="Laporan Laba Rugi"
-          subtitle="Pemasukan sewa lunas dikurangi pengeluaran rutin bulanan, perbaikan keluhan, dan biaya tak terduga."
+          subtitle="Pemasukan otomatis dari tagihan lunas penghuni dikurangi pengeluaran rutin bulanan, perbaikan keluhan, dan biaya tak terduga."
           action={
             <div ref={menuCetakRef} className="relative">
               <button
@@ -586,7 +521,6 @@ export default function LaporanKeuangan() {
                 </p>
                 <p className="text-[11px] text-emerald-900/70">
                   {terfilterSewa.length} tagihan lunas
-                  {terfilterMasukLain.length > 0 ? ` + ${terfilterMasukLain.length} lain` : ''}
                 </p>
               </div>
               <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 px-4 py-3">
@@ -715,30 +649,17 @@ export default function LaporanKeuangan() {
           )}
         </section>
 
-        {/* === BAGIAN PEMASUKAN SEWA LUNAS + OPSI KECIL PEMASUKAN LAIN === */}
+        {/* === BAGIAN PEMASUKAN SEWA LUNAS (100% OTOMATIS DARI PEMBAYARAN PENGHUNI) === */}
         <section className="mt-6 overflow-hidden rounded-2xl border border-field-line bg-field">
           <div className="flex flex-col gap-3 border-b border-field-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-bold text-ink">Rincian Pemasukan Sewa</h2>
               <p className="text-xs text-ink-soft">
-                Otomatis dari tagihan lunas pada{' '}
+                Otomatis dari pembayaran sewa penghuni yang sudah lunas pada{' '}
                 {mode === 'semua' ? 'semua waktu' : labelPeriode(mode, anchor)}.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setTglMasukBaru(hariIniISO());
-                  setKetMasukBaru('');
-                  setNomMasukBaru('');
-                  setModalMasukLain(true);
-                }}
-                className={btnOutline}
-              >
-                <PlusIcon size={15} />
-                <span>Pemasukan lain</span>
-              </button>
+            <div>
               <SearchInput
                 value={cari}
                 onChange={(v) => {
@@ -809,38 +730,6 @@ export default function LaporanKeuangan() {
             perPage={PER_HALAMAN}
             onChange={setHalaman}
           />
-
-          {/* Daftar Pemasukan Lain di Luar Sewa (tampil ringkas jika ada) */}
-          {terfilterMasukLain.length > 0 && (
-            <div className="border-t border-field-line bg-cream/35 px-5 py-4">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">
-                Pemasukan Lain di Luar Sewa ({terfilterMasukLain.length})
-              </p>
-              <ul className="divide-y divide-field-line rounded-xl border border-field-line bg-white">
-                {terfilterMasukLain.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-ink">{p.keterangan}</p>
-                      <p className="text-[11px] text-ink-soft">{tglAngka(p.tanggal)}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-emerald-700 tabular-nums">
-                        +{rupiah(p.nominal)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => hapusItemPemasukanLain(p)}
-                        title="Hapus pemasukan lain"
-                        className="cursor-pointer rounded-lg p-1 text-ink-soft hover:bg-amber-50 hover:text-amber-900"
-                      >
-                        <TrashIcon size={14} />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </section>
       </div>
 
@@ -953,58 +842,6 @@ export default function LaporanKeuangan() {
         </form>
       </Modal>
 
-      {/* === MODAL TAMBAH PEMASUKAN LAIN === */}
-      <Modal
-        open={modalMasukLain}
-        title="Tambah Pemasukan Lain (Di Luar Sewa)"
-        onClose={() => setModalMasukLain(false)}
-      >
-        <form onSubmit={simpanPemasukanLainBaru} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-ink">Tanggal</label>
-            <input
-              type="date"
-              value={tglMasukBaru}
-              onChange={(e) => setTglMasukBaru(e.target.value)}
-              className="w-full rounded-xl border border-field-line bg-white px-3 py-2 text-sm text-ink"
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-ink">Keterangan Pemasukan</label>
-            <input
-              type="text"
-              placeholder="Contoh: Biaya ganti kunci hilang, titip kendaraan..."
-              value={ketMasukBaru}
-              onChange={(e) => setKetMasukBaru(e.target.value)}
-              className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm text-ink"
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-ink">Nominal (Rp)</label>
-            <input
-              type="number"
-              min={1}
-              step={1000}
-              placeholder="Contoh: 50000"
-              value={nomMasukBaru}
-              onChange={(e) => setNomMasukBaru(e.target.value)}
-              className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm font-bold text-ink tabular-nums"
-              required
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalMasukLain(false)} className={btnOutline}>
-              Batal
-            </button>
-            <button type="submit" disabled={menyimpanMasuk} className={btnPrimary}>
-              {menyimpanMasuk ? 'Menyimpan...' : 'Simpan Pemasukan'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
       {/* === TAMPILAN CETAK PDF RESMI (LABA RUGI + PEMASUKAN + PENGELUARAN) === */}
       <div className="hidden text-black print:block">
         <div className="mb-4 border-b-2 border-slate-900 pb-3">
@@ -1045,7 +882,7 @@ export default function LaporanKeuangan() {
           <tbody>
             <tr>
               <td className="border border-slate-400 px-3 py-1">
-                Total Pemasukan (Sewa Lunas &amp; Pemasukan Lain)
+                Total Pemasukan Sewa (Tagihan Lunas)
               </td>
               <td className="border border-slate-400 px-3 py-1 text-right font-semibold tabular-nums">
                 {rupiah(totalPemasukan)}
@@ -1070,25 +907,28 @@ export default function LaporanKeuangan() {
           </tbody>
         </table>
 
-        {/* Tabel Pemasukan PDF */}
+        {/* Tabel Pemasukan Sewa PDF */}
         <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
-          I. Rincian Pemasukan
+          I. Rincian Pemasukan Sewa
         </p>
         <table className="mb-5 w-full border-collapse border border-slate-400 text-[11px]">
           <thead>
             <tr className="bg-slate-100">
               <th className="border border-slate-400 px-2 py-1 text-center font-bold">No</th>
-              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Tanggal</th>
-              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Sumber</th>
-              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Keterangan</th>
-              <th className="border border-slate-400 px-2 py-1 text-right font-bold">Nominal</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Tanggal Bayar</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Periode</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Penghuni</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Nomor Kamar</th>
+              <th className="border border-slate-400 px-2 py-1 text-right font-bold">Pokok Sewa</th>
+              <th className="border border-slate-400 px-2 py-1 text-right font-bold">Denda</th>
+              <th className="border border-slate-400 px-2 py-1 text-right font-bold">Total Masuk</th>
             </tr>
           </thead>
           <tbody>
             {barisPemasukanExport.length === 0 ? (
               <tr>
-                <td colSpan={5} className="border border-slate-400 px-3 py-3 text-center text-slate-500">
-                  Tidak ada pemasukan pada periode ini.
+                <td colSpan={8} className="border border-slate-400 px-3 py-3 text-center text-slate-500">
+                  Tidak ada tagihan lunas pada periode ini.
                 </td>
               </tr>
             ) : (
@@ -1096,8 +936,11 @@ export default function LaporanKeuangan() {
                 <tr key={r.no} className="break-inside-avoid">
                   <td className="border border-slate-400 px-2 py-1 text-center tabular-nums">{r.no}</td>
                   <td className="border border-slate-400 px-2 py-1 whitespace-nowrap tabular-nums">{r.tanggal}</td>
-                  <td className="border border-slate-400 px-2 py-1">{r.sumber}</td>
-                  <td className="border border-slate-400 px-2 py-1">{r.keterangan}</td>
+                  <td className="border border-slate-400 px-2 py-1 capitalize">{r.periode}</td>
+                  <td className="border border-slate-400 px-2 py-1">{r.penghuni}</td>
+                  <td className="border border-slate-400 px-2 py-1">{r.kamar}</td>
+                  <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">{rupiah(r.pokok)}</td>
+                  <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">{rupiah(r.denda)}</td>
                   <td className="border border-slate-400 px-2 py-1 text-right font-semibold tabular-nums">
                     {rupiah(r.total)}
                   </td>
@@ -1107,11 +950,17 @@ export default function LaporanKeuangan() {
           </tbody>
           <tfoot>
             <tr className="bg-slate-100 font-bold">
-              <td colSpan={4} className="border border-slate-400 px-2 py-1 text-right">
+              <td colSpan={5} className="border border-slate-400 px-2 py-1 text-right">
                 TOTAL PEMASUKAN
               </td>
               <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">
-                {rupiah(totalPemasukan)}
+                {rupiah(ringkasanSewaExport.pokok)}
+              </td>
+              <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">
+                {rupiah(ringkasanSewaExport.denda)}
+              </td>
+              <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">
+                {rupiah(ringkasanSewaExport.total)}
               </td>
             </tr>
           </tfoot>

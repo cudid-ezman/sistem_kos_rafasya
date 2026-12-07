@@ -179,7 +179,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from rest_framework.test import APITestCase
 from administrasi.models import (
-    Kamar, KategoriKeluhan, Keluhan, PemasukanLain, Pengeluaran, Penghuni, ProfilUser, Tagihan
+    Kamar, KategoriKeluhan, Keluhan, Pengeluaran, Penghuni, ProfilUser, Tagihan
 )
 
 
@@ -238,12 +238,16 @@ class LaporanLabaRugiAPITests(APITestCase):
         patch_res = self.client.patch(f'/api/pengeluaran/{listrik.id}/', {'nominal': 225000}, format='json')
         self.assertEqual(patch_res.status_code, 200)
 
-        post_lain = self.client.post(
-            '/api/pemasukan-lain/',
-            {'tanggal': '2026-12-05', 'keterangan': 'Titip parkir', 'nominal': 1000000},
-            format='json',
+        # Tambah tagihan lunas kedua agar pemasukan naik murni dari pembayaran penghuni
+        Tagihan.objects.create(
+            penghuni=self.penghuni,
+            kamar=self.kamar,
+            periode='Januari 2027',
+            nominal=1000000,
+            denda=0,
+            jatuh_tempo=date(2026, 12, 20),
+            status='lunas',
         )
-        self.assertEqual(post_lain.status_code, 201)
 
         res2 = self.client.get('/api/laporan-keuangan/', {'bulan': '2026-12'})
         data2 = res2.json()

@@ -30,5 +30,3 @@ from .laporan_wa_views import template_wa_list_api
 from .laporan_wa_views import template_wa_detail_api
 from .laporan_wa_views import pengeluaran_list_create_api
 from .laporan_wa_views import pengeluaran_detail_api
-from .laporan_wa_views import pemasukan_lain_list_create_api
-from .laporan_wa_views import pemasukan_lain_detail_api

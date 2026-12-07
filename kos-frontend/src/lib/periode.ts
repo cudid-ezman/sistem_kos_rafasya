@@ -1,4 +1,4 @@
-import type { PemasukanLainItem, PengeluaranItem, TransaksiLaporan } from '../types/kos';
+import type { PengeluaranItem, TransaksiLaporan } from '../types/kos';
 import { BULAN, BULAN_PENDEK, parseTanggal } from './format';
 
 export type ModePeriode = 'semua' | 'minggu' | 'bulan' | 'tahun';
@@ -186,20 +186,14 @@ export function filterItemTanggal<T extends { tanggal: string }>(
 
 export function buatGrafikLabaRugi(
   transaksi: TransaksiLaporan[],
-  pemasukanLain: PemasukanLainItem[],
   pengeluaran: PengeluaranItem[],
   mode: ModePeriode,
   anchor: Date
 ): TitikGrafikLabaRugi[] {
   const r = rentang(mode, anchor);
 
-  const hitungPemasukan = (cocok: (d: Date) => boolean) => {
-    const sewa = totalNominal(transaksi.filter((t) => cocok(tanggalTransaksi(t))));
-    const lain = pemasukanLain
-      .filter((p) => cocok(parseTanggal(p.tanggal)))
-      .reduce((s, p) => s + Number(p.nominal || 0), 0);
-    return sewa + lain;
-  };
+  const hitungPemasukan = (cocok: (d: Date) => boolean) =>
+    totalNominal(transaksi.filter((t) => cocok(tanggalTransaksi(t))));
 
   const hitungPengeluaran = (cocok: (d: Date) => boolean) =>
     pengeluaran
@@ -261,7 +255,6 @@ export function buatGrafikLabaRugi(
   // Semua waktu: kumpulkan rentang bulan dari seluruh data masuk & keluar (maks 12 bulan terakhir)
   const semuaTanggal: number[] = [
     ...transaksi.map((t) => tanggalTransaksi(t).getTime()),
-    ...pemasukanLain.map((p) => parseTanggal(p.tanggal).getTime()),
     ...pengeluaran.map((p) => parseTanggal(p.tanggal).getTime()),
   ].filter((n) => !Number.isNaN(n));
 

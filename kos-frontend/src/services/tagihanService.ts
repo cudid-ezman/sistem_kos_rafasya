@@ -3,7 +3,6 @@ import type {
   Tagihan,
   BuktiPembayaran,
   LaporanKeuanganResponse,
-  PemasukanLainItem,
   PengeluaranItem,
 } from '../types/kos';
 
@@ -53,10 +52,4 @@ export const tagihanService = {
 
   hapusPengeluaran: (id: number | string) =>
     api.delete(`/pengeluaran/${encodeURIComponent(String(id))}/`),
-
-  tambahPemasukanLain: (data: { tanggal: string; keterangan: string; nominal: number }) =>
-    api.post<PemasukanLainItem>('/pemasukan-lain/', data),
-
-  hapusPemasukanLain: (id: number) =>
-    api.delete(`/pemasukan-lain/${encodeURIComponent(String(id))}/`),
 };

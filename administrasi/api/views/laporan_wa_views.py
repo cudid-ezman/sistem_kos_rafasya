@@ -12,7 +12,6 @@ from administrasi.models import (
     BuktiPembayaran,
     DEFAULT_TEMPLATE_WA,
     Keluhan,
-    PemasukanLain,
     Pengeluaran,
     ProfilUser,
     Tagihan,
@@ -20,7 +19,7 @@ from administrasi.models import (
 )
 from administrasi.whatsapp import normalisasi_nomor_wa
 from ..permissions import IsPemilik, IsPengurus
-from ..serializers import PemasukanLainSerializer, PengeluaranSerializer, TagihanSerializer
+from ..serializers import PengeluaranSerializer, TagihanSerializer
 
 
 def _parse_bulan_param(bulan_str: str):
@@ -64,9 +63,7 @@ def laporan_keuangan_api(request):
         item['tanggal_bayar'] = b.tanggal_bayar if b else None
         item['tanggal_verifikasi'] = b.tanggal_verifikasi if b else None
 
-    qs_pemasukan_lain = PemasukanLain.objects.all().order_by('-tanggal', '-id')
-    pemasukan_lain = PemasukanLainSerializer(qs_pemasukan_lain, many=True).data
-    total_pemasukan_lain = float(sum(float(x.nominal or 0) for x in qs_pemasukan_lain))
+
 
     qs_pengeluaran = Pengeluaran.objects.all().order_by('-tanggal', 'id')
     daftar_pengeluaran = list(PengeluaranSerializer(qs_pengeluaran, many=True).data)
@@ -105,18 +102,15 @@ def laporan_keuangan_api(request):
 
     daftar_pengeluaran.sort(key=lambda x: (str(x.get('tanggal') or ''), str(x.get('id') or '')), reverse=True)
 
-    total_pemasukan = total_sewa + total_pemasukan_lain
+    total_pemasukan = total_sewa
     total_pengeluaran = float(sum(float(x.get('nominal') or 0) for x in daftar_pengeluaran))
     laba_rugi = total_pemasukan - total_pengeluaran
 
     return Response({
         'total_pemasukan': total_pemasukan,
-        'total_sewa': total_sewa,
-        'total_pemasukan_lain': total_pemasukan_lain,
         'total_pengeluaran': total_pengeluaran,
         'laba_rugi': laba_rugi,
         'transaksi': transaksi,
-        'pemasukan_lain': pemasukan_lain,
         'pengeluaran': daftar_pengeluaran,
     })
 
@@ -179,29 +173,6 @@ def pengeluaran_detail_api(request, pk):
         updated.periode_bulan = f"{tgl.year:04d}-{tgl.month:02d}"
         updated.save(update_fields=['periode_bulan'])
     return Response(PengeluaranSerializer(updated).data)
-
-
-@api_view(['GET', 'POST'])
-@permission_classes([IsPemilik])
-def pemasukan_lain_list_create_api(request):
-    if request.method == 'GET':
-        qs = PemasukanLain.objects.all().order_by('-tanggal', '-id')
-        return Response(PemasukanLainSerializer(qs, many=True).data)
-
-    serializer = PemasukanLainSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    obj = serializer.save()
-    return Response(PemasukanLainSerializer(obj).data, status=201)
-
-
-@api_view(['DELETE'])
-@permission_classes([IsPemilik])
-def pemasukan_lain_detail_api(request, pk):
-    obj = PemasukanLain.objects.filter(pk=pk).first()
-    if not obj:
-        return Response({'detail': 'Data pemasukan lain tidak ditemukan.'}, status=404)
-    obj.delete()
-    return Response(status=204)
 
 
 @api_view(['GET'])
