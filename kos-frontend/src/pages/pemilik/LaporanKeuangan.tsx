@@ -578,26 +578,15 @@ export default function LaporanKeuangan() {
               text="Pilih tampilan Bulan untuk melihat templat gaji pengurus, WiFi, dan listrik otomatis, atau tambahkan pengeluaran manual."
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="tabel-lekat w-full">
-                <thead className="bg-cream/50">
-                  <tr>
-                    <th className={thCls}>Tanggal</th>
-                    <th className={thCls}>Kategori</th>
-                    <th className={thCls}>Keterangan</th>
-                    <th className={`${thCls} text-right`}>Nominal</th>
-                    <th className={`${thCls} text-right`}>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-field-line">
-                  {terfilterPengeluaran.map((item) => (
-                    <tr key={String(item.id)} className="transition hover:bg-cream/40">
-                      <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
-                        {tglAngka(item.tanggal)}
-                      </td>
-                      <td className={tdCls}>
+            <>
+              {/* Kartu Mobile untuk Rincian Pengeluaran */}
+              <ul className="divide-y divide-field-line md:hidden">
+                {terfilterPengeluaran.map((item) => (
+                  <li key={String(item.id)} className="space-y-2.5 px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold text-ink">
+                          <span className="text-sm font-bold text-ink">
                             {LABEL_KATEGORI[item.kategori] || item.kategori}
                           </span>
                           {item.is_rutin && (
@@ -611,41 +600,108 @@ export default function LaporanKeuangan() {
                             </span>
                           )}
                         </div>
-                      </td>
-                      <td className={tdCls}>{item.keterangan}</td>
-                      <td className={`${tdCls} text-right font-bold text-[#9A6B16] tabular-nums`}>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-soft">{item.keterangan}</p>
+                        <p className="mt-1 text-[11px] text-ink-soft tabular-nums">{tglAngka(item.tanggal)}</p>
+                      </div>
+                      <p className="shrink-0 text-sm font-extrabold text-[#9A6B16] tabular-nums">
                         {rupiah(item.nominal)}
-                      </td>
-                      <td className={`${tdCls} text-right whitespace-nowrap`}>
-                        {item.readonly ? (
-                          <span className="text-[11px] text-ink-soft">Sinkron Keluhan</span>
-                        ) : (
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => bukaModalEdit(item)}
-                              className="cursor-pointer rounded-lg border border-field-line bg-white px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-kos-600 hover:text-kos-700"
-                            >
-                              Ubah Nominal
-                            </button>
-                            {!item.is_rutin && (
-                              <button
-                                type="button"
-                                onClick={() => hapusItemPengeluaran(item)}
-                                title="Hapus pengeluaran"
-                                className="cursor-pointer rounded-lg p-1.5 text-ink-soft transition hover:bg-amber-50 hover:text-amber-900"
-                              >
-                                <TrashIcon size={15} />
-                              </button>
+                      </p>
+                    </div>
+                    {!item.readonly && (
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => bukaModalEdit(item)}
+                          className="cursor-pointer rounded-lg border border-field-line bg-white px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-kos-600 hover:text-kos-700"
+                        >
+                          Ubah Nominal
+                        </button>
+                        {!item.is_rutin && (
+                          <button
+                            type="button"
+                            onClick={() => hapusItemPengeluaran(item)}
+                            title="Hapus pengeluaran"
+                            className="cursor-pointer rounded-lg border border-field-line bg-white p-1.5 text-ink-soft transition hover:bg-amber-50 hover:text-amber-900"
+                          >
+                            <TrashIcon size={15} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              {/* Tabel Desktop untuk Rincian Pengeluaran */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="tabel-lekat w-full">
+                  <thead className="bg-cream/50">
+                    <tr>
+                      <th className={thCls}>Tanggal</th>
+                      <th className={thCls}>Kategori</th>
+                      <th className={thCls}>Keterangan</th>
+                      <th className={`${thCls} text-right`}>Nominal</th>
+                      <th className={`${thCls} text-right`}>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-field-line">
+                    {terfilterPengeluaran.map((item) => (
+                      <tr key={String(item.id)} className="transition hover:bg-cream/40">
+                        <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
+                          {tglAngka(item.tanggal)}
+                        </td>
+                        <td className={tdCls}>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-ink">
+                              {LABEL_KATEGORI[item.kategori] || item.kategori}
+                            </span>
+                            {item.is_rutin && (
+                              <span className="rounded-md bg-kos-50 px-2 py-0.5 text-[10.5px] font-semibold text-kos-700">
+                                Rutin Bulanan
+                              </span>
+                            )}
+                            {item.sumber === 'keluhan' && (
+                              <span className="rounded-md bg-amber-100/90 px-2 py-0.5 text-[10.5px] font-semibold text-amber-900">
+                                Otomatis dari Keluhan
+                              </span>
                             )}
                           </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        </td>
+                        <td className={tdCls}>{item.keterangan}</td>
+                        <td className={`${tdCls} text-right font-bold text-[#9A6B16] tabular-nums`}>
+                          {rupiah(item.nominal)}
+                        </td>
+                        <td className={`${tdCls} text-right whitespace-nowrap`}>
+                          {item.readonly ? (
+                            <span className="text-[11px] text-ink-soft">Sinkron Keluhan</span>
+                          ) : (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => bukaModalEdit(item)}
+                                className="cursor-pointer rounded-lg border border-field-line bg-white px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-kos-600 hover:text-kos-700"
+                              >
+                                Ubah Nominal
+                              </button>
+                              {!item.is_rutin && (
+                                <button
+                                  type="button"
+                                  onClick={() => hapusItemPengeluaran(item)}
+                                  title="Hapus pengeluaran"
+                                  className="cursor-pointer rounded-lg p-1.5 text-ink-soft transition hover:bg-amber-50 hover:text-amber-900"
+                                >
+                                  <TrashIcon size={15} />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
 
@@ -682,47 +738,84 @@ export default function LaporanKeuangan() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="tabel-lekat w-full">
-                <thead className="bg-cream/50">
-                  <tr>
-                    <th className={thCls}>Tanggal Bayar</th>
-                    <th className={thCls}>Periode</th>
-                    <th className={thCls}>Penghuni</th>
-                    <th className={thCls}>Nomor Kamar</th>
-                    <th className={`${thCls} text-right`}>Nominal Masuk</th>
-                    <th className={thCls}>Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-field-line">
-                  {barisSewa.map((t) => (
-                    <tr key={t.id} className="transition hover:bg-cream/40">
-                      <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
-                        {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
-                      </td>
-                      <td className={`${tdCls} font-semibold capitalize`}>{t.periode}</td>
-                      <td className={tdCls}>
-                        {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
-                      </td>
-                      <td className={tdCls}>
-                        Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}
-                      </td>
-                      <td className={`${tdCls} text-right font-bold text-emerald-700 tabular-nums`}>
-                        <div>{rupiah(Number(t.nominal || 0) + Number(t.denda || 0))}</div>
+            <>
+              {/* Kartu Mobile untuk Rincian Pemasukan Sewa */}
+              <ul className="divide-y divide-field-line md:hidden">
+                {barisSewa.map((t) => (
+                  <li key={t.id} className="space-y-2 px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-ink">
+                          {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-soft capitalize">
+                          Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'} • {t.periode}
+                        </p>
+                      </div>
+                      <StatusPill status={t.status} />
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2 pt-0.5">
+                      <span className="text-[11px] text-ink-soft tabular-nums">
+                        Bayar {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
+                      </span>
+                      <div className="text-right">
+                        <p className="text-sm font-extrabold text-emerald-700 tabular-nums">
+                          {rupiah(Number(t.nominal || 0) + Number(t.denda || 0))}
+                        </p>
                         {Number(t.denda || 0) > 0 && (
-                          <div className="text-[11px] font-medium text-ink-soft">
+                          <p className="text-[10.5px] text-ink-soft">
                             Pokok {rupiah(t.nominal)} + denda {rupiah(t.denda || 0)}
-                          </div>
+                          </p>
                         )}
-                      </td>
-                      <td className={tdCls}>
-                        <StatusPill status={t.status} />
-                      </td>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Tabel Desktop untuk Rincian Pemasukan Sewa */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="tabel-lekat w-full">
+                  <thead className="bg-cream/50">
+                    <tr>
+                      <th className={thCls}>Tanggal Bayar</th>
+                      <th className={thCls}>Periode</th>
+                      <th className={thCls}>Penghuni</th>
+                      <th className={thCls}>Nomor Kamar</th>
+                      <th className={`${thCls} text-right`}>Nominal Masuk</th>
+                      <th className={thCls}>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-field-line">
+                    {barisSewa.map((t) => (
+                      <tr key={t.id} className="transition hover:bg-cream/40">
+                        <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
+                          {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
+                        </td>
+                        <td className={`${tdCls} font-semibold capitalize`}>{t.periode}</td>
+                        <td className={tdCls}>
+                          {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
+                        </td>
+                        <td className={tdCls}>
+                          Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}
+                        </td>
+                        <td className={`${tdCls} text-right font-bold text-emerald-700 tabular-nums`}>
+                          <div>{rupiah(Number(t.nominal || 0) + Number(t.denda || 0))}</div>
+                          {Number(t.denda || 0) > 0 && (
+                            <div className="text-[11px] font-medium text-ink-soft">
+                              Pokok {rupiah(t.nominal)} + denda {rupiah(t.denda || 0)}
+                            </div>
+                          )}
+                        </td>
+                        <td className={tdCls}>
+                          <StatusPill status={t.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
           <Pagination
             total={tersaringSewa.length}
