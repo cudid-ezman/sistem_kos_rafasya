@@ -129,35 +129,24 @@ export default function UploadBukti() {
             <QrIcon size={19} className="text-kos-600" /> Bayar dengan QRIS
           </h2>
 
-          <div className="overflow-hidden rounded-2xl border border-field-line">
-            <div className="bg-red-700 px-5 py-3 text-white">
-              <div className="flex items-center justify-between">
-                <span className="text-xl font-extrabold">QRIS</span>
-                <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">● GPN</span>
+          {/* QR code langsung — tanpa header hitam */}
+          <div className="rounded-2xl border border-field-line bg-white p-5">
+            {!qrisError ? (
+              <img
+                src={QRIS_SRC}
+                alt="Kode QRIS pembayaran Kos Rafasya"
+                onError={() => setQrisError(true)}
+                className="mx-auto aspect-square w-full max-w-[260px] rounded-lg object-contain"
+              />
+            ) : (
+              <div className="mx-auto flex aspect-square w-full max-w-[260px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center">
+                <QrIcon size={36} className="text-slate-300" />
+                <p className="mt-3 text-sm font-semibold text-ink">QRIS belum dipasang</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                  Simpan foto QRIS sebagai <code className="rounded bg-field px-1 py-0.5 text-[11px]">public/qris.png</code>
+                </p>
               </div>
-              <p className="mt-0.5 text-[10px] text-white/85">QR Code Standar Pembayaran Nasional</p>
-            </div>
-            <div className="bg-field px-5 py-4 text-center">
-              <p className="text-lg font-extrabold text-ink">KOS RAFASYA</p>
-            </div>
-            <div className="border-t border-field-line bg-field p-5">
-              {!qrisError ? (
-                <img
-                  src={QRIS_SRC}
-                  alt="Kode QRIS pembayaran Kos Rafasya"
-                  onError={() => setQrisError(true)}
-                  className="mx-auto aspect-square w-full max-w-[260px] rounded-lg object-contain"
-                />
-              ) : (
-                <div className="mx-auto flex aspect-square w-full max-w-[260px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center">
-                  <QrIcon size={36} className="text-slate-300" />
-                  <p className="mt-3 text-sm font-semibold text-ink">QRIS belum dipasang</p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                    Simpan foto QRIS sebagai <code className="rounded bg-field px-1 py-0.5 text-[11px]">public/qris.png</code>
-                  </p>
-                </div>
-              )}
-            </div>
+            )}
           </div>
 
           {!qrisError && (

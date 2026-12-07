@@ -18,6 +18,9 @@ export const PROFIL_KOS = {
   /** Wilayah singkat untuk subjudul. */
   wilayah: 'Panam, Pekanbaru',
 
+  /** Nomor WhatsApp pengurus (format: 62xxx, tanpa + atau 0 di depan). Dipakai untuk tombol chat melayang. */
+  noWhatsAppPengurus: '6285183380825', // ← GANTI dengan nomor asli pengurus
+
   /** Alamat lengkap. Kosongkan bila belum ingin ditampilkan. */
   alamat: '',
 
@@ -36,29 +39,28 @@ export const PROFIL_KOS = {
     individu: { tanpaFasilitas: 550000, fasilitas: 700000 },
     berdua: { tanpaFasilitas: 800000, fasilitas: 1100000 },
     /** Sudah termasuk di semua tipe kamar. */
-    termasuk: 'listrik dan WiFi',
+    termasuk: 'air, listrik, dan WiFi',
     /** Tambahan di kamar berfasilitas. */
     tambahan: 'lemari, kasur, dan kipas',
   },
   dendaPerHari: 10000,
-  jumlahAccessPoint: 4,
 
   /**
    * Foto dokumentasi. Foto pertama jadi latar paling atas. Tambah foto baru dengan menaruh file di
    * public/galeri lalu menambah satu baris di sini. Foto yang gagal dimuat otomatis disembunyikan.
    */
   foto: [
-    {
-      src: '/galeri/kamar-individu.jpg',
-      keterangan: 'Kamar individu: kasur, lemari pakaian, dan kipas dinding.',
-      alt: 'Kamar individu bercat hijau dengan kasur, lemari, dan kipas dinding',
-    },
-    {
-      src: '/galeri/kamar-kosong.jpg',
-      keterangan: 'Kamar berlantai keramik putih dengan plafon berlis.',
-      alt: 'Kamar kosong bercat hijau berlantai keramik putih',
-    },
-  ] as FotoKos[],
+  {
+    src: '/galeri/kamar-individu.jpg',
+    keterangan: 'Kamar dengan fasilitas: kasur, lemari pakaian, dan kipas dinding.',
+    alt: 'Kamar individu bercat hijau dengan kasur, lemari, dan kipas dinding',
+  },
+  {
+    src: '/galeri/kamar-kosong.jpg',
+    keterangan: 'Kamar tanpa fasilitas, lantai keramik putih.',
+    alt: 'Kamar kosong bercat hijau berlantai keramik putih',
+  },
+] as FotoKos[],
 
 };
 
