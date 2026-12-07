@@ -38,6 +38,10 @@ urlpatterns = [
     path('keluhan/<int:pk>/respon-pemilik/', views.respon_keluhan_pemilik_api, name='api_keluhan_respon_pemilik'),
 
     path('laporan-keuangan/', views.laporan_keuangan_api, name='api_laporan_keuangan'),
+    path('pengeluaran/', views.pengeluaran_list_create_api, name='api_pengeluaran'),
+    path('pengeluaran/<int:pk>/', views.pengeluaran_detail_api, name='api_pengeluaran_detail'),
+    path('pemasukan-lain/', views.pemasukan_lain_list_create_api, name='api_pemasukan_lain'),
+    path('pemasukan-lain/<int:pk>/', views.pemasukan_lain_detail_api, name='api_pemasukan_lain_detail'),
     path('informasi/', views.InformasiListCreateAPI.as_view(), name='api_informasi'),
     path('informasi/<int:pk>/', views.InformasiDetailAPI.as_view(), name='api_informasi_detail'),
 ]

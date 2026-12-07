@@ -1,13 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { tagihanService } from '../../services/tagihanService';
-import type { TransaksiLaporan } from '../../types/kos';
+import type {
+  KategoriPengeluaran,
+  PemasukanLainItem,
+  PengeluaranItem,
+  TransaksiLaporan,
+} from '../../types/kos';
 import { hariIniISO, rupiah, tglAngka } from '../../lib/format';
 import {
-  buatGrafik,
+  buatGrafikLabaRugi,
+  filterItemTanggal,
   filterPeriode,
   geser,
+  kodeBulanISO,
   labelPeriode,
+  namaSekarang,
   persenPerubahan,
   tanggalTransaksi,
   totalNominal,
@@ -16,33 +24,45 @@ import { usePeriode } from '../../lib/usePeriode';
 import PageHeader from '../../components/portal/PageHeader';
 import StatusPill from '../../components/portal/StatusPill';
 import { Skeleton } from '../../components/portal/Skeleton';
-import { btnPrimary } from '../../components/portal/buttons';
+import { btnPrimary, btnOutline } from '../../components/portal/buttons';
 import {
   ChartIcon,
   DownloadIcon,
+  PlusIcon,
   PrinterIcon,
-  TrendingUpIcon,
+  TrashIcon,
 } from '../../components/portal/icons';
 import Pagination from '../../components/admin/Pagination';
 import SearchInput from '../../components/admin/SearchInput';
 import EmptyState from '../../components/admin/EmptyState';
 import FilterPeriode from '../../components/admin/FilterPeriode';
-import GrafikPemasukan from '../../components/admin/GrafikPemasukan';
+import GrafikLabaRugi from '../../components/admin/GrafikLabaRugi';
+import Modal from '../../components/admin/Modal';
 import { tdCls, thCls } from '../../components/admin/styles';
 import GagalMuat from '../../components/common/GagalMuat';
 
 const PER_HALAMAN = 10;
 
 const JUDUL_GRAFIK = {
-  semua: 'Pemasukan per bulan',
-  minggu: 'Pemasukan per hari',
-  bulan: 'Pemasukan per minggu',
-  tahun: 'Pemasukan per bulan',
+  semua: 'Perbandingan pemasukan & pengeluaran per bulan',
+  minggu: 'Perbandingan pemasukan & pengeluaran per hari',
+  bulan: 'Perbandingan pemasukan & pengeluaran per minggu',
+  tahun: 'Perbandingan pemasukan & pengeluaran per bulan',
 } as const;
+
+const LABEL_KATEGORI: Record<KategoriPengeluaran, string> = {
+  gaji_pengurus: 'Gaji Pengurus',
+  wifi: 'WiFi / Internet',
+  listrik: 'Listrik',
+  perbaikan: 'Perbaikan',
+  lainnya: 'Tak Terduga / Lainnya',
+};
 
 export default function LaporanKeuangan() {
   const { mode, anchor, ubah } = usePeriode();
   const [transaksi, setTransaksi] = useState<TransaksiLaporan[]>([]);
+  const [pemasukanLain, setPemasukanLain] = useState<PemasukanLainItem[]>([]);
+  const [pengeluaran, setPengeluaran] = useState<PengeluaranItem[]>([]);
   const [cari, setCari] = useState('');
   const [halaman, setHalaman] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,20 +71,51 @@ export default function LaporanKeuangan() {
   const [menuCetakTerbuka, setMenuCetakTerbuka] = useState(false);
   const menuCetakRef = useRef<HTMLDivElement | null>(null);
 
+  // State Modal Edit Nominal / Pengeluaran
+  const [editItem, setEditItem] = useState<PengeluaranItem | null>(null);
+  const [editNominal, setEditNominal] = useState('');
+  const [editKeterangan, setEditKeterangan] = useState('');
+  const [menyimpanEdit, setMenyimpanEdit] = useState(false);
+
+  // State Modal Tambah Pengeluaran Manual / Tak Terduga
+  const [modalPengeluaran, setModalPengeluaran] = useState(false);
+  const [tglKeluarBaru, setTglKeluarBaru] = useState(hariIniISO());
+  const [katKeluarBaru, setKatKeluarBaru] = useState<KategoriPengeluaran>('lainnya');
+  const [ketKeluarBaru, setKetKeluarBaru] = useState('');
+  const [nomKeluarBaru, setNomKeluarBaru] = useState('');
+  const [menyimpanKeluar, setMenyimpanKeluar] = useState(false);
+
+  // State Modal Tambah Pemasukan Lain (opsi kecil di luar sewa)
+  const [modalMasukLain, setModalMasukLain] = useState(false);
+  const [tglMasukBaru, setTglMasukBaru] = useState(hariIniISO());
+  const [ketMasukBaru, setKetMasukBaru] = useState('');
+  const [nomMasukBaru, setNomMasukBaru] = useState('');
+  const [menyimpanMasuk, setMenyimpanMasuk] = useState(false);
+
+  const bulanAktif = useMemo(() => kodeBulanISO(anchor), [anchor]);
+
+  const muatLaporan = useCallback(
+    (silent = false) => {
+      if (!silent) setIsLoading(true);
+      return tagihanService
+        .getLaporanKeuangan(bulanAktif)
+        .then((res) => {
+          setTransaksi(res.data.transaksi || []);
+          setPemasukanLain(res.data.pemasukan_lain || []);
+          setPengeluaran(res.data.pengeluaran || []);
+        })
+        .catch((error) => {
+          console.error('Gagal memuat laporan keuangan', error);
+          setGalat(true);
+        })
+        .finally(() => setIsLoading(false));
+    },
+    [bulanAktif]
+  );
+
   useEffect(() => {
-    let batal = false;
-    tagihanService
-      .getLaporanKeuangan()
-      .then((res) => !batal && setTransaksi(res.data.transaksi || []))
-      .catch((error) => {
-        console.error('Gagal memuat laporan keuangan', error);
-        if (!batal) setGalat(true);
-      })
-      .finally(() => !batal && setIsLoading(false));
-    return () => {
-      batal = true;
-    };
-  }, [percobaan]);
+    muatLaporan();
+  }, [muatLaporan, percobaan]);
 
   useEffect(() => {
     if (!menuCetakTerbuka) return;
@@ -77,140 +128,314 @@ export default function LaporanKeuangan() {
     return () => document.removeEventListener('mousedown', handleKlikLuar);
   }, [menuCetakTerbuka]);
 
-  const terfilter = useMemo(
+  const terfilterSewa = useMemo(
     () =>
       filterPeriode(transaksi, mode, anchor).sort(
         (a, b) => tanggalTransaksi(b).getTime() - tanggalTransaksi(a).getTime() || b.id - a.id
       ),
     [transaksi, mode, anchor]
   );
-  const total = useMemo(() => totalNominal(terfilter), [terfilter]);
-  const sebelumnya = useMemo(
-    () =>
-      mode === 'semua'
-        ? null
-        : totalNominal(filterPeriode(transaksi, mode, geser(mode, anchor, -1))),
-    [transaksi, mode, anchor]
-  );
-  const perubahan = sebelumnya === null ? null : persenPerubahan(total, sebelumnya);
-  const grafik = useMemo(() => buatGrafik(transaksi, mode, anchor), [transaksi, mode, anchor]);
-  const adaPerkiraan = transaksi.some((t) => !t.tanggal_bayar && !t.tanggal_verifikasi);
 
-  const tersaring = useMemo(() => {
+  const terfilterMasukLain = useMemo(
+    () => filterItemTanggal(pemasukanLain, mode, anchor),
+    [pemasukanLain, mode, anchor]
+  );
+
+  const terfilterPengeluaran = useMemo(() => {
+    const list = filterItemTanggal(pengeluaran, mode, anchor);
+    // Urutkan templat rutin di atas pada periode bulan agar mudah diedit pemilik
+    return [...list].sort((a, b) => {
+      if (a.is_rutin !== b.is_rutin) return a.is_rutin ? -1 : 1;
+      return b.tanggal.localeCompare(a.tanggal);
+    });
+  }, [pengeluaran, mode, anchor]);
+
+  const totalSewa = useMemo(() => totalNominal(terfilterSewa), [terfilterSewa]);
+  const totalMasukLain = useMemo(
+    () => terfilterMasukLain.reduce((s, p) => s + Number(p.nominal || 0), 0),
+    [terfilterMasukLain]
+  );
+  const totalPemasukan = totalSewa + totalMasukLain;
+  const totalPengeluaran = useMemo(
+    () => terfilterPengeluaran.reduce((s, p) => s + Number(p.nominal || 0), 0),
+    [terfilterPengeluaran]
+  );
+  const labaRugi = totalPemasukan - totalPengeluaran;
+  const isRugi = labaRugi < 0;
+
+  const labaSebelumnya = useMemo(() => {
+    if (mode === 'semua') return null;
+    const prevAnchor = geser(mode, anchor, -1);
+    const prevSewa = totalNominal(filterPeriode(transaksi, mode, prevAnchor));
+    const prevLain = filterItemTanggal(pemasukanLain, mode, prevAnchor).reduce(
+      (s, p) => s + Number(p.nominal || 0),
+      0
+    );
+    const prevKeluar = filterItemTanggal(pengeluaran, mode, prevAnchor).reduce(
+      (s, p) => s + Number(p.nominal || 0),
+      0
+    );
+    return prevSewa + prevLain - prevKeluar;
+  }, [transaksi, pemasukanLain, pengeluaran, mode, anchor]);
+
+  const perubahan = labaSebelumnya === null ? null : persenPerubahan(labaRugi, labaSebelumnya);
+  const grafik = useMemo(
+    () => buatGrafikLabaRugi(transaksi, pemasukanLain, pengeluaran, mode, anchor),
+    [transaksi, pemasukanLain, pengeluaran, mode, anchor]
+  );
+
+  const tersaringSewa = useMemo(() => {
     const q = cari.trim().toLowerCase();
-    return terfilter.filter((t) => {
+    return terfilterSewa.filter((t) => {
       const nama = (t.nama_penghuni || t.penghuni?.nama_lengkap || '').toLowerCase();
       const kamar = (t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '').toLowerCase();
       return nama.includes(q) || kamar.includes(q) || (t.periode || '').toLowerCase().includes(q);
     });
-  }, [terfilter, cari]);
+  }, [terfilterSewa, cari]);
 
-  const baris = tersaring.slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN);
+  const barisSewa = tersaringSewa.slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN);
 
-  // Data baris terstruktur yang identik untuk Excel (.xlsx) maupun Cetak PDF
-  const barisLaporanTerstruktur = useMemo(
+  // Data terstruktur untuk Ekspor Excel & PDF
+  const barisPemasukanExport = useMemo(() => {
+    const rows: {
+      no: number;
+      tanggal: string;
+      sumber: string;
+      keterangan: string;
+      pokok: number;
+      denda: number;
+      total: number;
+    }[] = tersaringSewa.map((t, idx) => {
+      const pokok = Number(t.nominal || 0);
+      const denda = Number(t.denda || 0);
+      const nama = t.nama_penghuni || t.penghuni?.nama_lengkap || '-';
+      const kmr = t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-';
+      return {
+        no: idx + 1,
+        tanggal: tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo),
+        sumber: 'Sewa Kamar',
+        keterangan: `${nama} (Kamar ${kmr}) — ${t.periode || '-'}`,
+        pokok,
+        denda,
+        total: pokok + denda,
+      };
+    });
+
+    terfilterMasukLain.forEach((p) => {
+      const nom = Number(p.nominal || 0);
+      rows.push({
+        no: rows.length + 1,
+        tanggal: tglAngka(p.tanggal),
+        sumber: 'Pemasukan Lain',
+        keterangan: p.keterangan,
+        pokok: nom,
+        denda: 0,
+        total: nom,
+      });
+    });
+
+    return rows;
+  }, [tersaringSewa, terfilterMasukLain]);
+
+  const barisPengeluaranExport = useMemo(
     () =>
-      tersaring.map((t, idx) => {
-        const pokok = Number(t.nominal || 0);
-        const denda = Number(t.denda || 0);
-        return {
-          no: idx + 1,
-          tanggalBayar: tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo),
-          periode: t.periode || '-',
-          penghuni: t.nama_penghuni || t.penghuni?.nama_lengkap || '-',
-          nomorKamar: `Kamar ${t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}`,
-          pokok,
-          denda,
-          totalMasuk: pokok + denda,
-          status: t.status === 'lunas' ? 'Lunas' : t.status,
-        };
-      }),
-    [tersaring]
+      terfilterPengeluaran.map((p, idx) => ({
+        no: idx + 1,
+        tanggal: tglAngka(p.tanggal),
+        kategori: LABEL_KATEGORI[p.kategori] || p.kategori,
+        jenis:
+          p.sumber === 'keluhan'
+            ? 'Otomatis dari Keluhan'
+            : p.is_rutin
+              ? 'Templat Rutin Bulanan'
+              : 'Manual / Tak Terduga',
+        keterangan: p.keterangan,
+        nominal: Number(p.nominal || 0),
+      })),
+    [terfilterPengeluaran]
   );
-
-  const ringkasanLaporan = useMemo(() => {
-    return barisLaporanTerstruktur.reduce(
-      (acc, r) => ({
-        pokok: acc.pokok + r.pokok,
-        denda: acc.denda + r.denda,
-        totalMasuk: acc.totalMasuk + r.totalMasuk,
-      }),
-      { pokok: 0, denda: 0, totalMasuk: 0 }
-    );
-  }, [barisLaporanTerstruktur]);
 
   const ubahPeriode: typeof ubah = (m, a) => {
     setHalaman(1);
     ubah(m, a);
   };
 
+  const bukaModalEdit = (item: PengeluaranItem) => {
+    setEditItem(item);
+    setEditNominal(String(Math.round(Number(item.nominal || 0))));
+    setEditKeterangan(item.keterangan);
+  };
+
+  const simpanEditPengeluaran = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editItem) return;
+    setMenyimpanEdit(true);
+    try {
+      await tagihanService.ubahPengeluaran(editItem.id, {
+        nominal: Number(editNominal || 0),
+        keterangan: editKeterangan.trim() || editItem.keterangan,
+      });
+      setEditItem(null);
+      await muatLaporan(true);
+    } catch (err) {
+      console.error('Gagal memperbarui pengeluaran', err);
+      alert('Gagal menyimpan perubahan pengeluaran.');
+    } finally {
+      setMenyimpanEdit(false);
+    }
+  };
+
+  const simpanPengeluaranBaru = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ketKeluarBaru.trim()) return;
+    setMenyimpanKeluar(true);
+    try {
+      await tagihanService.tambahPengeluaran({
+        tanggal: tglKeluarBaru,
+        kategori: katKeluarBaru,
+        keterangan: ketKeluarBaru.trim(),
+        nominal: Number(nomKeluarBaru || 0),
+      });
+      setModalPengeluaran(false);
+      setKetKeluarBaru('');
+      setNomKeluarBaru('');
+      await muatLaporan(true);
+    } catch (err) {
+      console.error('Gagal menambah pengeluaran', err);
+      alert('Gagal menyimpan pengeluaran baru.');
+    } finally {
+      setMenyimpanKeluar(false);
+    }
+  };
+
+  const hapusItemPengeluaran = async (item: PengeluaranItem) => {
+    if (item.readonly || item.is_rutin) return;
+    if (!window.confirm(`Hapus catatan pengeluaran "${item.keterangan}"?`)) return;
+    try {
+      await tagihanService.hapusPengeluaran(item.id);
+      await muatLaporan(true);
+    } catch (err) {
+      console.error('Gagal menghapus pengeluaran', err);
+      alert('Gagal menghapus data pengeluaran.');
+    }
+  };
+
+  const simpanPemasukanLainBaru = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ketMasukBaru.trim() || Number(nomMasukBaru || 0) <= 0) return;
+    setMenyimpanMasuk(true);
+    try {
+      await tagihanService.tambahPemasukanLain({
+        tanggal: tglMasukBaru,
+        keterangan: ketMasukBaru.trim(),
+        nominal: Number(nomMasukBaru || 0),
+      });
+      setModalMasukLain(false);
+      setKetMasukBaru('');
+      setNomMasukBaru('');
+      await muatLaporan(true);
+    } catch (err) {
+      console.error('Gagal menambah pemasukan lain', err);
+      alert('Gagal menyimpan pemasukan lain.');
+    } finally {
+      setMenyimpanMasuk(false);
+    }
+  };
+
+  const hapusItemPemasukanLain = async (item: PemasukanLainItem) => {
+    if (!window.confirm(`Hapus catatan pemasukan "${item.keterangan}"?`)) return;
+    try {
+      await tagihanService.hapusPemasukanLain(item.id);
+      await muatLaporan(true);
+    } catch (err) {
+      console.error('Gagal menghapus pemasukan lain', err);
+      alert('Gagal menghapus pemasukan lain.');
+    }
+  };
+
   const handleExportExcel = () => {
     setMenuCetakTerbuka(false);
     const teksPeriode = labelPeriode(mode, anchor);
     const tanggalCetak = tglAngka(hariIniISO());
+    const wb = XLSX.utils.book_new();
 
-    const aoa: (string | number)[][] = [
-      ['LAPORAN KEUANGAN PEMASUKAN SEWA - KOS PUTRA RAFFASYA'],
+    // Sheet 1: Ringkasan Laba Rugi
+    const wsRingkasan = XLSX.utils.aoa_to_sheet([
+      ['LAPORAN LABA RUGI & ARUS KAS - KOS PUTRA RAFFASYA'],
       [`Periode: ${teksPeriode}`],
-      [`Dicetak pada: ${tanggalCetak} | Total Transaksi: ${barisLaporanTerstruktur.length}`],
+      [`Dicetak pada: ${tanggalCetak}`],
       [],
-      [
-        'No',
-        'Tanggal Bayar',
-        'Periode',
-        'Penghuni',
-        'Nomor Kamar',
-        'Pokok Sewa (Rp)',
-        'Denda (Rp)',
-        'Total Nominal Masuk (Rp)',
-        'Status',
-      ],
-      ...barisLaporanTerstruktur.map((r) => [
+      ['Komponen Keuangan', 'Nominal (Rp)'],
+      ['Pemasukan Sewa Kamar (Lunas)', totalSewa],
+      ['Pemasukan Lain di Luar Sewa', totalMasukLain],
+      ['TOTAL PEMASUKAN', totalPemasukan],
+      ['TOTAL PENGELUARAN (Rutin, Perbaikan & Tak Terduga)', totalPengeluaran],
+      [isRugi ? 'RUGI BERSIH PERIODE INI' : 'LABA BERSIH PERIODE INI', labaRugi],
+    ]);
+    wsRingkasan['!cols'] = [{ wch: 52 }, { wch: 24 }];
+    wsRingkasan['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 1 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 1 } },
+    ];
+    XLSX.utils.book_append_sheet(wb, wsRingkasan, 'Ringkasan Laba Rugi');
+
+    // Sheet 2: Rincian Pemasukan
+    const wsMasuk = XLSX.utils.aoa_to_sheet([
+      ['RINCIAN PEMASUKAN - KOS PUTRA RAFFASYA'],
+      [`Periode: ${teksPeriode}`],
+      [],
+      ['No', 'Tanggal', 'Sumber', 'Keterangan', 'Pokok (Rp)', 'Denda (Rp)', 'Total Masuk (Rp)'],
+      ...barisPemasukanExport.map((r) => [
         r.no,
-        r.tanggalBayar,
-        r.periode,
-        r.penghuni,
-        r.nomorKamar,
+        r.tanggal,
+        r.sumber,
+        r.keterangan,
         r.pokok,
         r.denda,
-        r.totalMasuk,
-        r.status,
+        r.total,
       ]),
-      [
-        '',
-        '',
-        '',
-        '',
-        'TOTAL KESELURUHAN',
-        ringkasanLaporan.pokok,
-        ringkasanLaporan.denda,
-        ringkasanLaporan.totalMasuk,
-        '',
-      ],
-    ];
-
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [
+      ['', '', '', 'TOTAL PEMASUKAN', '', '', totalPemasukan],
+    ]);
+    wsMasuk['!cols'] = [
       { wch: 5 },
       { wch: 15 },
       { wch: 18 },
-      { wch: 24 },
+      { wch: 38 },
+      { wch: 16 },
       { wch: 14 },
-      { wch: 18 },
-      { wch: 15 },
-      { wch: 24 },
-      { wch: 12 },
+      { wch: 20 },
     ];
-    ws['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
-      { s: { r: 2, c: 0 }, e: { r: 2, c: 8 } },
-    ];
+    XLSX.utils.book_append_sheet(wb, wsMasuk, 'Rincian Pemasukan');
 
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Laporan Keuangan');
+    // Sheet 3: Rincian Pengeluaran
+    const wsKeluar = XLSX.utils.aoa_to_sheet([
+      ['RINCIAN PENGELUARAN - KOS PUTRA RAFFASYA'],
+      [`Periode: ${teksPeriode}`],
+      [],
+      ['No', 'Tanggal', 'Kategori', 'Jenis Pencatatan', 'Keterangan', 'Nominal (Rp)'],
+      ...barisPengeluaranExport.map((r) => [
+        r.no,
+        r.tanggal,
+        r.kategori,
+        r.jenis,
+        r.keterangan,
+        r.nominal,
+      ]),
+      ['', '', '', '', 'TOTAL PENGELUARAN', totalPengeluaran],
+    ]);
+    wsKeluar['!cols'] = [
+      { wch: 5 },
+      { wch: 15 },
+      { wch: 20 },
+      { wch: 24 },
+      { wch: 44 },
+      { wch: 20 },
+    ];
+    XLSX.utils.book_append_sheet(wb, wsKeluar, 'Rincian Pengeluaran');
+
     const slugPeriode = teksPeriode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    XLSX.writeFile(wb, `Laporan-Keuangan-Kos-Rafasya-${slugPeriode}.xlsx`);
+    XLSX.writeFile(wb, `Laporan-Laba-Rugi-Kos-Rafasya-${slugPeriode}.xlsx`);
   };
 
   const handleCetakPdf = () => {
@@ -241,14 +466,16 @@ export default function LaporanKeuangan() {
     );
   }
 
+  const labelJudulLaba = mode === 'bulan' ? 'Laba bulan ini' : `Laba ${namaSekarang[mode]}`;
+
   return (
     <div>
-      {/* === TAMPILAN WEB INTERAKTIF (DISEMBUNYIKAN SAAT CETAK PDF) === */}
+      {/* === TAMPILAN WEB INTERAKTIF === */}
       <div className="print:hidden">
         <PageHeader
           crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Laporan Keuangan' }]}
-          title="Laporan Keuangan"
-          subtitle="Ringkasan pemasukan sewa yang sudah diverifikasi pengurus."
+          title="Laporan Laba Rugi"
+          subtitle="Pemasukan sewa lunas dikurangi pengeluaran rutin bulanan, perbaikan keluhan, dan biaya tak terduga."
           action={
             <div ref={menuCetakRef} className="relative">
               <button
@@ -260,11 +487,23 @@ export default function LaporanKeuangan() {
               >
                 <PrinterIcon size={17} />
                 <span>Cetak / Simpan Laporan</span>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
               </button>
 
               {menuCetakTerbuka && (
-                <div className="absolute right-0 z-30 mt-2 w-60 overflow-hidden rounded-2xl border border-field-line bg-white py-1.5 shadow-xl">
+                <div className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-field-line bg-white py-1.5 shadow-xl">
                   <button
                     type="button"
                     onClick={handleExportExcel}
@@ -274,7 +513,7 @@ export default function LaporanKeuangan() {
                     <div>
                       <p className="text-xs font-bold text-ink">Simpan Excel (.xlsx)</p>
                       <p className="text-[11px] text-ink-soft">
-                        Format kolom &amp; baris siap olah
+                        3 sheet: Laba Rugi, Pemasukan &amp; Pengeluaran
                       </p>
                     </div>
                   </button>
@@ -287,7 +526,7 @@ export default function LaporanKeuangan() {
                     <div>
                       <p className="text-xs font-bold text-ink">Cetak / Simpan PDF</p>
                       <p className="text-[11px] text-ink-soft">
-                        Tabel resmi siap cetak / PDF
+                        Laporan resmi Laba Rugi siap cetak
                       </p>
                     </div>
                   </button>
@@ -301,62 +540,205 @@ export default function LaporanKeuangan() {
           <FilterPeriode mode={mode} anchor={anchor} onChange={ubahPeriode} />
         </div>
 
-        {adaPerkiraan && (
-          <p className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
-            Server belum mengirim tanggal pembayaran untuk sebagian transaksi, jadi tanggal jatuh
-            tempo dipakai sebagai perkiraan. Perbarui endpoint laporan di backend agar filter minggu,
-            bulan, dan tahun akurat.
-          </p>
-        )}
-
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_1.5fr]">
-          <section className="relative min-w-0 overflow-hidden rounded-2xl bg-kos-700 p-6 text-white">
-            <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full border border-white/10" />
-            <div className="relative flex items-start justify-between">
-              <div>
-                <p className="text-sm font-medium text-white/80">Total Pemasukan</p>
-                <span className="mt-1 inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
+        {/* Ringkasan Laba Bulan Ini + Grafik Garis Ganda */}
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-field-line bg-field p-6 lg:p-7">
+          <div className="flex flex-col gap-4 border-b border-field-line pb-5 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-ink-soft">{labelJudulLaba}</p>
+                <span className="rounded-md bg-cream px-2.5 py-0.5 text-xs font-semibold text-gerbang">
                   {labelPeriode(mode, anchor)}
                 </span>
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/15">
-                <TrendingUpIcon size={20} />
-              </span>
-            </div>
-            <p className="relative mt-3 text-4xl font-bold tracking-tight tabular-nums">
-              {rupiah(total)}
-            </p>
-            <p className="relative mt-3 border-t border-white/15 pt-3 text-xs text-white/75">
-              {terfilter.length} transaksi lunas
-              {perubahan !== null && (
-                <span className="font-semibold text-white">
-                  {' • '}
-                  {perubahan >= 0 ? '▲' : '▼'} {Math.abs(perubahan).toFixed(1).replace('.', ',')}%
-                  dari periode sebelumnya
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    isRugi ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800'
+                  }`}
+                >
+                  {isRugi ? 'Rugi Bersih' : 'Laba Bersih'}
                 </span>
+              </div>
+              <p
+                className={`mt-2 font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl ${
+                  isRugi ? 'text-[#9A6B16]' : 'text-emerald-700'
+                }`}
+              >
+                {isRugi ? `-${rupiah(Math.abs(labaRugi))}` : rupiah(labaRugi)}
+              </p>
+              {perubahan !== null && (
+                <p className="mt-1.5 text-xs text-ink-soft">
+                  <span
+                    className={`font-semibold ${perubahan >= 0 ? 'text-emerald-700' : 'text-[#9A6B16]'}`}
+                  >
+                    {perubahan >= 0 ? '▲' : '▼'} {Math.abs(perubahan).toFixed(1).replace('.', ',')}%
+                  </span>{' '}
+                  dibanding periode sebelumnya ({rupiah(labaSebelumnya || 0)})
+                </p>
               )}
-              {sebelumnya !== null && perubahan === null && total > 0 && ' • periode sebelumnya Rp 0'}
-            </p>
-          </section>
+            </div>
 
-          <section className="min-w-0 overflow-hidden rounded-2xl border border-field-line bg-field p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
+            <div className="grid grid-cols-2 gap-3 sm:min-w-[320px]">
+              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
+                  Total Pemasukan
+                </p>
+                <p className="mt-1 text-lg font-extrabold text-emerald-700 tabular-nums">
+                  {rupiah(totalPemasukan)}
+                </p>
+                <p className="text-[11px] text-emerald-900/70">
+                  {terfilterSewa.length} tagihan lunas
+                  {terfilterMasukLain.length > 0 ? ` + ${terfilterMasukLain.length} lain` : ''}
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 px-4 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">
+                  Total Pengeluaran
+                </p>
+                <p className="mt-1 text-lg font-extrabold text-[#9A6B16] tabular-nums">
+                  {rupiah(totalPengeluaran)}
+                </p>
+                <p className="text-[11px] text-amber-900/75">
+                  {terfilterPengeluaran.length} pos biaya
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-ink">
               <ChartIcon size={18} className="text-kos-600" /> {JUDUL_GRAFIK[mode]}
             </h2>
-            <GrafikPemasukan data={grafik} judul={JUDUL_GRAFIK[mode]} />
-          </section>
-        </div>
+            <GrafikLabaRugi data={grafik} judul={JUDUL_GRAFIK[mode]} />
+          </div>
+        </section>
 
-        <section className="mt-5 overflow-hidden rounded-2xl border border-field-line bg-field">
+        {/* === BAGIAN PENGELUARAN (TEMPLAT RUTIN + KELUHAN OTOMATIS + TAK TERDUGA) === */}
+        <section className="mt-6 overflow-hidden rounded-2xl border border-field-line bg-field">
+          <div className="flex flex-col gap-3 border-b border-field-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-bold text-ink">Rincian Pengeluaran</h2>
+              <p className="text-xs text-ink-soft">
+                Templat rutin bulanan (Gaji, WiFi, Listrik) dibuat otomatis; dana perbaikan dari
+                Keluhan masuk tanpa perlu ketik ulang.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTglKeluarBaru(hariIniISO());
+                setKatKeluarBaru('lainnya');
+                setKetKeluarBaru('');
+                setNomKeluarBaru('');
+                setModalPengeluaran(true);
+              }}
+              className={btnPrimary}
+            >
+              <PlusIcon size={16} />
+              <span>Tambah Pengeluaran</span>
+            </button>
+          </div>
+
+          {terfilterPengeluaran.length === 0 ? (
+            <EmptyState
+              icon={<ChartIcon size={26} />}
+              title="Belum ada pengeluaran pada rentang ini"
+              text="Pilih tampilan Bulan untuk melihat templat gaji pengurus, WiFi, dan listrik otomatis, atau tambahkan pengeluaran manual."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="tabel-lekat w-full">
+                <thead className="bg-cream/50">
+                  <tr>
+                    <th className={thCls}>Tanggal</th>
+                    <th className={thCls}>Kategori</th>
+                    <th className={thCls}>Keterangan</th>
+                    <th className={`${thCls} text-right`}>Nominal</th>
+                    <th className={`${thCls} text-right`}>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-field-line">
+                  {terfilterPengeluaran.map((item) => (
+                    <tr key={String(item.id)} className="transition hover:bg-cream/40">
+                      <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
+                        {tglAngka(item.tanggal)}
+                      </td>
+                      <td className={tdCls}>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-ink">
+                            {LABEL_KATEGORI[item.kategori] || item.kategori}
+                          </span>
+                          {item.is_rutin && (
+                            <span className="rounded-md bg-kos-50 px-2 py-0.5 text-[10.5px] font-semibold text-kos-700">
+                              Rutin Bulanan
+                            </span>
+                          )}
+                          {item.sumber === 'keluhan' && (
+                            <span className="rounded-md bg-amber-100/90 px-2 py-0.5 text-[10.5px] font-semibold text-amber-900">
+                              Otomatis dari Keluhan
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className={tdCls}>{item.keterangan}</td>
+                      <td className={`${tdCls} text-right font-bold text-[#9A6B16] tabular-nums`}>
+                        {rupiah(item.nominal)}
+                      </td>
+                      <td className={`${tdCls} text-right whitespace-nowrap`}>
+                        {item.readonly ? (
+                          <span className="text-[11px] text-ink-soft">Sinkron Keluhan</span>
+                        ) : (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => bukaModalEdit(item)}
+                              className="cursor-pointer rounded-lg border border-field-line bg-white px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-kos-600 hover:text-kos-700"
+                            >
+                              Ubah Nominal
+                            </button>
+                            {!item.is_rutin && (
+                              <button
+                                type="button"
+                                onClick={() => hapusItemPengeluaran(item)}
+                                title="Hapus pengeluaran"
+                                className="cursor-pointer rounded-lg p-1.5 text-ink-soft transition hover:bg-amber-50 hover:text-amber-900"
+                              >
+                                <TrashIcon size={15} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* === BAGIAN PEMASUKAN SEWA LUNAS + OPSI KECIL PEMASUKAN LAIN === */}
+        <section className="mt-6 overflow-hidden rounded-2xl border border-field-line bg-field">
           <div className="flex flex-col gap-3 border-b border-field-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-bold text-ink">Rincian Pemasukan Sewa</h2>
               <p className="text-xs text-ink-soft">
-                Tagihan berstatus Lunas pada{' '}
+                Otomatis dari tagihan lunas pada{' '}
                 {mode === 'semua' ? 'semua waktu' : labelPeriode(mode, anchor)}.
               </p>
             </div>
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setTglMasukBaru(hariIniISO());
+                  setKetMasukBaru('');
+                  setNomMasukBaru('');
+                  setModalMasukLain(true);
+                }}
+                className={btnOutline}
+              >
+                <PlusIcon size={15} />
+                <span>Pemasukan lain</span>
+              </button>
               <SearchInput
                 value={cari}
                 onChange={(v) => {
@@ -368,13 +750,13 @@ export default function LaporanKeuangan() {
             </div>
           </div>
 
-          {tersaring.length === 0 ? (
+          {tersaringSewa.length === 0 ? (
             <EmptyState
               icon={<ChartIcon size={26} />}
-              title="Tidak ada transaksi pada periode ini"
+              title="Tidak ada tagihan lunas pada periode ini"
               text={
                 transaksi.length === 0
-                  ? 'Transaksi akan muncul setelah pengurus menyetujui pembayaran.'
+                  ? 'Pemasukan sewa akan muncul otomatis setelah pengurus memverifikasi pembayaran.'
                   : 'Coba geser periode atau pilih rentang waktu lain.'
               }
             />
@@ -392,7 +774,7 @@ export default function LaporanKeuangan() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-field-line">
-                  {baris.map((t) => (
+                  {barisSewa.map((t) => (
                     <tr key={t.id} className="transition hover:bg-cream/40">
                       <td className={`${tdCls} whitespace-nowrap tabular-nums`}>
                         {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
@@ -404,28 +786,16 @@ export default function LaporanKeuangan() {
                       <td className={tdCls}>
                         Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}
                       </td>
-                      <td className={`${tdCls} text-right font-bold tabular-nums`}>
+                      <td className={`${tdCls} text-right font-bold text-emerald-700 tabular-nums`}>
                         <div>{rupiah(Number(t.nominal || 0) + Number(t.denda || 0))}</div>
                         {Number(t.denda || 0) > 0 && (
-                          <div className="text-[11px] font-medium text-orange-600">
+                          <div className="text-[11px] font-medium text-ink-soft">
                             Pokok {rupiah(t.nominal)} + denda {rupiah(t.denda || 0)}
                           </div>
                         )}
                       </td>
                       <td className={tdCls}>
-                        <div className="flex flex-col items-start gap-1">
-                          <StatusPill status={t.status} />
-                          {t.status_perpanjangan === 'disetujui' && t.tanggal_perpanjangan && (
-                            <span
-                              title={
-                                t.alasan_perpanjangan || 'Dispensasi jatuh tempo disetujui pengurus'
-                              }
-                              className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700"
-                            >
-                              Dispensasi s/d {tglAngka(t.tanggal_perpanjangan)}
-                            </span>
-                          )}
-                        </div>
+                        <StatusPill status={t.status} />
                       </td>
                     </tr>
                   ))}
@@ -434,17 +804,210 @@ export default function LaporanKeuangan() {
             </div>
           )}
           <Pagination
-            total={tersaring.length}
+            total={tersaringSewa.length}
             page={halaman}
             perPage={PER_HALAMAN}
             onChange={setHalaman}
           />
+
+          {/* Daftar Pemasukan Lain di Luar Sewa (tampil ringkas jika ada) */}
+          {terfilterMasukLain.length > 0 && (
+            <div className="border-t border-field-line bg-cream/35 px-5 py-4">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">
+                Pemasukan Lain di Luar Sewa ({terfilterMasukLain.length})
+              </p>
+              <ul className="divide-y divide-field-line rounded-xl border border-field-line bg-white">
+                {terfilterMasukLain.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{p.keterangan}</p>
+                      <p className="text-[11px] text-ink-soft">{tglAngka(p.tanggal)}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-emerald-700 tabular-nums">
+                        +{rupiah(p.nominal)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => hapusItemPemasukanLain(p)}
+                        title="Hapus pemasukan lain"
+                        className="cursor-pointer rounded-lg p-1 text-ink-soft hover:bg-amber-50 hover:text-amber-900"
+                      >
+                        <TrashIcon size={14} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       </div>
 
-      {/* === TAMPILAN CETAK PDF (TABEL KOLOM & BARIS IDENTIK DENGAN EXCEL) === */}
+      {/* === MODAL UBAH NOMINAL PENGELUARAN === */}
+      <Modal
+        open={Boolean(editItem)}
+        title={editItem?.is_rutin ? 'Ubah Nominal Pengeluaran Rutin' : 'Ubah Pengeluaran'}
+        onClose={() => setEditItem(null)}
+      >
+        <form onSubmit={simpanEditPengeluaran} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink">Keterangan Pos Biaya</label>
+            <input
+              type="text"
+              value={editKeterangan}
+              onChange={(e) => setEditKeterangan(e.target.value)}
+              disabled={editItem?.is_rutin}
+              className="w-full rounded-xl border border-field-line bg-cream/40 px-3.5 py-2.5 text-sm text-ink disabled:opacity-75"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink">Nominal (Rp)</label>
+            <input
+              type="number"
+              min={0}
+              step={1000}
+              value={editNominal}
+              onChange={(e) => setEditNominal(e.target.value)}
+              className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm font-bold text-ink tabular-nums focus:border-kos-600 focus:outline-none"
+              required
+              autoFocus
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setEditItem(null)} className={btnOutline}>
+              Batal
+            </button>
+            <button type="submit" disabled={menyimpanEdit} className={btnPrimary}>
+              {menyimpanEdit ? 'Menyimpan...' : 'Simpan Nominal'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* === MODAL TAMBAH PENGELUARAN TAK TERDUGA / MANUAL === */}
+      <Modal
+        open={modalPengeluaran}
+        title="Tambah Pengeluaran Manual"
+        onClose={() => setModalPengeluaran(false)}
+      >
+        <form onSubmit={simpanPengeluaranBaru} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-ink">Tanggal</label>
+              <input
+                type="date"
+                value={tglKeluarBaru}
+                onChange={(e) => setTglKeluarBaru(e.target.value)}
+                className="w-full rounded-xl border border-field-line bg-white px-3 py-2 text-sm text-ink"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-ink">Kategori</label>
+              <select
+                value={katKeluarBaru}
+                onChange={(e) => setKatKeluarBaru(e.target.value as KategoriPengeluaran)}
+                className="w-full rounded-xl border border-field-line bg-white px-3 py-2 text-sm text-ink"
+              >
+                <option value="lainnya">Tak Terduga / Lainnya</option>
+                <option value="listrik">Listrik Tambahan</option>
+                <option value="wifi">WiFi / Internet</option>
+                <option value="gaji_pengurus">Gaji / Bonus Pengurus</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink">Keterangan</label>
+            <input
+              type="text"
+              placeholder="Contoh: Sedot WC, beli token air, iuran sampah..."
+              value={ketKeluarBaru}
+              onChange={(e) => setKetKeluarBaru(e.target.value)}
+              className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm text-ink"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink">Nominal (Rp)</label>
+            <input
+              type="number"
+              min={1}
+              step={1000}
+              placeholder="Contoh: 150000"
+              value={nomKeluarBaru}
+              onChange={(e) => setNomKeluarBaru(e.target.value)}
+              className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm font-bold text-ink tabular-nums"
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setModalPengeluaran(false)} className={btnOutline}>
+              Batal
+            </button>
+            <button type="submit" disabled={menyimpanKeluar} className={btnPrimary}>
+              {menyimpanKeluar ? 'Menyimpan...' : 'Simpan Pengeluaran'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* === MODAL TAMBAH PEMASUKAN LAIN === */}
+      <Modal
+        open={modalMasukLain}
+        title="Tambah Pemasukan Lain (Di Luar Sewa)"
+        onClose={() => setModalMasukLain(false)}
+      >
+        <form onSubmit={simpanPemasukanLainBaru} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink">Tanggal</label>
+            <input
+              type="date"
+              value={tglMasukBaru}
+              onChange={(e) => setTglMasukBaru(e.target.value)}
+              className="w-full rounded-xl border border-field-line bg-white px-3 py-2 text-sm text-ink"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink">Keterangan Pemasukan</label>
+            <input
+              type="text"
+              placeholder="Contoh: Biaya ganti kunci hilang, titip kendaraan..."
+              value={ketMasukBaru}
+              onChange={(e) => setKetMasukBaru(e.target.value)}
+              className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm text-ink"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink">Nominal (Rp)</label>
+            <input
+              type="number"
+              min={1}
+              step={1000}
+              placeholder="Contoh: 50000"
+              value={nomMasukBaru}
+              onChange={(e) => setNomMasukBaru(e.target.value)}
+              className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm font-bold text-ink tabular-nums"
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setModalMasukLain(false)} className={btnOutline}>
+              Batal
+            </button>
+            <button type="submit" disabled={menyimpanMasuk} className={btnPrimary}>
+              {menyimpanMasuk ? 'Menyimpan...' : 'Simpan Pemasukan'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* === TAMPILAN CETAK PDF RESMI (LABA RUGI + PEMASUKAN + PENGELUARAN) === */}
       <div className="hidden text-black print:block">
-        <div className="mb-5 border-b-2 border-slate-900 pb-3">
+        <div className="mb-4 border-b-2 border-slate-900 pb-3">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
@@ -458,97 +1021,150 @@ export default function LaporanKeuangan() {
               </p>
             </div>
             <div className="text-right text-xs text-slate-700">
-              <p className="font-bold text-slate-900">LAPORAN PEMASUKAN SEWA</p>
+              <p className="font-bold text-slate-900">LAPORAN LABA RUGI &amp; ARUS KAS</p>
               <p className="mt-0.5">
                 Periode: <span className="font-semibold">{labelPeriode(mode, anchor)}</span>
               </p>
-              <p>
-                Dicetak: {tglAngka(hariIniISO())} •{' '}
-                {barisLaporanTerstruktur.length} transaksi
-              </p>
-              {cari.trim() && <p className="text-[11px] text-slate-500">Filter: &ldquo;{cari.trim()}&rdquo;</p>}
+              <p>Dicetak: {tglAngka(hariIniISO())}</p>
             </div>
           </div>
         </div>
 
-        <table className="w-full border-collapse border border-slate-400 text-[11px]">
+        {/* Ringkasan Laba Rugi PDF */}
+        <table className="mb-5 w-full border-collapse border border-slate-400 text-xs">
           <thead>
             <tr className="bg-slate-100">
-              <th className="border border-slate-400 px-2 py-1.5 text-center font-bold">No</th>
-              <th className="border border-slate-400 px-2 py-1.5 text-left font-bold">
-                Tanggal Bayar
+              <th className="border border-slate-400 px-3 py-1.5 text-left font-bold">
+                Ringkasan Laba Rugi ({labelPeriode(mode, anchor)})
               </th>
-              <th className="border border-slate-400 px-2 py-1.5 text-left font-bold">Periode</th>
-              <th className="border border-slate-400 px-2 py-1.5 text-left font-bold">Penghuni</th>
-              <th className="border border-slate-400 px-2 py-1.5 text-left font-bold">
-                Nomor Kamar
+              <th className="border border-slate-400 px-3 py-1.5 text-right font-bold">
+                Nominal
               </th>
-              <th className="border border-slate-400 px-2 py-1.5 text-right font-bold">
-                Pokok Sewa
-              </th>
-              <th className="border border-slate-400 px-2 py-1.5 text-right font-bold">Denda</th>
-              <th className="border border-slate-400 px-2 py-1.5 text-right font-bold">
-                Total Nominal Masuk
-              </th>
-              <th className="border border-slate-400 px-2 py-1.5 text-center font-bold">Status</th>
             </tr>
           </thead>
           <tbody>
-            {barisLaporanTerstruktur.length === 0 ? (
+            <tr>
+              <td className="border border-slate-400 px-3 py-1">
+                Total Pemasukan (Sewa Lunas &amp; Pemasukan Lain)
+              </td>
+              <td className="border border-slate-400 px-3 py-1 text-right font-semibold tabular-nums">
+                {rupiah(totalPemasukan)}
+              </td>
+            </tr>
+            <tr>
+              <td className="border border-slate-400 px-3 py-1">
+                Total Pengeluaran (Rutin, Perbaikan &amp; Tak Terduga)
+              </td>
+              <td className="border border-slate-400 px-3 py-1 text-right font-semibold tabular-nums">
+                {rupiah(totalPengeluaran)}
+              </td>
+            </tr>
+            <tr className="bg-slate-100 font-bold">
+              <td className="border border-slate-400 px-3 py-1.5">
+                {isRugi ? 'RUGI BERSIH' : 'LABA BERSIH'}
+              </td>
+              <td className="border border-slate-400 px-3 py-1.5 text-right tabular-nums">
+                {isRugi ? `-${rupiah(Math.abs(labaRugi))}` : rupiah(labaRugi)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Tabel Pemasukan PDF */}
+        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
+          I. Rincian Pemasukan
+        </p>
+        <table className="mb-5 w-full border-collapse border border-slate-400 text-[11px]">
+          <thead>
+            <tr className="bg-slate-100">
+              <th className="border border-slate-400 px-2 py-1 text-center font-bold">No</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Tanggal</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Sumber</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Keterangan</th>
+              <th className="border border-slate-400 px-2 py-1 text-right font-bold">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {barisPemasukanExport.length === 0 ? (
               <tr>
-                <td
-                  colSpan={9}
-                  className="border border-slate-400 px-3 py-4 text-center text-slate-500"
-                >
-                  Tidak ada transaksi pada periode ini.
+                <td colSpan={5} className="border border-slate-400 px-3 py-3 text-center text-slate-500">
+                  Tidak ada pemasukan pada periode ini.
                 </td>
               </tr>
             ) : (
-              barisLaporanTerstruktur.map((r) => (
+              barisPemasukanExport.map((r) => (
                 <tr key={r.no} className="break-inside-avoid">
-                  <td className="border border-slate-400 px-2 py-1 text-center tabular-nums">
-                    {r.no}
-                  </td>
-                  <td className="border border-slate-400 px-2 py-1 whitespace-nowrap tabular-nums">
-                    {r.tanggalBayar}
-                  </td>
-                  <td className="border border-slate-400 px-2 py-1 capitalize">{r.periode}</td>
-                  <td className="border border-slate-400 px-2 py-1">{r.penghuni}</td>
-                  <td className="border border-slate-400 px-2 py-1">{r.nomorKamar}</td>
-                  <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">
-                    {rupiah(r.pokok)}
-                  </td>
-                  <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">
-                    {rupiah(r.denda)}
-                  </td>
+                  <td className="border border-slate-400 px-2 py-1 text-center tabular-nums">{r.no}</td>
+                  <td className="border border-slate-400 px-2 py-1 whitespace-nowrap tabular-nums">{r.tanggal}</td>
+                  <td className="border border-slate-400 px-2 py-1">{r.sumber}</td>
+                  <td className="border border-slate-400 px-2 py-1">{r.keterangan}</td>
                   <td className="border border-slate-400 px-2 py-1 text-right font-semibold tabular-nums">
-                    {rupiah(r.totalMasuk)}
+                    {rupiah(r.total)}
                   </td>
-                  <td className="border border-slate-400 px-2 py-1 text-center">{r.status}</td>
                 </tr>
               ))
             )}
           </tbody>
           <tfoot>
             <tr className="bg-slate-100 font-bold">
-              <td colSpan={5} className="border border-slate-400 px-2 py-1.5 text-right">
-                TOTAL KESELURUHAN
+              <td colSpan={4} className="border border-slate-400 px-2 py-1 text-right">
+                TOTAL PEMASUKAN
               </td>
-              <td className="border border-slate-400 px-2 py-1.5 text-right tabular-nums">
-                {rupiah(ringkasanLaporan.pokok)}
+              <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">
+                {rupiah(totalPemasukan)}
               </td>
-              <td className="border border-slate-400 px-2 py-1.5 text-right tabular-nums">
-                {rupiah(ringkasanLaporan.denda)}
-              </td>
-              <td className="border border-slate-400 px-2 py-1.5 text-right tabular-nums">
-                {rupiah(ringkasanLaporan.totalMasuk)}
-              </td>
-              <td className="border border-slate-400 px-2 py-1.5" />
             </tr>
           </tfoot>
         </table>
 
-        <div className="mt-8 flex justify-end text-xs text-slate-800">
+        {/* Tabel Pengeluaran PDF */}
+        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
+          II. Rincian Pengeluaran
+        </p>
+        <table className="w-full border-collapse border border-slate-400 text-[11px]">
+          <thead>
+            <tr className="bg-slate-100">
+              <th className="border border-slate-400 px-2 py-1 text-center font-bold">No</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Tanggal</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Kategori</th>
+              <th className="border border-slate-400 px-2 py-1 text-left font-bold">Keterangan</th>
+              <th className="border border-slate-400 px-2 py-1 text-right font-bold">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {barisPengeluaranExport.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="border border-slate-400 px-3 py-3 text-center text-slate-500">
+                  Tidak ada pengeluaran pada periode ini.
+                </td>
+              </tr>
+            ) : (
+              barisPengeluaranExport.map((r) => (
+                <tr key={r.no} className="break-inside-avoid">
+                  <td className="border border-slate-400 px-2 py-1 text-center tabular-nums">{r.no}</td>
+                  <td className="border border-slate-400 px-2 py-1 whitespace-nowrap tabular-nums">{r.tanggal}</td>
+                  <td className="border border-slate-400 px-2 py-1">{r.kategori}</td>
+                  <td className="border border-slate-400 px-2 py-1">{r.keterangan}</td>
+                  <td className="border border-slate-400 px-2 py-1 text-right font-semibold tabular-nums">
+                    {rupiah(r.nominal)}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="bg-slate-100 font-bold">
+              <td colSpan={4} className="border border-slate-400 px-2 py-1 text-right">
+                TOTAL PENGELUARAN
+              </td>
+              <td className="border border-slate-400 px-2 py-1 text-right tabular-nums">
+                {rupiah(totalPengeluaran)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div className="mt-7 flex justify-end text-xs text-slate-800">
           <div className="w-56 text-center">
             <p>Pekanbaru, {tglAngka(hariIniISO())}</p>
             <p className="font-semibold">Pemilik Kos Putra Raffasya</p>
