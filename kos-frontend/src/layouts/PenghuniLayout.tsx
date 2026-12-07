@@ -1,4 +1,3 @@
-import LinkWhatsAppPengurus from "../components/common/LinkWhatsAppPengurus";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import type { UserProfile } from "../types/auth";
@@ -78,10 +77,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         onLogout={onLogout}
       >
         <Outlet />
-        <p className="mt-10 text-center text-xs text-ink-soft print:hidden">
-          Butuh bantuan? <LinkWhatsAppPengurus label="Hubungi pengurus kos" pesan="Halo Pengurus Kos Putra Raffasya, saya membutuhkan bantuan." /> atau kirim laporan lewat menu
-          Keluhan.
-        </p>
       </PortalFrame>
       <UbahPasswordModal
         open={ubahPwOpen}
