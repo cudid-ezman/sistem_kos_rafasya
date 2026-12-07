@@ -173,6 +173,18 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
               Lihat lokasi
             </a>
           </div>
+          {role === "pemilik" && (
+            <p className="mt-5 text-sm text-white/75">
+              Mau cek uang masuk dan keluar?{" "}
+              <Link
+                to="/dashboard/laporan"
+                onClick={onLanjut}
+                className="font-semibold text-white underline decoration-emas decoration-2 underline-offset-[5px]"
+              >
+                Buka laporan keuangan
+              </Link>
+            </p>
+          )}
           {role === "pengurus" && (
             <p className="mt-5 text-sm text-white/75">
               Mau langsung cek kamar?{" "}

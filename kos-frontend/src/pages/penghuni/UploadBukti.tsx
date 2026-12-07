@@ -130,7 +130,7 @@ export default function UploadBukti() {
           </h2>
 
           <div className="overflow-hidden rounded-2xl border border-field-line">
-            <div className="bg-red-700 px-5 py-3 text-white">
+            <div className="bg-gerbang px-5 py-3 text-white">
               <div className="flex items-center justify-between">
                 <span className="text-xl font-extrabold">QRIS</span>
                 <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">● GPN</span>
