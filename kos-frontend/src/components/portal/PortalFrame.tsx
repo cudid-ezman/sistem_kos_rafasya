@@ -200,9 +200,9 @@ export default function PortalFrame({
 
       {/* Navigasi bawah (ponsel) */}
       <nav
-        aria-label="Menu utama"
-        className="fixed inset-x-3 bottom-3 z-40 flex rounded-2xl bg-gerbang p-1.5 lg:hidden print:hidden"
-      >
+  aria-label="Menu utama"
+  className="fixed inset-x-3 bottom-3 z-40 flex rounded-2xl border border-field-line bg-white p-1.5 shadow-[0_8px_24px_-8px_rgba(27,29,25,0.18)] lg:hidden print:hidden"
+>
         {nav.map((n) => (
           <NavLink
             key={n.to}
@@ -217,7 +217,7 @@ export default function PortalFrame({
             <n.icon size={20} />
             <span className="max-w-full truncate px-1">{n.short}</span>
             {!!n.badge && n.badge > 0 && (
-              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emas px-1 text-[10px] font-bold text-gerbang ring-2 ring-gerbang">
+              <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emas px-1 text-[10px] font-bold text-gerbang ring-2 ring-white">
                 {n.badge}
               </span>
             )}

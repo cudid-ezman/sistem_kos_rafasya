@@ -20,7 +20,7 @@ export default function AuthLayout({ children, wide = false, showHelp = true }: 
         <KosIllustration className="mx-auto mt-6 block w-full max-w-sm" />
       </header>
 
-      {/* Panel kiri */}
+      {/* Panel kiri (desktop) */}
       <aside
         className="relative hidden overflow-hidden bg-hijau-tua text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[55%] lg:flex-col"
       >
@@ -46,20 +46,25 @@ export default function AuthLayout({ children, wide = false, showHelp = true }: 
         </div>
       </aside>
 
-      {/* Panel kanan */}
+      {/* Panel kanan (form) */}
       <main className="relative -mt-3 flex flex-1 flex-col items-center rounded-t-3xl bg-page px-4 py-8 lg:mt-0 lg:min-h-screen lg:rounded-none lg:py-6">
         <div className="flex w-full flex-1 items-center justify-center">
           <div
-            className={`w-full rounded-2xl border border-field-line bg-white p-6 sm:p-8 ${
-              wide ? 'max-w-[520px]' : 'max-w-[460px]'
-            }`}
-          >
+  className={`w-full rounded-2xl border border-field-line bg-white/70 backdrop-blur-md p-6 sm:p-8 shadow-[0_8px_32px_-8px_rgba(18,21,18,0.12)] ${
+    wide ? 'max-w-[520px]' : 'max-w-[460px]'
+  }`}
+>
             {children}
           </div>
         </div>
 
         <footer className="mt-6 text-center text-xs text-ink-soft">
-          {showHelp && <p className="mb-1">Butuh bantuan?{' '}<LinkWhatsAppPengurus pesan="Halo Pengurus Kos Putra Raffasya, saya butuh bantuan untuk masuk ke sistem kos." /></p>}
+          {showHelp && (
+            <p className="mb-1">
+              Butuh bantuan?{' '}
+              <LinkWhatsAppPengurus pesan="Halo Pengurus Kos Putra Raffasya, saya butuh bantuan untuk masuk ke sistem kos." />
+            </p>
+          )}
           <p>© 2026 Kost Putra Raffasya</p>
         </footer>
       </main>

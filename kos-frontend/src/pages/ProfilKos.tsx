@@ -158,12 +158,11 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
               {tarif.termasuk}.
             </p>
 
-            <div className="mt-8">
-              <button type="button" onClick={lanjut} className={tombolEmas}>
-                {labelTombol}
-              </button>
-            </div>
-
+            <div className="mt-8 hidden sm:block">
+  <button type="button" onClick={lanjut} className={tombolEmas}>
+    {labelTombol}
+  </button>
+</div>
             {role === "pemilik" && (
               <p className="mt-5 text-sm text-white/75">
                 Mau cek uang masuk dan keluar?{" "}
@@ -300,7 +299,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
           )}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed bottom-24 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition hover:scale-110 hover:bg-green-600 sm:bottom-6"
+          className="fixed bottom-28 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition hover:scale-110 hover:bg-green-600 sm:bottom-6"
           aria-label="Chat pengurus di WhatsApp"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7">
