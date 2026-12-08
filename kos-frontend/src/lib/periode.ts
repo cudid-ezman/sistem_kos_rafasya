@@ -282,3 +282,59 @@ export function buatGrafikLabaRugi(
     };
   });
 }
+
+
+/** Pembulatan "rapi" ke atas (1, 2, 2,5, 5 × 10^n) supaya sumbu grafik berisi angka bulat. */
+export function batasAtasRapi(nilai: number): number {
+  if (nilai <= 0) return 100_000;
+  const pangkat = 10 ** Math.floor(Math.log10(nilai));
+  const bagian = nilai / pangkat;
+  const langkah = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((l) => bagian <= l) ?? 10;
+  return langkah * pangkat;
+}
+
+/**
+ * Catatan jujur untuk grafik per bulan yang baru punya satu bulan data.
+ * Mengembalikan null bila datanya cukup untuk dibandingkan antarbulan.
+ */
+export function catatanDataBaru(data: TitikGrafikLabaRugi[], mode: ModePeriode): string | null {
+  if (mode !== 'semua' && mode !== 'tahun') return null;
+  const berisi = data.filter((d) => d.pemasukan > 0 || d.pengeluaran > 0);
+  if (berisi.length !== 1) return null;
+  return `Data baru terkumpul sejak ${berisi[0].sub.split(' ')[0]}`;
+}
+
+/** Tanggal paling awal di seluruh catatan pemasukan dan pengeluaran (null bila belum ada data). */
+export function awalPencatatan(transaksi: TransaksiLaporan[], pengeluaran: PengeluaranItem[]): Date | null {
+  const waktu = [
+    ...transaksi.map((t) => tanggalTransaksi(t).getTime()),
+    ...pengeluaran.map((p) => parseTanggal(p.tanggal).getTime()),
+  ].filter((n) => !Number.isNaN(n));
+  return waktu.length ? new Date(Math.min(...waktu)) : null;
+}
+
+/**
+ * Konteks pendek di bawah angka selisih, supaya angka negatif tidak terbaca sebagai kerugian
+ * padahal bulannya belum selesai atau pencatatannya baru mulai.
+ */
+export function catatanSelisih(
+  mode: ModePeriode,
+  anchor: Date,
+  transaksi: TransaksiLaporan[],
+  pengeluaran: PengeluaranItem[]
+): string | null {
+  const catatan: string[] = [];
+  if (mode !== 'semua' && periodeMemuatHariIni(mode, anchor)) {
+    catatan.push(`${mode === 'tahun' ? 'Tahun' : mode === 'minggu' ? 'Minggu' : 'Bulan'} ini masih berjalan, pemasukan masih bisa bertambah.`);
+  }
+  const awal = awalPencatatan(transaksi, pengeluaran);
+  if (awal) {
+    const bulanIniSistem = new Date();
+    const selisihBulan =
+      (bulanIniSistem.getFullYear() - awal.getFullYear()) * 12 + (bulanIniSistem.getMonth() - awal.getMonth());
+    if (selisihBulan <= 1) {
+      catatan.push(`Pencatatan baru dimulai ${BULAN[awal.getMonth()]} ${awal.getFullYear()}.`);
+    }
+  }
+  return catatan.length ? catatan.join(' ') : null;
+}

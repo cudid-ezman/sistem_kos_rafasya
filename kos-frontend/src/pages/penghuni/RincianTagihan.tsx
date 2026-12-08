@@ -147,8 +147,8 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: 'Tagihan Saya', to: '/dashboard/tagihan-saya' }, { label: 'Lihat Rincian' }]}
-        title="Rincian Tagihan"
+        crumbs={[{ label: 'Tagihan saya', to: '/dashboard/tagihan-saya' }, { label: 'Lihat rincian' }]}
+        title="Rincian tagihan"
         badge={<StatusPill status={t.status} />}
         subtitle="Informasi detail tagihan sewa kamar dan status verifikasi pembayaran."
         action={
@@ -163,7 +163,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
         <section className="overflow-hidden rounded-2xl border border-field-line bg-field">
           <Atap tone={t.status === 'ditolak' || (hari > 0 && t.status !== 'lunas') ? 'aksen' : 'tenang'} />
           <div className="flex items-center justify-between border-b border-field-line px-6 py-4">
-            <h2 className="text-base font-bold text-ink">Rincian Biaya Sewa</h2>
+            <h2 className="text-base font-bold text-ink">Rincian biaya sewa</h2>
             <span className="rounded-full bg-kos-100/60 px-3 py-1 text-xs font-semibold text-kos-700 capitalize">{t.periode}</span>
           </div>
 
@@ -256,7 +256,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
               <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-5">
                 <div className="flex items-center gap-2 text-rose-700">
                   <XCircleIcon size={20} />
-                  <h3 className="font-bold">Alasan Verifikasi Ditolak</h3>
+                  <h3 className="font-bold">Alasan verifikasi ditolak</h3>
                 </div>
                 <blockquote className="mt-3 rounded-2xl bg-white/80 p-4 text-sm leading-relaxed text-ink">
                   “{buktiTagihan.find((b) => b.status === 'ditolak')?.catatan_penolakan ||
@@ -276,7 +276,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
               <div className="flex items-center gap-2 text-emerald-700">
                 <CheckCircleIcon size={20} />
-                <h3 className="font-bold">Pembayaran Telah Diverifikasi</h3>
+                <h3 className="font-bold">Pembayaran telah diverifikasi</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-ink">
                 Transaksi pembayaran sewa {t.periode} telah diverifikasi dan dinyatakan sah
@@ -297,10 +297,10 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
               <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
                 <div className="flex items-center gap-2 text-sky-700">
                   <ClockIcon size={20} />
-                  <h3 className="font-bold">Pembayaran Sedang Diperiksa</h3>
+                  <h3 className="font-bold">Pembayaran sedang diperiksa</h3>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-ink">
-                  Bukti pembayaran yang kamu unggah sedang diverifikasi oleh Pengurus Kos Rafasya. Proses verifikasi
+                  Bukti pembayaran yang kamu unggah sedang diverifikasi oleh Pengurus Kos Raffasya. Proses verifikasi
                   membutuhkan waktu maksimal 1x24 jam kerja.
                 </p>
               </div>
@@ -341,10 +341,9 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
 
           {bolehAjukanDispensasi && (
             <div className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
-              <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-ink">Butuh Kelonggaran Waktu Bayar?</h3>
+                  <h3 className="text-sm font-bold text-ink">Butuh kelonggaran waktu bayar?</h3>
                   <p className="mt-1 text-xs leading-relaxed text-ink-soft">
                     Ajukan pengunduran jatuh tempo maksimal <strong>7 hari</strong> ({tglPendek(minPerpanjangan)} –{' '}
                     {tglPendek(maksPerpanjangan)}) jika ada kendala mendesak.
@@ -382,7 +381,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                     </p>
                   </div>
                   <div>
-                    <label htmlFor="alasan-perpanjangan" className="mb-1 block text-xs font-semibold text-ink">Alasan Pengunduran</label>
+                    <label htmlFor="alasan-perpanjangan" className="mb-1 block text-xs font-semibold text-ink">Alasan pengunduran</label>
                     <textarea
                       id="alasan-perpanjangan"
                       required
@@ -413,17 +412,16 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
 
           {bisaUpload && (
             <div className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
-              <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
               <div className="flex gap-3">
                 <Link to={`/dashboard/tagihan-saya/${t.id}/upload`} className={`${btnPrimary} flex-1`}>
-                  <UploadCloudIcon size={17} /> Upload Bukti
+                  <UploadCloudIcon size={17} /> Unggah bukti
                 </Link>
                 <Link to="/dashboard/tagihan-saya" className={btnOutline}>
                   Kembali
                 </Link>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-                Tombol Upload Bukti tampil jika status Belum Dibayar atau Ditolak. Bukti pembayaran baru yang kamu unggah
+                Tombol Unggah bukti tampil jika status belum dibayar atau ditolak. Bukti pembayaran baru yang kamu unggah
                 akan diverifikasi ulang oleh Pengurus dalam waktu maksimal 1x24 jam.
               </p>
             </div>
@@ -437,7 +435,6 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
 function BuktiKartu({ b, judul }: { b: import('../../types/kos').BuktiPembayaran; judul: string }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
-      <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-ink">{judul}</h3>
         <StatusPill status={b.status === 'diterima' ? 'lunas' : b.status} />

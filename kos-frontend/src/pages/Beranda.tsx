@@ -5,7 +5,7 @@ import type { BuktiPembayaran, Kamar, Keluhan, Tagihan } from '../types/kos';
 import { kamarService } from '../services/kamarService';
 import { tagihanService } from '../services/tagihanService';
 import { keluhanService } from '../services/keluhanService';
-import { periodeSekarang, rupiah, statusTampil, tglAngka, tglPendek, totalTagihan } from '../lib/format';
+import { namaRapi, periodeSekarang, rupiah, statusTampil, tglAngka, tglPendek, totalTagihan } from '../lib/format';
 import StatusPill from '../components/portal/StatusPill';
 import { Skeleton } from '../components/portal/Skeleton';
 import { btnPrimary } from '../components/portal/buttons';
@@ -259,7 +259,7 @@ function BerandaPengurus({ nama }: { nama: string }) {
                   </IkonKotak>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">
-                      {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
+                      {namaRapi(t.nama_penghuni || t.penghuni?.nama_lengkap) || '-'}
                     </p>
                     <p className="text-xs text-ink-soft">
                       Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'} • Jatuh tempo {tglPendek(t.jatuh_tempo)}
@@ -296,7 +296,7 @@ function BerandaPengurus({ nama }: { nama: string }) {
                     <ShieldCheckIcon size={19} />
                   </IkonKotak>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{b.nama_penghuni || '-'}</p>
+                    <p className="truncate text-sm font-semibold text-ink">{namaRapi(b.nama_penghuni) || '-'}</p>
                     <p className="text-xs text-ink-soft capitalize">
                       Kamar {b.nomor_kamar || '-'} • {b.periode_tagihan} • {tglAngka(b.tanggal_bayar)}
                     </p>
@@ -342,7 +342,7 @@ function BerandaPengurus({ nama }: { nama: string }) {
 }
 
 export default function Beranda({ user }: Props) {
-  const nama = user.nama_lengkap || user.username;
+  const nama = namaRapi(user.nama_lengkap || user.username);
   if ((user.role || '').toLowerCase() === 'pemilik') return <BerandaPemilik nama={nama} />;
   return <BerandaPengurus nama={nama} />;
 }

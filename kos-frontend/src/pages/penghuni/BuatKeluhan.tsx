@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Atap } from '../../components/admin/DashboardParts';
 import { Link, useNavigate } from 'react-router-dom';
 import { keluhanService } from '../../services/keluhanService';
 import { extractMessages } from '../../services/authService';
@@ -74,14 +73,13 @@ export default function BuatKeluhan() {
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: 'Keluhan', to: '/dashboard/keluhan-saya' }, { label: 'Buat Keluhan' }]}
-        title="Buat Keluhan"
+        crumbs={[{ label: 'Keluhan', to: '/dashboard/keluhan-saya' }, { label: 'Buat keluhan' }]}
+        title="Buat keluhan"
         subtitle="Sampaikan kendala fasilitas agar segera ditangani pengurus."
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <form onSubmit={submit} noValidate className="overflow-hidden rounded-2xl border border-field-line bg-field p-5 sm:p-8">
-        <Atap className="-mx-5 -mt-5 mb-5 shrink-0 sm:-mx-8 sm:-mt-8 sm:mb-8" />
         {galat && (
           <div role="alert" className="mb-6 flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
             <WarningIcon size={18} className="shrink-0" />
@@ -103,13 +101,13 @@ export default function BuatKeluhan() {
               onChange={(e) => setKategoriId(e.target.value)}
               className={`${fieldCls} h-12 ${kategoriId ? '' : 'text-slate-400'} ${galat && !kategoriId ? 'border-rose-300' : ''}`}
             >
-              <option value="">Pilih Kategori...</option>
+              <option value="">Pilih kategori...</option>
               {kategori.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.nama}
                 </option>
               ))}
-              <option value={KATEGORI_BARU}>+ Buat Kategori Baru...</option>
+              <option value={KATEGORI_BARU}>+ Buat kategori baru...</option>
             </select>
 
             {isCustom && (
@@ -173,7 +171,6 @@ export default function BuatKeluhan() {
       </form>
 
       <aside className="overflow-hidden rounded-2xl border border-field-line bg-cream/50 p-5 lg:sticky lg:top-40">
-        <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
         <h2 className="text-base font-bold text-ink">Biar cepat ditangani</h2>
         <ul className="mt-3 space-y-3 text-sm leading-relaxed text-ink-soft">
           <li>Sebut lokasinya dengan jelas, misalnya kamar mandi kamar A12 atau lorong blok A.</li>

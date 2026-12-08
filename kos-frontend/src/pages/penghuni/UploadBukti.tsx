@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { Atap } from '../../components/admin/DashboardParts';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { tagihanService } from '../../services/tagihanService';
@@ -114,17 +113,16 @@ export default function UploadBukti() {
     <div>
       <PageHeader
         crumbs={[
-          { label: 'Tagihan Saya', to: '/dashboard/tagihan-saya' },
-          { label: 'Upload Bukti' },
+          { label: 'Tagihan saya', to: '/dashboard/tagihan-saya' },
+          { label: 'Unggah bukti' },
         ]}
-        title="Upload Bukti Pembayaran"
+        title="Unggah bukti pembayaran"
         subtitle="Kirimkan bukti pembayaran QRIS untuk diperiksa pengurus."
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_1fr]">
         {/* QRIS */}
         <section className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
-          <Atap className="-mx-5 -mt-5 mb-5 shrink-0" />
           <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
             <QrIcon size={19} className="text-kos-600" /> Bayar dengan QRIS
           </h2>
@@ -134,7 +132,7 @@ export default function UploadBukti() {
             {!qrisError ? (
               <img
                 src={QRIS_SRC}
-                alt="Kode QRIS pembayaran Kos Rafasya"
+                alt="Kode QRIS pembayaran Kos Raffasya"
                 onError={() => setQrisError(true)}
                 className="mx-auto aspect-square w-full max-w-[260px] rounded-lg object-contain"
               />
@@ -150,7 +148,7 @@ export default function UploadBukti() {
           </div>
 
           {!qrisError && (
-            <a href={QRIS_SRC} download="QRIS-Kos-Rafasya.png" className={`${btnOutline} mt-4 w-full`}>
+            <a href={QRIS_SRC} download="QRIS-Kos-Raffasya.png" className={`${btnOutline} mt-4 w-full`}>
               <DownloadIcon size={17} /> Unduh QRIS
             </a>
           )}
@@ -193,7 +191,6 @@ export default function UploadBukti() {
 
         {/* Form */}
         <form onSubmit={submit} className="overflow-hidden rounded-2xl border border-field-line bg-field p-5 sm:p-6" noValidate>
-          <Atap className="-mx-5 -mt-5 mb-5 shrink-0 sm:-mx-6 sm:-mt-6 sm:mb-6" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-field-line pb-4">
             <p className="flex items-center gap-2 text-sm text-ink-soft">
               Periode Tagihan:
@@ -206,7 +203,7 @@ export default function UploadBukti() {
             <div role="alert" className="mt-5 flex gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
               <WarningIcon size={19} className="mt-0.5 shrink-0" />
               <div className="flex-1">
-                <p className="font-bold">Gagal Mengunggah Bukti Pembayaran</p>
+                <p className="font-bold">Gagal mengunggah bukti pembayaran</p>
                 <p className="mt-0.5 text-[13px] leading-relaxed">{galat}</p>
               </div>
               <button type="button" onClick={() => setGalat(null)} aria-label="Tutup pesan" className="cursor-pointer self-start opacity-70 hover:opacity-100">

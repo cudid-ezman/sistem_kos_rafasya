@@ -66,7 +66,7 @@ export default function UbahPasswordModal({ open, onClose }: Props) {
     <Modal
       open={open}
       onClose={handleClose}
-      title="Ubah Kata Sandi"
+      title="Ubah kata sandi"
       description="Ganti kata sandi awal Anda dengan kata sandi pribadi yang lebih aman."
       size="sm"
     >

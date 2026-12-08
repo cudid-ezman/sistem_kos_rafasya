@@ -9,7 +9,9 @@ import PortalFrame, { type PortalNavItem } from "../components/portal/PortalFram
 import {
   ChartIcon,
   DoorIcon,
+  GridIcon,
   InfoCircleIcon,
+  LockIcon,
   LogoutIcon,
   MenuHomeIcon,
   MenuIcon,
@@ -22,7 +24,7 @@ import {
 import type { BuktiPembayaran, Keluhan, Tagihan } from "../types/kos";
 import AdminNotificationBell from "../components/admin/AdminNotificationBell";
 import { BrandName, LogoMark } from "../components/brand/BrandLogo";
-import { inisial } from "../lib/format";
+import { inisial, namaRapi } from "../lib/format";
 
 interface Props {
   user: UserProfile;
@@ -57,6 +59,16 @@ function GearNavIcon({ size = 19 }: { size?: number }) {
   );
 }
 
+function LainnyaNavIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="19" cy="12" r="1.2" />
+    </svg>
+  );
+}
+
 export default function DashboardLayout({ user, onLogout }: Props) {
   const location = useLocation();
   const role = (user.role || "").toLowerCase();
@@ -67,6 +79,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
   const [drawer, setDrawer] = useState(false);
   const [ubahPwOpen, setUbahPwOpen] = useState(false);
   const [akunBuka, setAkunBuka] = useState(false);
+  const [lainnyaBuka, setLainnyaBuka] = useState(false);
   const [tagihanList, setTagihanList] = useState<Tagihan[]>([]);
   const [buktiList, setBuktiList] = useState<BuktiPembayaran[]>([]);
   const [keluhanList, setKeluhanList] = useState<Keluhan[]>([]);
@@ -105,21 +118,22 @@ export default function DashboardLayout({ user, onLogout }: Props) {
   }, [location.pathname, isSuperadmin, isPenghuni]);
 
   useEffect(() => {
-    if (!drawer && !akunBuka) return;
+    if (!drawer && !akunBuka && !lainnyaBuka) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setDrawer(false);
         setAkunBuka(false);
+        setLainnyaBuka(false);
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [drawer, akunBuka]);
+  }, [drawer, akunBuka, lainnyaBuka]);
 
   // Penghuni memakai portalnya sendiri
   if (isPenghuni) return <Navigate to="/dashboard/beranda" replace />;
 
-  const nama = user.nama_lengkap || user.username;
+  const nama = namaRapi(user.nama_lengkap || user.username);
 
   /* ───────── Pemilik: kerangka ponsel yang sama dengan penghuni ───────── */
   if (isPemilik) {
@@ -142,8 +156,8 @@ export default function DashboardLayout({ user, onLogout }: Props) {
       },
       {
         to: "/dashboard/keluhan-pemilik",
-        label: "Pengajuan perbaikan",
-        short: "Perbaikan",
+        label: "Keluhan",
+        short: "Keluhan",
         icon: WarningIcon,
         badge: menungguPemilik,
       },
@@ -455,6 +469,49 @@ export default function DashboardLayout({ user, onLogout }: Props) {
     </div>
   );
 
+  /* ───────── Navigasi bawah pengurus (ponsel) ───────── */
+  const isPengurus = !isSuperadmin;
+  const navBawah = [
+    { to: "/dashboard", label: "Beranda", icon: MenuHomeIcon, end: true, badge: 0 },
+    { to: "/dashboard/tagihan", label: "Tagihan", icon: ReceiptIcon, end: false, badge: 0 },
+    { to: "/dashboard/verifikasi", label: "Verifikasi", icon: ShieldCheckIcon, end: false, badge: antrean },
+    { to: "/dashboard/keluhan", label: "Keluhan", icon: WarningIcon, end: false, badge: keluhanAktif },
+  ];
+  const tabKamar = paramUrl.get("tab") === "denah" ? "denah" : "daftar";
+  const itemLainnya = [
+    {
+      to: "/dashboard/kamar",
+      label: "Daftar kamar",
+      icon: DoorIcon,
+      aktif: location.pathname === "/dashboard/kamar" && tabKamar === "daftar",
+    },
+    {
+      to: "/dashboard/kamar?tab=denah",
+      label: "Denah kamar",
+      icon: GridIcon,
+      aktif: location.pathname === "/dashboard/kamar" && tabKamar === "denah",
+    },
+    {
+      to: "/dashboard/penghuni",
+      label: "Penghuni",
+      icon: UsersIcon,
+      aktif: location.pathname.startsWith("/dashboard/penghuni"),
+    },
+    {
+      to: "/dashboard/informasi-kelola",
+      label: "Pusat informasi",
+      icon: InfoCircleIcon,
+      aktif: location.pathname.startsWith("/dashboard/informasi-kelola"),
+    },
+    {
+      to: "/dashboard/pengaturan",
+      label: "Pengaturan",
+      icon: GearNavIcon,
+      aktif: location.pathname.startsWith("/dashboard/pengaturan"),
+    },
+  ];
+  const lainnyaAktif = itemLainnya.some((i) => i.aktif);
+
   return (
     <ToastProvider>
       <div className="min-h-screen w-full bg-page lg:grid lg:grid-cols-[264px_minmax(0,1fr)] print:block">
@@ -475,38 +532,115 @@ export default function DashboardLayout({ user, onLogout }: Props) {
           <header className="sticky top-0 z-40 border-b border-field-line bg-page print:hidden">
             <div className="flex h-16 items-center justify-between px-4 lg:px-8">
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setDrawer(true)}
-                  aria-label="Buka menu"
-                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-cream/60 lg:hidden"
-                >
-                  <MenuIcon />
-                </button>
+                {isSuperadmin && (
+                  <button
+                    type="button"
+                    onClick={() => setDrawer(true)}
+                    aria-label="Buka menu"
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-cream/60 lg:hidden"
+                  >
+                    <MenuIcon />
+                  </button>
+                )}
                 <LogoMark size={34} className="shrink-0 lg:hidden" />
-                <span className="text-sm font-medium text-ink-soft">
-                  Sistem Manajemen Kos Rafasya
+                <span className="flex items-baseline gap-1.5">
+                  <BrandName className="text-[18px] text-gerbang" />
+                  <span className="text-sm font-medium text-ink-soft">
+                    · {roleLabel}
+                  </span>
                 </span>
               </div>
-              <AdminNotificationBell
-                user={user}
-                tagihan={tagihanList}
-                bukti={buktiList}
-                keluhan={keluhanList}
-              />
+              <div className="flex items-center gap-1.5">
+                <AdminNotificationBell
+                  user={user}
+                  tagihan={tagihanList}
+                  bukti={buktiList}
+                  keluhan={keluhanList}
+                />
+                {isPengurus && (
+                  <div className="relative z-50 lg:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setAkunBuka((v) => !v)}
+                      aria-haspopup="menu"
+                      aria-expanded={akunBuka}
+                      aria-label="Menu akun"
+                      className="flex h-10 cursor-pointer items-center rounded-lg px-1 transition hover:bg-cream/70 focus-visible:outline-2 focus-visible:outline-kos-600"
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-kos-100 text-xs font-bold text-kos-700">
+                        {inisial(nama)}
+                      </span>
+                    </button>
+                    {akunBuka && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-40"
+                          onClick={() => setAkunBuka(false)}
+                          aria-hidden="true"
+                        />
+                        <div
+                          role="menu"
+                          className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-field-line bg-white p-2 shadow-xl motion-safe:animate-[pop-in_.16s_ease-out]"
+                        >
+                          <div className="px-3 pb-2.5 pt-2">
+                            <p className="truncate text-sm font-semibold text-ink">{nama}</p>
+                            <p className="text-xs text-ink-soft">{roleLabel}</p>
+                          </div>
+                          <div className="border-t border-field-line pt-1">
+                            <Link
+                              to="/selamat-datang"
+                              state={{ dari: location.pathname + location.search }}
+                              role="menuitem"
+                              onClick={() => setAkunBuka(false)}
+                              className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink transition hover:bg-cream/60"
+                            >
+                              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-ink-soft">
+                                <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" />
+                                <circle cx="12" cy="9.5" r="2.5" />
+                              </svg>
+                              Profil dan lokasi kos
+                            </Link>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setAkunBuka(false);
+                                setUbahPwOpen(true);
+                              }}
+                              className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink transition hover:bg-cream/60"
+                            >
+                              <LockIcon size={17} className="text-ink-soft" /> Ubah sandi
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={onLogout}
+                              className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium text-terracotta transition hover:bg-terracotta/10"
+                            >
+                              <LogoutIcon size={17} /> Keluar
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
           <main
             id="konten"
-            className="mx-auto max-w-[1240px] px-4 pb-12 pt-6 lg:px-8 lg:pt-8 print:p-0"
+            className={`mx-auto max-w-[1240px] px-4 pt-6 lg:px-8 lg:pb-12 lg:pt-8 print:p-0 ${
+              isPengurus ? "pb-32" : "pb-12"
+            }`}
           >
             <Outlet />
           </main>
         </div>
 
-        {/* Drawer (layar kecil) */}
-        {drawer && (
+        {/* Drawer (layar kecil, hanya superadmin) */}
+        {drawer && isSuperadmin && (
           <div
             className="fixed inset-0 z-[70] lg:hidden print:hidden"
             role="dialog"
@@ -533,6 +667,88 @@ export default function DashboardLayout({ user, onLogout }: Props) {
               {akun}
             </div>
           </div>
+        )}
+
+        {/* Navigasi bawah pengurus (ponsel) */}
+        {isPengurus && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-5 bg-page lg:hidden print:hidden"
+            />
+            <nav
+              aria-label="Menu utama"
+              className="fixed inset-x-3 bottom-3 z-40 flex rounded-2xl border border-field-line bg-white p-1.5 shadow-[0_8px_24px_-8px_rgba(27,29,25,0.18)] lg:hidden print:hidden"
+            >
+              {navBawah.map((n) => (
+                <NavLink
+                  key={n.to}
+                  to={n.to}
+                  end={n.end}
+                  onClick={() => setLainnyaBuka(false)}
+                  className={({ isActive }) =>
+                    `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
+                      isActive ? "bg-kos-600 text-white" : "text-ink-soft"
+                    }`
+                  }
+                >
+                  <n.icon size={20} />
+                  <span className="max-w-full truncate px-1">{n.label}</span>
+                  {n.badge > 0 && (
+                    <span className="absolute right-[18%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emas px-1 text-[10px] font-bold text-gerbang ring-2 ring-white">
+                      {n.badge}
+                    </span>
+                  )}
+                </NavLink>
+              ))}
+              <button
+                type="button"
+                onClick={() => setLainnyaBuka((v) => !v)}
+                aria-haspopup="dialog"
+                aria-expanded={lainnyaBuka}
+                className={`relative flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
+                  lainnyaAktif || lainnyaBuka ? "bg-kos-600 text-white" : "text-ink-soft"
+                }`}
+              >
+                <LainnyaNavIcon size={20} />
+                <span className="max-w-full truncate px-1">Lainnya</span>
+              </button>
+            </nav>
+
+            {lainnyaBuka && (
+              <div
+                className="fixed inset-0 z-[70] lg:hidden print:hidden"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Menu lainnya"
+              >
+                <div
+                  className="absolute inset-0 bg-gerbang/50 backdrop-blur-sm"
+                  onClick={() => setLainnyaBuka(false)}
+                />
+                <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl motion-safe:animate-[pop-in_.18s_ease-out]">
+                  <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-field-line" />
+                  <p className="px-2 pb-2 text-xs font-semibold text-ink-soft">Menu lainnya</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {itemLainnya.map((i) => (
+                      <Link
+                        key={i.to}
+                        to={i.to}
+                        onClick={() => setLainnyaBuka(false)}
+                        aria-current={i.aktif ? "page" : undefined}
+                        className={`flex flex-col items-center gap-1.5 rounded-xl px-2 py-3.5 text-center text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
+                          i.aktif ? "bg-kos-600 text-white" : "bg-cream/60 text-ink hover:bg-cream"
+                        }`}
+                      >
+                        <i.icon size={22} />
+                        {i.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         <UbahPasswordModal

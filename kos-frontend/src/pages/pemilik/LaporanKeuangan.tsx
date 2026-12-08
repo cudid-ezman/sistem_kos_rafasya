@@ -6,9 +6,11 @@ import type {
   PengeluaranItem,
   TransaksiLaporan,
 } from '../../types/kos';
-import { hariIniISO, rupiah, tglAngka } from '../../lib/format';
+import { hariIniISO, namaRapi, rupiah, tglAngka } from '../../lib/format';
 import {
   buatGrafikLabaRugi,
+  catatanDataBaru,
+  catatanSelisih,
   filterItemTanggal,
   filterPeriode,
   geser,
@@ -159,6 +161,12 @@ export default function LaporanKeuangan() {
     [transaksi, pengeluaran, mode, anchor]
   );
 
+  const catatanGrafik = useMemo(() => catatanDataBaru(grafik, mode), [grafik, mode]);
+  const konteksSelisih = useMemo(
+    () => catatanSelisih(mode, anchor, transaksi, pengeluaran),
+    [mode, anchor, transaksi, pengeluaran]
+  );
+
   const tersaringSewa = useMemo(() => {
     const q = cari.trim().toLowerCase();
     return terfilterSewa.filter((t) => {
@@ -176,7 +184,7 @@ export default function LaporanKeuangan() {
       tersaringSewa.map((t, idx) => {
         const pokok = Number(t.nominal || 0);
         const denda = Number(t.denda || 0);
-        const nama = t.nama_penghuni || t.penghuni?.nama_lengkap || '-';
+        const nama = namaRapi(t.nama_penghuni || t.penghuni?.nama_lengkap) || '-';
         const kmr = t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-';
         return {
           no: idx + 1,
@@ -370,7 +378,7 @@ export default function LaporanKeuangan() {
     XLSX.utils.book_append_sheet(wb, wsKeluar, 'Rincian Pengeluaran');
 
     const slugPeriode = teksPeriode.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    XLSX.writeFile(wb, `Laporan-Laba-Rugi-Kos-Rafasya-${slugPeriode}.xlsx`);
+    XLSX.writeFile(wb, `Laporan-Laba-Rugi-Kos-Raffasya-${slugPeriode}.xlsx`);
   };
 
   const handleCetakPdf = () => {
@@ -401,7 +409,8 @@ export default function LaporanKeuangan() {
     );
   }
 
-  const labelJudulLaba = mode === 'bulan' ? 'Laba bulan ini' : `Laba ${namaSekarang[mode]}`;
+  const labelJudulLaba =
+    mode === 'semua' ? 'Selisih seluruh waktu' : `Selisih ${namaSekarang[mode]}`;
 
   return (
     <div>
@@ -484,25 +493,24 @@ export default function LaporanKeuangan() {
                 <span className="rounded-md bg-cream px-2.5 py-0.5 text-xs font-semibold text-gerbang">
                   {labelPeriode(mode, anchor)}
                 </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    isRugi ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800'
-                  }`}
-                >
-                  {isRugi ? 'Rugi Bersih' : 'Laba Bersih'}
-                </span>
+                {isRugi && (
+                  <span className="rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-bold text-gerbang">
+                    Pengeluaran lebih besar dari pemasukan
+                  </span>
+                )}
               </div>
               <p
-                className={`mt-2 font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl ${
-                  isRugi ? 'text-[#9A6B16]' : 'text-emerald-700'
+                className={`mt-2 whitespace-nowrap font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl ${
+                  isRugi ? 'text-ink' : 'text-emerald-700'
                 }`}
               >
-                {isRugi ? `-${rupiah(Math.abs(labaRugi))}` : rupiah(labaRugi)}
+                {isRugi ? `−${rupiah(Math.abs(labaRugi))}` : rupiah(labaRugi)}
               </p>
+              {konteksSelisih && <p className="mt-1.5 max-w-md text-xs text-ink-soft">{konteksSelisih}</p>}
               {perubahan !== null && (
                 <p className="mt-1.5 text-xs text-ink-soft">
                   <span
-                    className={`font-semibold ${perubahan >= 0 ? 'text-emerald-700' : 'text-[#9A6B16]'}`}
+                    className={`font-semibold ${perubahan >= 0 ? 'text-emerald-700' : 'text-amber-800'}`}
                   >
                     {perubahan >= 0 ? '▲' : '▼'} {Math.abs(perubahan).toFixed(1).replace('.', ',')}%
                   </span>{' '}
@@ -511,28 +519,20 @@ export default function LaporanKeuangan() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:min-w-[320px]">
-              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
-                  Total Pemasukan
-                </p>
-                <p className="mt-1 text-lg font-extrabold text-emerald-700 tabular-nums">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:min-w-[420px]">
+              <div className="min-w-0 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-3">
+                <p className="text-xs font-semibold text-emerald-800">Total pemasukan</p>
+                <p className="mt-1 whitespace-nowrap text-lg font-extrabold text-emerald-700 tabular-nums">
                   {rupiah(totalPemasukan)}
                 </p>
-                <p className="text-[11px] text-emerald-900/70">
-                  {terfilterSewa.length} tagihan lunas
-                </p>
+                <p className="text-[11px] text-emerald-900/70">{terfilterSewa.length} tagihan lunas</p>
               </div>
-              <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 px-4 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">
-                  Total Pengeluaran
-                </p>
-                <p className="mt-1 text-lg font-extrabold text-[#9A6B16] tabular-nums">
+              <div className="min-w-0 rounded-xl border border-amber-300/80 bg-amber-50/70 px-4 py-3">
+                <p className="text-xs font-semibold text-amber-900">Total pengeluaran</p>
+                <p className="mt-1 whitespace-nowrap text-lg font-extrabold text-[#9A6B16] tabular-nums">
                   {rupiah(totalPengeluaran)}
                 </p>
-                <p className="text-[11px] text-amber-900/75">
-                  {terfilterPengeluaran.length} pos biaya
-                </p>
+                <p className="text-[11px] text-amber-900/75">{terfilterPengeluaran.length} pos biaya</p>
               </div>
             </div>
           </div>
@@ -541,7 +541,7 @@ export default function LaporanKeuangan() {
             <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-ink">
               <ChartIcon size={18} className="text-kos-600" /> {JUDUL_GRAFIK[mode]}
             </h2>
-            <GrafikLabaRugi data={grafik} judul={JUDUL_GRAFIK[mode]} />
+            <GrafikLabaRugi data={grafik} judul={JUDUL_GRAFIK[mode]} catatan={catatanGrafik} />
           </div>
         </section>
 
@@ -746,7 +746,7 @@ export default function LaporanKeuangan() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-ink">
-                          {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
+                          {namaRapi(t.nama_penghuni || t.penghuni?.nama_lengkap) || '-'}
                         </p>
                         <p className="mt-0.5 text-xs text-ink-soft capitalize">
                           Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'} • {t.periode}
@@ -794,7 +794,7 @@ export default function LaporanKeuangan() {
                         </td>
                         <td className={`${tdCls} font-semibold capitalize`}>{t.periode}</td>
                         <td className={tdCls}>
-                          {t.nama_penghuni || t.penghuni?.nama_lengkap || '-'}
+                          {namaRapi(t.nama_penghuni || t.penghuni?.nama_lengkap) || '-'}
                         </td>
                         <td className={tdCls}>
                           Kamar {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || '-'}

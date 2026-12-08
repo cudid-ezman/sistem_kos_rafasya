@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { informasiService } from "../../services/informasiService";
 import type { InformasiItem, Tagihan } from "../../types/kos";
@@ -24,9 +24,7 @@ import {
   CheckCircleIcon,
   ClockIcon,
   InfoCircleIcon,
-  ReceiptIcon,
   WifiIcon,
-  WrenchIcon,
 } from "../../components/portal/icons";
 
 const PERLU_BAYAR = ["belum_dibayar", "ditolak", "terlambat"];
@@ -43,35 +41,6 @@ function sapaan(jam: number) {
   if (jam < 15) return "Selamat siang";
   if (jam < 18) return "Selamat sore";
   return "Selamat malam";
-}
-
-function Tile({
-  to,
-  ikon,
-  judul,
-  teks,
-}: {
-  to: string;
-  ikon: ReactNode;
-  judul: string;
-  teks: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="group flex items-center gap-3 rounded-2xl border border-field-line bg-field p-3.5 transition hover:border-kos-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
-    >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cream text-gerbang transition group-hover:bg-kos-600 group-hover:text-white">
-        {ikon}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-bold text-ink">{judul}</span>
-        <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-ink-soft sm:text-xs">
-          {teks}
-        </span>
-      </span>
-    </Link>
-  );
 }
 
 export default function BerandaPenghuni() {
@@ -204,7 +173,7 @@ export default function BerandaPenghuni() {
                   to={`/dashboard/tagihan-saya/${terdekat.id}/upload`}
                   className={`${btnPrimary} flex-1`}
                 >
-                  Bayar sekarang
+                  Unggah bukti
                 </Link>
                 <Link
                   to={`/dashboard/tagihan-saya/${terdekat.id}`}
@@ -248,7 +217,6 @@ export default function BerandaPenghuni() {
           aria-label="Kamar"
           className="flex flex-col overflow-hidden rounded-2xl border border-hijau-tua/30 lg:col-start-1 lg:row-start-1"
         >
-          <Atap tone="aksen" />
           <div className="flex flex-1 flex-col bg-hijau-tua p-3">
             <div className="flex flex-1 flex-col justify-between rounded-lg border border-cream/30 p-4">
               <p className="text-sm text-cream/70">Kamarmu</p>
@@ -266,7 +234,7 @@ export default function BerandaPenghuni() {
                   {fasilitas.map((f, idx) => (
                     <li
                       key={`${f}-${idx}`}
-                      className="rounded-md bg-cream px-2 py-1 text-xs font-semibold capitalize text-gerbang"
+                      className="rounded-md bg-cream px-2 py-1 text-xs font-semibold text-gerbang first-letter:uppercase"
                     >
                       {f}
                     </li>
@@ -277,35 +245,12 @@ export default function BerandaPenghuni() {
           </div>
         </section>
 
-        {/* Pintasan */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-start-1 lg:row-start-2">
-          <Tile
-            to="/dashboard/tagihan-saya"
-            ikon={<ReceiptIcon size={20} />}
-            judul="Tagihan"
-            teks="Riwayat dan bukti bayar"
-          />
-          <Tile
-            to="/dashboard/keluhan-saya/baru"
-            ikon={<WrenchIcon size={20} />}
-            judul="Lapor"
-            teks="Ada yang rusak? Kabari kami"
-          />
-          <Tile
-            to="/dashboard/informasi"
-            ikon={<InfoCircleIcon size={20} />}
-            judul="Info kos"
-            teks={info.length > 0 ? "Wifi, aturan, jam gerbang" : "Belum ada info dari pengurus"}
-          />
-        </div>
-
         {/* Informasi */}
         {info.length > 0 && (
           <section
             aria-label="Informasi kos"
-            className={`${panelCls} lg:col-span-2`}
+            className={`${panelCls} lg:col-start-1 lg:row-start-2`}
           >
-            <Atap />
             <div className="flex items-center justify-between border-b border-field-line px-5 py-3.5">
               <h2 className="text-base font-bold text-ink">Yang perlu kamu tahu</h2>
               <Link
@@ -315,7 +260,7 @@ export default function BerandaPenghuni() {
                 Semua info <ArrowRightIcon size={14} />
               </Link>
             </div>
-            <ul className="grid divide-y divide-field-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <ul className="divide-y divide-field-line">
               {info.slice(0, 3).map((i) => {
                 const Ikon = IKON_INFO[i.ikon] ?? BookIcon;
                 return (
@@ -346,7 +291,6 @@ export default function BerandaPenghuni() {
             aria-label="Keluhan aktif"
             className={`${panelCls} lg:col-start-2 lg:row-start-2`}
           >
-            <Atap />
             <div className="flex items-center justify-between border-b border-field-line px-5 py-3.5">
               <h2 className="text-base font-bold text-ink">Keluhan yang berjalan</h2>
               <Link

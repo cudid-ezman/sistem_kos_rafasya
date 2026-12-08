@@ -7,6 +7,7 @@ import NotificationBell from "../components/portal/NotificationBell";
 import UbahPasswordModal from "../components/portal/UbahPasswordModal";
 import PortalFrame, { type PortalNavItem } from "../components/portal/PortalFrame";
 import { usePortal } from "../components/portal/portalContext";
+import { namaRapi } from "../lib/format";
 import {
   InfoCircleIcon,
   MenuHomeIcon,
@@ -56,7 +57,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     },
   ];
 
-  const nama = user.nama_lengkap || user.username;
+  const nama = namaRapi(user.nama_lengkap || user.username);
   const infoKamar = kamar
     ? [`Kamar ${kamar.nomor}`, kamar.blok && `Blok ${kamar.blok}`, kamar.tipe]
         .filter(Boolean)

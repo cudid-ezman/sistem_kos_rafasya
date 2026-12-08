@@ -12,6 +12,26 @@ export const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'A
 export const rupiah = (n: number | string | null | undefined) =>
   'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 
+/** Angka berpemisah titik tanpa awalan Rp (untuk sumbu grafik dan kartu sempit). */
+export const angkaID = (n: number | string | null | undefined) => Math.round(Number(n) || 0).toLocaleString('id-ID');
+
+/**
+ * Nama orang dengan huruf awal kapital di tiap kata ("om ade" -> "Om Ade").
+ * Nama yang sudah bercampur huruf besar-kecil (mis. "McDonald") tidak diubah selain huruf awalnya.
+ */
+export function namaRapi(nama?: string | null): string {
+  const n = (nama ?? '').trim().replace(/\s+/g, ' ');
+  if (!n) return '';
+  const seragam = n === n.toLowerCase() || n === n.toUpperCase();
+  return n
+    .split(' ')
+    .map((kata) => {
+      const dasar = seragam ? kata.toLowerCase() : kata;
+      return dasar.replace(/(^|[-'’.])(\p{L})/gu, (_, pemisah: string, huruf: string) => pemisah + huruf.toUpperCase());
+    })
+    .join(' ');
+}
+
 /** Parse "YYYY-MM-DD" (atau ISO datetime) sebagai tanggal lokal, tanpa geser zona waktu. */
 export function parseTanggal(iso: string): Date {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);

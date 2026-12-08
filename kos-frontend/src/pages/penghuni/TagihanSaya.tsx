@@ -94,15 +94,15 @@ export default function TagihanSaya() {
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Tagihan Saya' }]}
-        title="Tagihan Saya"
+        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Tagihan saya' }]}
+        title="Tagihan saya"
         subtitle="Kelola riwayat tagihan sewa kamar kos dan konfirmasi status pembayaranmu secara berkala."
       />
 
       {/* Ringkasan */}
       <section className={panelCls} aria-label="Ringkasan tagihan">
         <Atap tone={ditolak > 0 || adaDenda ? 'aksen' : 'tenang'} />
-        <div className="grid lg:grid-cols-[1.5fr_1fr]">
+        <div>
           <div className="bg-cream p-6 lg:p-8">
             <p className="text-sm font-medium text-gerbang/70">Total yang harus dibayar</p>
             {harusBayar.length > 0 ? (
@@ -111,12 +111,12 @@ export default function TagihanSaya() {
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   {terdekat && (
                     <Link to={`/dashboard/tagihan-saya/${terdekat.id}/upload`} className={btnPrimary}>
-                      Bayar sekarang
+                      Unggah bukti
                     </Link>
                   )}
                   {ditolak > 0 && (
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-gerbang px-2.5 py-1.5 text-xs font-semibold text-cream">
-                      {ditolak} bukti ditolak, upload ulang
+                      {ditolak} bukti ditolak, unggah ulang
                     </span>
                   )}
                   {adaDenda && <span className="text-[13px] text-gerbang/75">Sudah termasuk denda keterlambatan</span>}
@@ -133,13 +133,13 @@ export default function TagihanSaya() {
             )}
           </div>
 
-          <dl className="divide-y divide-field-line border-t border-field-line lg:border-l lg:border-t-0">
-            <div className="p-6">
-              <dt className="text-sm text-ink-soft">Jatuh tempo berikutnya</dt>
-              <dd className={`mt-1 font-display text-2xl font-bold ${terlambatHari > 0 ? 'text-amber-800' : 'text-ink'}`}>
+          <dl className="grid grid-cols-2 divide-x divide-field-line border-t border-field-line">
+            <div className="p-4 sm:p-6">
+              <dt className="text-[13px] text-ink-soft">Jatuh tempo</dt>
+              <dd className={`mt-1 font-display text-xl font-bold sm:text-2xl ${terlambatHari > 0 ? 'text-amber-800' : 'text-ink'}`}>
                 {tenggatEfektif ? tglPendek(tenggatEfektif) : '—'}
               </dd>
-              <dd className="mt-1 text-[13px] font-medium">
+              <dd className="mt-0.5 text-[13px] font-medium">
                 {terdekat ? (
                   terlambatHari > 0 ? (
                     <span className="text-orange-700">Terlambat {terlambatHari} hari</span>
@@ -151,10 +151,10 @@ export default function TagihanSaya() {
                 )}
               </dd>
             </div>
-            <div className="p-6">
-              <dt className="text-sm text-ink-soft">Pembayaran terakhir yang terverifikasi</dt>
-              <dd className="mt-1 font-display text-2xl font-bold text-ink">{terakhirLunas ? rupiah(totalTagihan(terakhirLunas)) : '—'}</dd>
-              <dd className="mt-1 text-[13px] text-ink-soft capitalize">
+            <div className="p-4 sm:p-6">
+              <dt className="text-[13px] text-ink-soft">Pembayaran terakhir</dt>
+              <dd className="mt-1 font-display text-xl font-bold text-ink sm:text-2xl">{terakhirLunas ? rupiah(totalTagihan(terakhirLunas)) : '—'}</dd>
+              <dd className="mt-0.5 text-[13px] text-ink-soft capitalize">
                 {terakhirLunas ? `Periode ${terakhirLunas.periode}` : 'Belum ada pembayaran'}
               </dd>
             </div>
@@ -164,10 +164,9 @@ export default function TagihanSaya() {
 
       {/* Daftar */}
       <section className={`${panelCls} mt-6`} aria-label="Daftar tagihan">
-        <Atap />
         <div className="flex flex-col gap-3 border-b border-field-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-            <ReceiptIcon size={19} className="text-kos-600" /> Daftar Tagihan &amp; Status
+            <ReceiptIcon size={19} className="text-kos-600" /> Daftar tagihan &amp; status
           </h2>
           <div className="inline-flex rounded-lg bg-slate-100 p-1 text-[13px] font-semibold" role="tablist">
             {(
@@ -269,7 +268,7 @@ function BarisTagihan({ t }: { t: Tagihan }) {
         </span>
         <div className="min-w-0">
           <p className="truncate font-semibold text-ink capitalize">{t.periode}</p>
-          <p className="text-xs text-ink-soft">Sewa Bulanan</p>
+          <p className="text-xs text-ink-soft">Sewa bulanan</p>
         </div>
         <div className="ml-auto md:hidden">
           <StatusPill status={t.status} />
@@ -295,11 +294,11 @@ function BarisTagihan({ t }: { t: Tagihan }) {
 
       <div className="flex gap-2 md:w-[212px] md:justify-end">
         <Link to={`/dashboard/tagihan-saya/${t.id}`} className={`${btnOutline} flex-1 md:flex-none`}>
-          Lihat Rincian
+          Lihat rincian
         </Link>
         {bisaBayar && (
           <Link to={`/dashboard/tagihan-saya/${t.id}/upload`} className={`${btnPrimary} flex-1 md:flex-none`}>
-            <UploadCloudIcon size={16} /> Upload Bukti
+            <UploadCloudIcon size={16} /> Unggah bukti
           </Link>
         )}
       </div>

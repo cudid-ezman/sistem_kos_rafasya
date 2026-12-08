@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tglAngka } from '../../lib/format';
 import { usePortal } from '../../components/portal/portalContext';
-import { Atap, panelCls } from '../../components/admin/DashboardParts';
+import { panelCls } from '../../components/admin/DashboardParts';
 import PageHeader from '../../components/portal/PageHeader';
 import StatusPill from '../../components/portal/StatusPill';
 import { PageSkeleton } from '../../components/portal/Skeleton';
 import { btnOutline, btnPrimary } from '../../components/portal/buttons';
-import { ArrowRightIcon, PlusIcon, WarningIcon } from '../../components/portal/icons';
+import { ArrowRightIcon, PlusIcon, WarningIcon, WrenchIcon } from '../../components/portal/icons';
 import IkonKategori from '../../components/portal/IkonKategori';
 
 const PER_HALAMAN = 5;
@@ -45,23 +45,26 @@ export default function KeluhanSaya() {
         subtitle="Pantau status keluhan fasilitasmu."
         action={
           <Link to="/dashboard/keluhan-saya/baru" className={btnPrimary}>
-            <PlusIcon size={17} /> Buat Keluhan
+            <PlusIcon size={17} /> Buat keluhan
           </Link>
         }
       />
 
       <section className={panelCls} aria-label="Daftar keluhan">
-        <Atap />
-        <div className="flex items-center justify-between border-b border-field-line px-5 py-4">
-          <h2 className="text-base font-bold text-ink">Daftar Keluhan &amp; Status</h2>
-          <span className="rounded-md bg-cream px-2.5 py-1 text-xs font-semibold text-gerbang">Total {total} Laporan</span>
-        </div>
+        {total > 0 && (
+          <div className="border-b border-field-line px-5 py-4">
+            <h2 className="text-base font-bold text-ink">Daftar keluhan &amp; status</h2>
+          </div>
+        )}
 
         {total === 0 ? (
-          <div className="px-6 py-16 text-center">
-            <p className="text-lg font-bold text-ink">Belum ada keluhan</p>
-            <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-ink-soft">
-              Semua fasilitas kos dalam kondisi baik. Jika mengalami kendala teknis atau fasilitas, laporkan segera di sini.
+          <div className="px-6 py-14 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-cream text-gerbang">
+              <WrenchIcon size={26} />
+            </span>
+            <p className="mt-4 text-lg font-bold text-ink">Belum ada laporan</p>
+            <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-ink-soft">
+              Kalau ada yang rusak atau mengganggu, kabari pengurus lewat tombol Buat keluhan.
             </p>
           </div>
         ) : (
@@ -95,7 +98,7 @@ export default function KeluhanSaya() {
                   </div>
                   <div className="md:w-[130px] md:text-right">
                     <Link to={`/dashboard/keluhan-saya/${k.id}`} className={`${btnOutline} h-9 w-full md:w-auto`}>
-                      Lihat Detail <ArrowRightIcon size={15} />
+                      Lihat detail <ArrowRightIcon size={15} />
                     </Link>
                   </div>
                 </li>

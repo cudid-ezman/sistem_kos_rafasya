@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { keluhanService } from '../../services/keluhanService';
 import { extractMessages } from '../../services/authService';
 import type { Keluhan } from '../../types/kos';
-import { inisial, rupiah, tglAngka, tglPendek } from '../../lib/format';
+import { angkaID, inisial, namaRapi, rupiah, tglAngka, tglPendek } from '../../lib/format';
 import PageHeader from '../../components/portal/PageHeader';
-import StatusPill from '../../components/portal/StatusPill';
 import { Skeleton } from '../../components/portal/Skeleton';
 import { useToast } from '../../components/portal/toastContext';
 import { btnOutline, btnPrimary } from '../../components/portal/buttons';
@@ -19,10 +18,10 @@ import Spinner from '../../components/portal/Spinner';
 type Filter = 'semua' | 'menunggu' | 'selesai_respon';
 
 const LABEL_RESPON: Record<string, { label: string; cls: string }> = {
-  menunggu: { label: 'Menunggu Respon Anda', cls: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  dicairkan: { label: 'Dana Dicairkan', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  dicairkan_sebagian: { label: 'Dicairkan Sebagian', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
-  ditolak: { label: 'Ditolak / Ditunda', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
+  menunggu: { label: 'Menunggu respons Anda', cls: 'bg-amber-50 text-amber-700 ring-amber-200' },
+  dicairkan: { label: 'Dana dicairkan', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  dicairkan_sebagian: { label: 'Dicairkan sebagian', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
+  ditolak: { label: 'Ditolak / ditunda', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
 };
 
 /** Ringkasan respon pemilik untuk satu keluhan (dipakai tabel dan kartu ponsel). */
@@ -128,13 +127,13 @@ export default function KeluhanPemilik() {
         nominal_pencairan: nom,
         catatan_pemilik: catatanPemilik.trim(),
       });
-      toast.success('Feedback & pencairan dana berhasil dikirim ke pengurus.');
+      toast.success('Tanggapan Anda sudah dikirim ke pengurus.');
       setTerpilih(null);
       await muatData();
       window.dispatchEvent(new Event('kos:refresh-badge'));
     } catch (err) {
-      console.error('Gagal mengirim feedback pemilik', err);
-      toast.error(extractMessages(err, 'Gagal menyimpan respon pemilik.')[0]);
+      console.error('Gagal mengirim tanggapan pemilik', err);
+      toast.error(extractMessages(err, 'Gagal menyimpan tanggapan.')[0]);
     } finally {
       setSubmitting(false);
     }
@@ -152,26 +151,34 @@ export default function KeluhanPemilik() {
   return (
     <div className="space-y-5">
       <PageHeader
-        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Pengajuan Perbaikan' }]}
-        title="Pengajuan Perbaikan"
-        subtitle="Tinjau bukti kerusakan yang diteruskan pengurus dan catat pencairan dana perbaikan."
+        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Keluhan' }]}
+        title="Keluhan"
+        subtitle="Keluhan penghuni yang diteruskan pengurus. Tinjau buktinya, lalu setujui atau tolak dana perbaikan."
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-field-line bg-field p-5">
-          <p className="text-xs font-semibold text-ink-soft">Menunggu Respon</p>
-          <p className="mt-2 text-3xl font-bold text-amber-600 tabular-nums">{ringkasan.menunggu}</p>
-          <p className="mt-1 text-xs text-ink-soft">Laporan kerusakan perlu ditinjau</p>
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="min-w-0 rounded-2xl border border-field-line bg-field p-3 sm:p-5">
+          <p className="text-xs font-semibold text-ink-soft">Menunggu</p>
+          <p className="mt-1 whitespace-nowrap text-xl font-bold text-amber-700 tabular-nums sm:mt-2 sm:text-3xl">
+            {ringkasan.menunggu}
+          </p>
+          <p className="mt-0.5 hidden text-xs text-ink-soft sm:block">Perlu Anda tanggapi</p>
         </div>
-        <div className="rounded-2xl border border-field-line bg-field p-5">
-          <p className="text-xs font-semibold text-ink-soft">Total Pengajuan Pengurus</p>
-          <p className="mt-2 text-3xl font-bold text-ink tabular-nums">{rupiah(ringkasan.totalAjuan)}</p>
-          <p className="mt-1 text-xs text-ink-soft">Akumulasi estimasi biaya perbaikan</p>
+        <div className="min-w-0 rounded-2xl border border-field-line bg-field p-3 sm:p-5">
+          <p className="text-xs font-semibold text-ink-soft">Diajukan</p>
+          <p className="mt-1 whitespace-nowrap font-bold text-ink tabular-nums sm:mt-2">
+            <span className="text-[11px] font-semibold text-ink-soft sm:text-sm">Rp </span>
+            <span className="text-sm sm:text-3xl">{angkaID(ringkasan.totalAjuan)}</span>
+          </p>
+          <p className="mt-0.5 hidden text-xs text-ink-soft sm:block">Estimasi biaya dari pengurus</p>
         </div>
-        <div className="rounded-2xl border border-field-line bg-field p-5">
-          <p className="text-xs font-semibold text-ink-soft">Total Dana Dicairkan</p>
-          <p className="mt-2 text-3xl font-bold text-emerald-600 tabular-nums">{rupiah(ringkasan.totalCair)}</p>
-          <p className="mt-1 text-xs text-ink-soft">Transfer manual ke pengurus kos</p>
+        <div className="min-w-0 rounded-2xl border border-field-line bg-field p-3 sm:p-5">
+          <p className="text-xs font-semibold text-ink-soft">Dicairkan</p>
+          <p className="mt-1 whitespace-nowrap font-bold text-emerald-700 tabular-nums sm:mt-2">
+            <span className="text-[11px] font-semibold text-emerald-700/70 sm:text-sm">Rp </span>
+            <span className="text-sm sm:text-3xl">{angkaID(ringkasan.totalCair)}</span>
+          </p>
+          <p className="mt-0.5 hidden text-xs text-ink-soft sm:block">Transfer manual ke pengurus</p>
         </div>
       </div>
 
@@ -182,8 +189,8 @@ export default function KeluhanPemilik() {
             onChange={setFilter}
             tabs={[
               { key: 'semua', label: 'Semua', count: list.length },
-              { key: 'menunggu', label: 'Menunggu Respon', count: ringkasan.menunggu },
-              { key: 'selesai_respon', label: 'Sudah Direspon', count: list.length - ringkasan.menunggu },
+              { key: 'menunggu', label: 'Menunggu', count: ringkasan.menunggu },
+              { key: 'selesai_respon', label: 'Ditanggapi', count: list.length - ringkasan.menunggu },
             ]}
           />
           <SearchInput value={cari} onChange={setCari} placeholder="Cari kamar, kategori, deskripsi..." />
@@ -204,15 +211,14 @@ export default function KeluhanPemilik() {
                 <li key={k.id} className="space-y-3 px-5 py-4">
                   <div className="flex items-start gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
-                      {inisial(k.nama_penghuni || '?')}
+                      {inisial(namaRapi(k.nama_penghuni) || '?')}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-ink">{labelKamar(k.nomor_kamar)}</p>
                       <p className="text-xs text-ink-soft">
-                        {k.nama_penghuni || '-'} • {tglPendek(k.tanggal_kirim)}
+                        {namaRapi(k.nama_penghuni) || '-'} • {tglPendek(k.tanggal_kirim)}
                       </p>
                     </div>
-                    <StatusPill status={k.status} />
                   </div>
 
                   <div>
@@ -252,7 +258,7 @@ export default function KeluhanPemilik() {
                       {k.catatan_pemilik && <p className="mt-1 text-xs text-ink-soft">{k.catatan_pemilik}</p>}
                     </div>
                     <button type="button" onClick={() => bukaModal(k)} className={`${btnPrimary} h-10 text-[13px]`}>
-                      {k.status_pemilik === 'menunggu' ? 'Beri Feedback' : 'Ubah Respon'}
+                      {k.status_pemilik === 'menunggu' ? 'Tanggapi' : 'Ubah tanggapan'}
                     </button>
                   </div>
                 </li>
@@ -268,7 +274,7 @@ export default function KeluhanPemilik() {
                   <th className={thCls}>Kamar &amp; Penghuni</th>
                   <th className={thCls}>Bukti &amp; Detail Kerusakan</th>
                   <th className={thCls}>Pengajuan Pengurus</th>
-                  <th className={thCls}>Pencairan &amp; Feedback Anda</th>
+                  <th className={thCls}>Tanggapan Anda</th>
                   <th className={`${thCls} text-right`}>Aksi</th>
                 </tr>
               </thead>
@@ -281,14 +287,11 @@ export default function KeluhanPemilik() {
                       <td className={tdCls}>
                         <div className="flex items-center gap-3">
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
-                            {inisial(k.nama_penghuni || '?')}
+                            {inisial(namaRapi(k.nama_penghuni) || '?')}
                           </span>
                           <div>
                             <p className="font-semibold">{labelKamar(k.nomor_kamar)}</p>
-                            <p className="text-xs text-ink-soft">{k.nama_penghuni || '-'}</p>
-                            <div className="mt-1">
-                              <StatusPill status={k.status} />
-                            </div>
+                            <p className="text-xs text-ink-soft">{namaRapi(k.nama_penghuni) || '-'}</p>
                           </div>
                         </div>
                       </td>
@@ -326,12 +329,12 @@ export default function KeluhanPemilik() {
                           <p className="mt-1 text-xs text-ink-soft">{k.catatan_pemilik}</p>
                         )}
                         {k.tanggal_pencairan && (
-                          <p className="mt-1 text-[11px] text-slate-400">Direspon {tglAngka(k.tanggal_pencairan)}</p>
+                          <p className="mt-1 text-[11px] text-slate-400">Ditanggapi {tglAngka(k.tanggal_pencairan)}</p>
                         )}
                       </td>
                       <td className={`${tdCls} text-right`}>
                         <button type="button" onClick={() => bukaModal(k)} className={`${btnPrimary} h-9 text-[13px]`}>
-                          {k.status_pemilik === 'menunggu' ? 'Beri Feedback' : 'Ubah Respon'}
+                          {k.status_pemilik === 'menunggu' ? 'Tanggapi' : 'Ubah tanggapan'}
                         </button>
                       </td>
                     </tr>
@@ -347,7 +350,7 @@ export default function KeluhanPemilik() {
       <Modal
         open={!!terpilih}
         onClose={() => setTerpilih(null)}
-        title="Feedback & Pencairan Dana Perbaikan"
+        title="Tanggapi keluhan"
         description={terpilih ? `Kamar ${terpilih.nomor_kamar ?? '-'} • Kategori ${terpilih.nama_kategori ?? 'Umum'}` : undefined}
       >
         {terpilih && (
@@ -375,7 +378,7 @@ export default function KeluhanPemilik() {
             </div>
 
             <fieldset>
-              <legend className={labelCls}>Keputusan Pemilik</legend>
+              <legend className={labelCls}>Keputusan Anda</legend>
               <div className={`grid gap-2 ${Number(terpilih.nominal_pengajuan || 0) > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 {(Number(terpilih.nominal_pengajuan || 0) > 0
                   ? [
@@ -441,7 +444,7 @@ export default function KeluhanPemilik() {
             )}
 
             <div>
-              <label htmlFor="cat-pemilik" className={labelCls}>Deskripsi / Catatan Feedback untuk Pengurus</label>
+              <label htmlFor="cat-pemilik" className={labelCls}>Catatan untuk pengurus</label>
               <textarea
                 id="cat-pemilik"
                 rows={3}
@@ -457,7 +460,7 @@ export default function KeluhanPemilik() {
                 Batal
               </button>
               <button type="submit" disabled={submitting} className={btnPrimary}>
-                {submitting ? <><Spinner className="mr-1.5" />Mengirim...</> : 'Kirim Feedback'}
+                {submitting ? <><Spinner className="mr-1.5" />Mengirim...</> : 'Kirim tanggapan'}
               </button>
             </div>
           </form>

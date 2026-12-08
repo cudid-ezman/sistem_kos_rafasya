@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Atap } from '../../components/admin/DashboardParts';
 import { Link } from "react-router-dom";
 import { informasiService } from "../../services/informasiService";
 import type { InformasiItem } from "../../types/kos";
@@ -10,7 +9,6 @@ import { PageSkeleton } from "../../components/portal/Skeleton";
 import {
   ArrowRightIcon,
   BookIcon,
-  CalendarIcon,
   ClockIcon,
   InfoCircleIcon,
   WifiIcon,
@@ -67,8 +65,8 @@ export default function PusatInformasi() {
   return (
     <div>
       <PageHeader
-        crumbs={[{ label: "Beranda", to: "/dashboard" }, { label: "Pusat Informasi" }]}
-        title="Pusat Informasi"
+        crumbs={[{ label: "Beranda", to: "/dashboard" }, { label: "Pusat informasi" }]}
+        title="Pusat informasi"
         subtitle="Pilih salah satu kategori untuk membaca informasi terbaru."
       />
 
@@ -83,43 +81,38 @@ export default function PusatInformasi() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="divide-y divide-field-line overflow-hidden rounded-2xl border border-field-line bg-field">
           {daftar.map((info) => {
             const Ikon = IKON[info.ikon] ?? BookIcon;
             return (
-              <Link
-                key={info.id}
-                to={`/dashboard/informasi/${info.id}`}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-field-line bg-field p-6 transition hover:border-kos-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
-              >
-                <Atap className="-mx-6 -mt-6 mb-6 shrink-0" />
-                <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-cream text-gerbang transition group-hover:bg-kos-600 group-hover:text-white">
-                  <Ikon size={26} />
-                </span>
-                <h2 className="mt-5 text-xl font-bold leading-snug text-ink">
-                  {info.kategori}
-                </h2>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">
-                  {info.ringkasan ||
-                    "Klik untuk membaca informasi selengkapnya."}
-                </p>
-                {info.tanggal_pembaruan && (
-                  <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-md bg-cream px-2.5 py-1 text-[11px] font-semibold text-gerbang">
-                    <CalendarIcon size={13} /> Diperbarui{" "}
-                    {tglPendek(info.tanggal_pembaruan)}
+              <li key={info.id}>
+                <Link
+                  to={`/dashboard/informasi/${info.id}`}
+                  className="group flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-cream/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kos-600 sm:px-5"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cream text-gerbang transition group-hover:bg-kos-600 group-hover:text-white">
+                    <Ikon size={20} />
                   </span>
-                )}
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-kos-700">
-                  Baca selengkapnya
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold leading-snug text-ink">{info.kategori}</span>
+                    <span className="mt-0.5 line-clamp-1 block text-[13px] text-ink-soft">
+                      {info.ringkasan || "Baca selengkapnya."}
+                    </span>
+                    {info.tanggal_pembaruan && (
+                      <span className="mt-0.5 block text-xs text-ink-soft/80">
+                        Diperbarui {tglPendek(info.tanggal_pembaruan)}
+                      </span>
+                    )}
+                  </span>
                   <ArrowRightIcon
-                    size={16}
-                    className="transition group-hover:translate-x-0.5"
+                    size={18}
+                    className="shrink-0 text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-kos-700"
                   />
-                </span>
-              </Link>
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

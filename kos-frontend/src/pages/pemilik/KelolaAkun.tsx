@@ -7,7 +7,7 @@ import {
   updateAkunStaff,
   type AkunStaffItem,
 } from "../../services/authService";
-import { inisial, tglPendek } from "../../lib/format";
+import { inisial, namaRapi, tglPendek } from "../../lib/format";
 import PageHeader from "../../components/portal/PageHeader";
 import { Skeleton } from "../../components/portal/Skeleton";
 import { useToast } from "../../components/portal/toastContext";
@@ -248,7 +248,7 @@ export default function KelolaAkun() {
                     {inisial(a.nama_lengkap || a.no_wa || a.username)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink">{a.nama_lengkap || a.username}</p>
+                    <p className="truncate font-semibold text-ink">{namaRapi(a.nama_lengkap || a.username)}</p>
                     <p className="text-xs text-ink-soft">{a.no_wa || a.username}</p>
                   </div>
                   <span className="inline-block rounded-full bg-kos-100/70 px-2.5 py-0.5 text-xs font-semibold text-kos-700 capitalize">
@@ -298,7 +298,7 @@ export default function KelolaAkun() {
                           {inisial(a.nama_lengkap || a.no_wa || a.username)}
                         </span>
                         <span className="font-semibold">
-                          {a.nama_lengkap || a.username}
+                          {namaRapi(a.nama_lengkap || a.username)}
                         </span>
                       </div>
                     </td>

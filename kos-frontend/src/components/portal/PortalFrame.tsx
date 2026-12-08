@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { inisial } from "../../lib/format";
 import { BrandName, LogoMark } from "../brand/BrandLogo";
+import AvatarCowok from "./AvatarCowok";
 import { DoorIcon, LockIcon, LogoutIcon, type ReceiptIcon } from "./icons";
 import { PROFIL_KOS } from "../../config/profilKos";
 
@@ -47,7 +48,30 @@ export default function PortalFrame({
   children,
 }: Props) {
   const [akunBuka, setAkunBuka] = useState(false);
+  const [waTersembunyi, setWaTersembunyi] = useState(false);
   const location = useLocation();
+  const waHref = `https://wa.me/${PROFIL_KOS.noWhatsAppPengurus}?text=${encodeURIComponent(
+    roleLabel === "Pemilik"
+      ? "Halo Pengurus, saya pemilik kos ingin bertanya."
+      : "Halo Pengurus, saya penghuni ingin bertanya.",
+  )}`;
+  // Pemilik mengerjakan banyak tombol aksi di pojok kanan bawah (mis. Tambah Pengeluaran),
+  // jadi WhatsApp-nya ditaruh di menu akun, bukan melayang di atas konten.
+  // Penghuni sudah punya tombol melayang, jadi menu akunnya tidak mengulang WhatsApp.
+  const waMelayang = roleLabel === "Penghuni";
+
+  // Tombol WhatsApp menepi saat menggulir ke bawah supaya tidak menutupi angka, muncul lagi saat menggulir ke atas.
+  useEffect(() => {
+    let terakhir = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - terakhir) < 8) return;
+      setWaTersembunyi(y > terakhir && y > 120);
+      terakhir = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!akunBuka) return;
@@ -67,7 +91,7 @@ export default function PortalFrame({
         Lewati ke konten
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-field-line bg-page/90 backdrop-blur-md print:hidden">
+      <header className="sticky top-0 z-40 border-b border-field-line bg-page print:hidden">
         <div className="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-10">
           <div className="flex h-16 items-center justify-between">
             <Link
@@ -92,9 +116,13 @@ export default function PortalFrame({
                   aria-label="Menu akun"
                   className="flex h-10 cursor-pointer items-center gap-2.5 rounded-lg pl-1 pr-2 transition hover:bg-cream/70 focus-visible:outline-2 focus-visible:outline-kos-600"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gerbang text-xs font-bold text-cream">
-                    {inisial(nama)}
-                  </span>
+                  {roleLabel === "Penghuni" ? (
+                    <AvatarCowok size={36} />
+                  ) : (
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-kos-100 text-xs font-bold text-kos-700">
+                      {inisial(nama)}
+                    </span>
+                  )}
                   <span className="hidden max-w-[150px] truncate text-sm font-semibold text-ink md:block">
                     {nama}
                   </span>
@@ -125,6 +153,18 @@ export default function PortalFrame({
                         >
                           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-ink-soft"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg> Profil dan lokasi kos
                         </Link>
+                        {!waMelayang && (
+                          <a
+                            href={waHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            role="menuitem"
+                            onClick={() => setAkunBuka(false)}
+                            className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink transition hover:bg-cream/60"
+                          >
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-ink-soft"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5Z" /></svg> Chat pengurus (WhatsApp)
+                          </a>
+                        )}
                         <button
                           type="button"
                           role="menuitem"
@@ -225,20 +265,22 @@ export default function PortalFrame({
         ))}
       </nav>
 
-      {/* Floating WhatsApp pengurus — di atas nav bawah, pojok kanan */}
+      {/* WhatsApp pengurus (penghuni): kecil, di atas navigasi bawah */}
+      {waMelayang && (
       <a
-        href={`https://wa.me/${PROFIL_KOS.noWhatsAppPengurus}?text=${encodeURIComponent(
-          "Halo Pengurus, saya penghuni ingin bertanya."
-        )}`}
+        href={waHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-20 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition hover:scale-110 hover:bg-green-600"
         aria-label="Chat pengurus di WhatsApp"
+        className={`fixed bottom-[5.25rem] right-3 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-kos-600 text-white shadow-md ring-2 ring-white/90 transition duration-300 hover:bg-kos-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600 motion-reduce:transition-none lg:bottom-6 lg:right-6 print:hidden ${
+          waTersembunyi ? "translate-x-16 opacity-0" : "translate-x-0 opacity-100"
+        }`}
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6">
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden="true">
           <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
         </svg>
       </a>
+      )}
     </div>
   );
-}
+}
