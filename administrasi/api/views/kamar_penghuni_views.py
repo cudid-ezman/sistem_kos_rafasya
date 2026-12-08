@@ -62,7 +62,7 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
     permission_classes = [IsPengurus]
 
     def create(self, request, *args, **kwargs):
-        nama = (request.data.get('nama_lengkap') or '').strip()
+        nama = ' '.join((request.data.get('nama_lengkap') or '').split())
         password = request.data.get('password') or ''
         no_identitas = (request.data.get('no_identitas') or '').strip()
         no_kontak_raw = (request.data.get('no_kontak') or request.data.get('no_wa') or '').strip()
@@ -100,6 +100,15 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
                     {'detail': 'Nomor WhatsApp sudah terdaftar sebagai akun pengurus/pemilik.'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
+
+        qs_nama_sama = User.objects.filter(first_name__iexact=nama)
+        if user_lama:
+            qs_nama_sama = qs_nama_sama.exclude(pk=user_lama.pk)
+        if qs_nama_sama.exists():
+            return Response(
+                {'detail': f'Nama "{nama}" sudah terdaftar. Tambahkan inisial atau nama belakang agar unik untuk login.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         with transaction.atomic():
             try:
@@ -187,9 +196,14 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
                 no_kontak = wa_bersih
 
             if nama is not None:
-                nama_bersih = nama.strip()
+                nama_bersih = ' '.join(nama.split())
                 if not nama_bersih:
                     return Response({'detail': 'Nama lengkap tidak boleh kosong.'}, status=status.HTTP_400_BAD_REQUEST)
+                if User.objects.filter(first_name__iexact=nama_bersih).exclude(pk=user.pk).exists():
+                    return Response(
+                        {'detail': f'Nama "{nama_bersih}" sudah digunakan akun lain. Tambahkan inisial atau nama belakang agar unik.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
                 user.first_name = nama_bersih
 
             # 2. Proses Checkout / Aktifkan kembali / Pindah Kamar

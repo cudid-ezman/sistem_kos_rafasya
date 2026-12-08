@@ -230,9 +230,12 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
             # 3. Jika belum ketemu, cek berdasarkan nama lengkap (first_name) jika unik
             if not user_match:
-                qs_nama = User.objects.filter(first_name__iexact=identifier)
+                nama_norm = ' '.join(identifier.split())
+                qs_nama = User.objects.filter(first_name__iexact=nama_norm)
                 if qs_nama.count() == 1:
                     user_match = qs_nama.first()
+                elif qs_nama.filter(is_active=True).count() == 1:
+                    user_match = qs_nama.filter(is_active=True).first()
 
             if user_match:
                 attrs['username'] = user_match.username

@@ -194,6 +194,21 @@ export default function DataPenghuni() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const namaNorm = form.nama_lengkap.trim().replace(/\s+/g, " ").toLowerCase();
+    if (!namaNorm) {
+      toast.error("Nama lengkap wajib diisi.");
+      return;
+    }
+    if (
+      penghuniList.some(
+        (p) => p.nama_lengkap.trim().replace(/\s+/g, " ").toLowerCase() === namaNorm,
+      )
+    ) {
+      toast.error(
+        `Nama "${form.nama_lengkap.trim()}" sudah terdaftar. Tambahkan inisial atau nama belakang agar unik untuk login.`,
+      );
+      return;
+    }
     if (!form.kamar) {
       toast.error("Pilih kamar yang tersedia terlebih dahulu.");
       return;
@@ -248,6 +263,23 @@ export default function DataPenghuni() {
   const submitEdit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editTarget) return;
+    const namaEditNorm = editForm.nama_lengkap.trim().replace(/\s+/g, " ").toLowerCase();
+    if (!namaEditNorm) {
+      toast.error("Nama lengkap tidak boleh kosong.");
+      return;
+    }
+    if (
+      penghuniList.some(
+        (p) =>
+          p.id !== editTarget.id &&
+          p.nama_lengkap.trim().replace(/\s+/g, " ").toLowerCase() === namaEditNorm,
+      )
+    ) {
+      toast.error(
+        `Nama "${editForm.nama_lengkap.trim()}" sudah digunakan penghuni lain. Tambahkan inisial atau nama belakang agar unik.`,
+      );
+      return;
+    }
     if (!editForm.kamar) {
       toast.error("Pilih kamar yang tersedia.");
       return;
