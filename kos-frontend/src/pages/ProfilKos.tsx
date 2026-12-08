@@ -49,6 +49,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
   const location = useLocation();
   const role = (user?.role || "").toLowerCase();
   const nama = user ? kapital((user.nama_lengkap || user.username || "").split(" ")[0] ?? "") : "";
+  const namaLengkap = user ? kapital(user.nama_lengkap || user.username || "") : "";   // ← baris baru
   const [utama, kedua] = PROFIL_KOS.foto;
   const { tarif } = PROFIL_KOS;
 
@@ -72,9 +73,9 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
   const labelTombol = user ? "Masuk ke beranda" : "Masuk ke akun";
     // Tombol WA menyesuaikan role
   const tampilWa = role !== "pemilik" && role !== "pengurus";
-  const pesanWa =
+    const pesanWa =
     role === "penghuni"
-      ? `Halo Pengurus Kos Putra Raffasya, saya ${nama}, penghuni kos. Saya ingin bertanya.`
+      ? `Halo Pengurus Kos Putra Raffasya, saya ${namaLengkap}, penghuni kos. Saya ingin bertanya.`
       : "Halo Pengurus Kos Putra Raffasya, saya ingin tanya soal kamar yang kosong.";
 
   const lanjut = () => {

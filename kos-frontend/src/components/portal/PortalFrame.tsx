@@ -5,6 +5,8 @@ import { BrandName, LogoMark } from "../brand/BrandLogo";
 import AvatarCowok from "./AvatarCowok";
 import { DoorIcon, LockIcon, LogoutIcon, type ReceiptIcon } from "./icons";
 import { PROFIL_KOS } from "../../config/profilKos";
+const kapital = (s: string) =>
+  s.trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
 export interface PortalNavItem {
   to: string;
@@ -50,11 +52,14 @@ export default function PortalFrame({
   const [akunBuka, setAkunBuka] = useState(false);
   const [waTersembunyi, setWaTersembunyi] = useState(false);
   const location = useLocation();
-  const waHref = `https://wa.me/${PROFIL_KOS.noWhatsAppPengurus}?text=${encodeURIComponent(
+  const namaLengkap = kapital(nama || "");
+  const pesanWa =
     roleLabel === "Pemilik"
-      ? "Halo Pengurus, saya pemilik kos ingin bertanya."
-      : "Halo Pengurus, saya penghuni ingin bertanya.",
-  )}`;
+      ? `Halo Pengurus Kos Putra Raffasya, saya ${namaLengkap}, pemilik kos. Saya ingin bertanya.`
+      : roleLabel === "Pengurus"
+      ? `Halo, saya ${namaLengkap}, pengurus Kos Putra Raffasya.`
+      : `Halo Pengurus Kos Putra Raffasya, saya ${namaLengkap}, penghuni kos. Saya ingin bertanya.`;
+  const waHref = `https://wa.me/${PROFIL_KOS.noWhatsAppPengurus}?text=${encodeURIComponent(pesanWa)}`;
   // Pemilik mengerjakan banyak tombol aksi di pojok kanan bawah (mis. Tambah Pengeluaran),
   // jadi WhatsApp-nya ditaruh di menu akun, bukan melayang di atas konten.
   // Penghuni sudah punya tombol melayang, jadi menu akunnya tidak mengulang WhatsApp.
@@ -283,4 +288,4 @@ export default function PortalFrame({
       )}
     </div>
   );
-}
+}
