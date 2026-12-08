@@ -262,6 +262,14 @@ function App() {
         >
           <Route path="/dashboard/laporan" element={<LaporanKeuangan />} />
           <Route path="/dashboard/keluhan-pemilik" element={<KeluhanPemilik />} />
+        </Route>
+      </Route>
+      <Route
+        element={<ProtectedRoute user={user} allowedRoles={["pemilik", "superadmin"]} />}
+      >
+        <Route
+          element={<DashboardLayout user={user!} onLogout={handleLogout} />}
+        >
           <Route path="/dashboard/kelola-akun" element={<KelolaAkun />} />
         </Route>
       </Route>
