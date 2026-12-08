@@ -292,3 +292,11 @@ export const BoltIcon = (p: P) => (
     <path d="M13 3 5.5 13.2h5.3L10 21l7.5-10.2h-5.3L13 3Z" />
   </I>
 );
+
+/** Ikon panel samping (kotak dengan garis di kiri), untuk tombol ciutkan/lebarkan sidebar. */
+export const SidebarToggleIcon = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="3" />
+    <path d="M9.5 4v16" />
+  </I>
+);

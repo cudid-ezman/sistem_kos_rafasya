@@ -17,6 +17,7 @@ import {
   MenuIcon,
   ReceiptIcon,
   ShieldCheckIcon,
+  SidebarToggleIcon,
   UsersIcon,
   WarningIcon,
   XIcon,
@@ -25,6 +26,9 @@ import type { BuktiPembayaran, Keluhan, Tagihan } from "../types/kos";
 import AdminNotificationBell from "../components/admin/AdminNotificationBell";
 import { BrandName, LogoMark } from "../components/brand/BrandLogo";
 import { inisial, namaRapi } from "../lib/format";
+
+// Pilihan sidebar (lebar / ringkas) diingat di perangkat ini.
+const KUNCI_SIDEBAR = "kos:sidebar-ringkas";
 
 interface Props {
   user: UserProfile;
@@ -80,6 +84,13 @@ export default function DashboardLayout({ user, onLogout }: Props) {
   const [ubahPwOpen, setUbahPwOpen] = useState(false);
   const [akunBuka, setAkunBuka] = useState(false);
   const [lainnyaBuka, setLainnyaBuka] = useState(false);
+  const [ringkas, setRingkas] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(KUNCI_SIDEBAR) === "1";
+    } catch {
+      return false; // penyimpanan diblokir: mulai dari sidebar lebar
+    }
+  });
   const [tagihanList, setTagihanList] = useState<Tagihan[]>([]);
   const [buktiList, setBuktiList] = useState<BuktiPembayaran[]>([]);
   const [keluhanList, setKeluhanList] = useState<Keluhan[]>([]);
@@ -116,6 +127,14 @@ export default function DashboardLayout({ user, onLogout }: Props) {
       window.removeEventListener("kos:refresh-badge", muatBadge);
     };
   }, [location.pathname, isSuperadmin, isPenghuni]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KUNCI_SIDEBAR, ringkas ? "1" : "0");
+    } catch {
+      /* abaikan */
+    }
+  }, [ringkas]);
 
   useEffect(() => {
     if (!drawer && !akunBuka && !lainnyaBuka) return;
@@ -263,26 +282,56 @@ export default function DashboardLayout({ user, onLogout }: Props) {
   const roleLabel = isSuperadmin ? "Superadmin" : "Pengurus";
   const paramUrl = new URLSearchParams(location.search);
 
-  const barisCls = (aktif: boolean) =>
-    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400 ${
+  const barisCls = (aktif: boolean, ringkasMode = false) =>
+    `relative flex items-center rounded-lg text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400 ${
+      ringkasMode ? "h-10 justify-center" : "gap-3 px-3 py-2"
+    } ${
       aktif
         ? "bg-kos-600 text-white"
         : "text-white/70 hover:bg-white/10 hover:text-white"
     }`;
 
-  const renderMenu = (ariaLabel: string) => (
+  const renderMenu = (ariaLabel: string, ringkasMode = false) => (
     <nav
-      className="sidebar-scroll -mr-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-2"
+      className={`sidebar-scroll flex min-h-0 flex-1 flex-col overflow-y-auto ${
+        ringkasMode ? "gap-3 overflow-x-hidden" : "-mr-2 gap-4 pr-2"
+      }`}
       aria-label={ariaLabel}
     >
-      {grup.map((g) => (
+      {grup.map((g, gi) => (
         <div key={g.judul}>
-          <p className="mb-1 px-3 text-xs font-medium text-white/45">
-            {g.judul}
-          </p>
+          {ringkasMode ? (
+            gi > 0 && (
+              <div aria-hidden="true" className="mx-2 mb-3 border-t border-white/10" />
+            )
+          ) : (
+            <p className="mb-1 whitespace-nowrap px-3 text-xs font-medium text-white/45">
+              {g.judul}
+            </p>
+          )}
           <div className="flex flex-col gap-0.5">
             {g.items.map((n) => {
               const badge = !!n.badge && n.badge > 0 ? n.badge : 0;
+              if (ringkasMode) {
+                // Mode ikon: submenu disembunyikan, ikon induk membuka submenu pertamanya.
+                return (
+                  <NavLink
+                    key={n.to}
+                    to={n.anak ? n.anak[0].to : n.to}
+                    end={n.end}
+                    title={n.label}
+                    className={({ isActive }) => barisCls(isActive, true)}
+                  >
+                    <n.icon size={20} />
+                    <span className="sr-only">{n.label}</span>
+                    {badge > 0 && (
+                      <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-cream px-1 text-[10px] font-bold text-gerbang ring-2 ring-hijau-tua">
+                        {badge}
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              }
               if (n.anak) {
                 const dalamBagian = location.pathname.startsWith(n.to);
                 return (
@@ -297,7 +346,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                       }`}
                     >
                       <n.icon size={19} />
-                      <span className="flex-1">{n.label}</span>
+                      <span className="flex-1 whitespace-nowrap">{n.label}</span>
                       {!dalamBagian && badge > 0 && (
                         <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-bold text-gerbang">
                           {badge}
@@ -347,7 +396,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                   {({ isActive }) => (
                     <>
                       <n.icon size={19} />
-                      <span className="flex-1">{n.label}</span>
+                      <span className="flex-1 whitespace-nowrap">{n.label}</span>
                       {badge > 0 && (
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
@@ -370,21 +419,44 @@ export default function DashboardLayout({ user, onLogout }: Props) {
     </nav>
   );
 
-  const merek = (
+  const renderMerek = (ringkasMode = false) => (
     <Link
       to="/dashboard"
       onClick={() => setDrawer(false)}
-      className="flex items-center gap-3 rounded-lg px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400"
+      title={ringkasMode ? `Beranda · Panel ${roleLabel}` : undefined}
+      className={`flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400 ${
+        ringkasMode ? "justify-center p-1" : "gap-3 px-3 py-1"
+      }`}
     >
-      <LogoMark size={42} onDark className="shrink-0" />
-      <span className="leading-tight">
-        <BrandName className="block text-[19px] text-white" accent="text-emas" />
-        <span className="block text-xs text-white/55">Panel {roleLabel}</span>
-      </span>
+      <LogoMark size={ringkasMode ? 36 : 42} onDark className="shrink-0" />
+      {ringkasMode ? (
+        <span className="sr-only">Beranda, Panel {roleLabel}</span>
+      ) : (
+        <span className="whitespace-nowrap leading-tight">
+          <BrandName className="block text-[19px] text-white" accent="text-emas" />
+          <span className="block text-xs text-white/55">Panel {roleLabel}</span>
+        </span>
+      )}
     </Link>
   );
 
-  const akun = (
+  const tombolRingkas = (
+    <button
+      type="button"
+      onClick={() => {
+        setAkunBuka(false);
+        setRingkas((v) => !v);
+      }}
+      aria-label={ringkas ? "Lebarkan sidebar" : "Ciutkan sidebar"}
+      aria-expanded={!ringkas}
+      title={ringkas ? "Lebarkan sidebar" : "Ciutkan sidebar"}
+      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400"
+    >
+      <SidebarToggleIcon size={20} />
+    </button>
+  );
+
+  const renderAkun = (ringkasMode = false) => (
     <div className="relative mt-3 border-t border-white/10 pt-3">
       {akunBuka && (
         <>
@@ -395,7 +467,11 @@ export default function DashboardLayout({ user, onLogout }: Props) {
           />
           <div
             role="menu"
-            className="absolute inset-x-0 bottom-full z-20 mb-2 rounded-xl border border-white/10 bg-gerbang p-1.5 shadow-2xl"
+            className={`absolute z-20 rounded-xl border border-white/10 bg-gerbang p-1.5 shadow-2xl ${
+              ringkasMode
+                ? "bottom-0 left-full ml-3 w-56"
+                : "inset-x-0 bottom-full mb-2"
+            }`}
           >
             <Link
               to="/selamat-datang"
@@ -437,7 +513,11 @@ export default function DashboardLayout({ user, onLogout }: Props) {
         aria-haspopup="menu"
         aria-expanded={akunBuka}
         onClick={() => setAkunBuka((v) => !v)}
-        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400"
+        title={ringkasMode ? `${nama} · ${roleLabel}` : undefined}
+        aria-label={ringkasMode ? `Menu akun ${nama}` : undefined}
+        className={`flex w-full cursor-pointer items-center rounded-lg text-left transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-400 ${
+          ringkasMode ? "justify-center py-1.5" : "gap-3 px-2 py-2"
+        }`}
       >
         <span
           aria-hidden="true"
@@ -445,26 +525,30 @@ export default function DashboardLayout({ user, onLogout }: Props) {
         >
           {inisial(nama)}
         </span>
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-sm font-semibold text-white">
-            {nama}
-          </span>
-          <span className="block text-xs text-white/55">{roleLabel}</span>
-        </span>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={`shrink-0 text-white/55 transition-transform motion-reduce:transition-none ${akunBuka ? 'rotate-180' : ''}`}
-          aria-hidden="true"
-        >
-          <path d="m6 15 6-6 6 6" />
-        </svg>
+        {!ringkasMode && (
+          <>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-sm font-semibold text-white">
+                {nama}
+              </span>
+              <span className="block text-xs text-white/55">{roleLabel}</span>
+            </span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`shrink-0 text-white/55 transition-transform motion-reduce:transition-none ${akunBuka ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            >
+              <path d="m6 15 6-6 6 6" />
+            </svg>
+          </>
+        )}
       </button>
     </div>
   );
@@ -514,7 +598,13 @@ export default function DashboardLayout({ user, onLogout }: Props) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen w-full bg-page lg:grid lg:grid-cols-[264px_minmax(0,1fr)] print:block">
+      <div
+        className={`min-h-screen w-full bg-page lg:grid lg:transition-[grid-template-columns] lg:duration-200 motion-reduce:transition-none print:block ${
+          ringkas
+            ? "lg:grid-cols-[72px_minmax(0,1fr)]"
+            : "lg:grid-cols-[264px_minmax(0,1fr)]"
+        }`}
+      >
         <a
           href="#konten"
           className="sr-only z-[90] rounded-lg bg-white px-3 py-2 text-sm font-semibold text-kos-700 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -522,10 +612,24 @@ export default function DashboardLayout({ user, onLogout }: Props) {
           Lewati ke konten
         </a>
 
-        <aside className="sticky top-0 hidden h-screen flex-col bg-hijau-tua p-4 lg:flex print:hidden">
-          <div className="mb-5 mt-1">{merek}</div>
-          {renderMenu("Menu utama")}
-          {akun}
+        <aside
+          className={`sticky top-0 z-30 hidden h-screen flex-col bg-hijau-tua lg:flex print:hidden ${
+            ringkas ? "p-3" : "p-4"
+          }`}
+        >
+          {ringkas ? (
+            <div className="mb-4 mt-1 flex flex-col items-center gap-3">
+              {renderMerek(true)}
+              {tombolRingkas}
+            </div>
+          ) : (
+            <div className="mb-5 mt-1 flex items-center justify-between gap-1">
+              {renderMerek(false)}
+              {tombolRingkas}
+            </div>
+          )}
+          {renderMenu("Menu utama", ringkas)}
+          {renderAkun(ringkas)}
         </aside>
 
         <div className="min-w-0 w-full">
@@ -653,7 +757,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
             />
             <div className="fixed inset-y-0 left-0 flex h-dvh max-h-dvh w-[284px] flex-col bg-hijau-tua p-4 shadow-2xl motion-safe:animate-[pop-in_.18s_ease-out]">
               <div className="mb-4 flex items-center justify-between">
-                {merek}
+                {renderMerek()}
                 <button
                   type="button"
                   onClick={() => setDrawer(false)}
@@ -664,7 +768,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                 </button>
               </div>
               {renderMenu("Menu utama ponsel")}
-              {akun}
+              {renderAkun()}
             </div>
           </div>
         )}

@@ -412,14 +412,9 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
 
           {bisaUpload && (
             <div className="overflow-hidden rounded-2xl border border-field-line bg-field p-5">
-              <div className="flex gap-3">
-                <Link to={`/dashboard/tagihan-saya/${t.id}/upload`} className={`${btnPrimary} flex-1`}>
-                  <UploadCloudIcon size={17} /> Unggah bukti
-                </Link>
-                <Link to="/dashboard/tagihan-saya" className={btnOutline}>
-                  Kembali
-                </Link>
-              </div>
+              <Link to={`/dashboard/tagihan-saya/${t.id}/upload`} className={`${btnPrimary} w-full`}>
+                <UploadCloudIcon size={17} /> Unggah bukti
+              </Link>
               <p className="mt-3 text-xs leading-relaxed text-ink-soft">
                 Tombol Unggah bukti tampil jika status belum dibayar atau ditolak. Bukti pembayaran baru yang kamu unggah
                 akan diverifikasi ulang oleh Pengurus dalam waktu maksimal 1x24 jam.
