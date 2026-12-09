@@ -146,9 +146,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
     <div className="min-h-screen bg-tulang pb-20 text-ink sm:pb-0">
       {/* ───── Pembuka: foto kamar, hanya bagian atas (belakang teks) yang digelapkan ───── */}
       <header className="relative flex min-h-[100svh] flex-col overflow-hidden bg-gerbang text-white">
-        {utama && (
-          <Foto foto={utama} prioritas className="absolute inset-0 h-full w-full object-[42%_80%] saturate-[.9]" />
-        )}
+                <Foto foto={PROFIL_KOS.latar} prioritas className="absolute inset-0 h-full w-full object-[50%_60%] saturate-[.9]" />
         <div
           className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/35 via-50% to-transparent to-80%"
           aria-hidden="true"

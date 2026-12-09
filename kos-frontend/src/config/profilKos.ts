@@ -43,7 +43,14 @@ export const PROFIL_KOS = {
     /** Tambahan di kamar berfasilitas. */
     tambahan: 'lemari, kasur, dan kipas',
   },
-  dendaPerHari: 10000,
+    dendaPerHari: 10000,
+
+    /** Foto latar paling atas halaman selamat datang. */
+  latar: {
+    src: '/galeri/lorong-koss.jpeg',
+    keterangan: 'Lorong kamar Kost Putra Raffasya.',
+    alt: 'Lorong kos dengan pintu kamar hijau di kiri dan kanan',
+  } as FotoKos,
 
   /**
    * Foto dokumentasi. Foto pertama jadi latar paling atas. Tambah foto baru dengan menaruh file di
@@ -55,7 +62,7 @@ export const PROFIL_KOS = {
     keterangan: 'Kamar dengan fasilitas: kasur, lemari pakaian, dan kipas dinding.',
     alt: 'Kamar individu bercat hijau dengan kasur, lemari, dan kipas dinding',
   },
-  {
+    {
     src: '/galeri/kamar-kosong.jpg',
     keterangan: 'Kamar tanpa fasilitas, lantai keramik putih.',
     alt: 'Kamar kosong bercat hijau berlantai keramik putih',
