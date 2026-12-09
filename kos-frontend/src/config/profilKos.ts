@@ -4,7 +4,7 @@
  */
 
 export interface FotoKos {
-  /** File di folder public/galeri (mis. "/galeri/kamar-individu.jpg"). */
+  /** File di folder public/galeri (mis. "/galeri/kamar-individu.webp"). */
   src: string;
   /** Keterangan singkat di bawah foto. */
   keterangan: string;
@@ -47,7 +47,7 @@ export const PROFIL_KOS = {
 
     /** Foto latar paling atas halaman selamat datang. */
   latar: {
-    src: '/galeri/lorong-koss.jpeg',
+    src: '/galeri/lorong-koss.webp',
     keterangan: 'Lorong kamar Kost Putra Raffasya.',
     alt: 'Lorong kos dengan pintu kamar hijau di kiri dan kanan',
   } as FotoKos,
@@ -58,16 +58,30 @@ export const PROFIL_KOS = {
    */
   foto: [
   {
-    src: '/galeri/kamar-individu.jpg',
+    src: '/galeri/kamar-individu.webp',
     keterangan: 'Kamar dengan fasilitas: kasur, lemari pakaian, dan kipas dinding.',
     alt: 'Kamar individu bercat hijau dengan kasur, lemari, dan kipas dinding',
   },
     {
-    src: '/galeri/kamar-kosong.jpg',
+    src: '/galeri/kamar-kosong.webp',
     keterangan: 'Kamar tanpa fasilitas, lantai keramik putih.',
     alt: 'Kamar kosong bercat hijau berlantai keramik putih',
   },
 ] as FotoKos[],
+
+  /** Foto suasana bangunan (kolase di halaman profil). Taruh file di public/galeri. */
+  suasana: [
+    {
+      src: '/galeri/tampak-depan.webp',
+      keterangan: 'Tampak depan Kost Putra Raffasya.',
+      alt: 'Papan nama Kost Putra Raffasya di dinding depan bangunan',
+    },
+    {
+      src: '/galeri/lorong-c.webp',
+      keterangan: 'Lorong blok C.',
+      alt: 'Lorong blok C dengan pintu hijau dan dinding kuning',
+    },
+  ] as FotoKos[],
 
 };
 

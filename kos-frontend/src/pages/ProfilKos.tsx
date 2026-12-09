@@ -19,7 +19,8 @@ interface Props {
 const kapital = (s: string) =>
   s.trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
-/** Rupiah dengan spasi tak terputus, supaya "Rp 550.000" tidak pecah ke dua baris. */
+const kapital1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const rp = (n: number) => rupiah(n).replace(/ /g, "\u00A0");
 
 const berandaPeran = (role: string) =>
@@ -49,11 +50,10 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
   const location = useLocation();
   const role = (user?.role || "").toLowerCase();
   const nama = user ? kapital((user.nama_lengkap || user.username || "").split(" ")[0] ?? "") : "";
-  const namaLengkap = user ? kapital(user.nama_lengkap || user.username || "") : "";   // ← baris baru
+  const namaLengkap = user ? kapital(user.nama_lengkap || user.username || "") : "";
   const [utama, kedua] = PROFIL_KOS.foto;
   const { tarif } = PROFIL_KOS;
 
-  // Bar bawah di HP baru muncul setelah tombol di hero lewat, supaya tidak dobel.
   const tombolHeroRef = useRef<HTMLDivElement>(null);
   const [barMuncul, setBarMuncul] = useState(false);
   useEffect(() => {
@@ -71,9 +71,9 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
       : berandaPeran(role)
     : "/";
   const labelTombol = user ? "Masuk ke beranda" : "Masuk ke akun";
-    // Tombol WA menyesuaikan role
+
   const tampilWa = role !== "pemilik" && role !== "pengurus";
-    const pesanWa =
+  const pesanWa =
     role === "penghuni"
       ? `Halo Pengurus Kos Putra Raffasya, saya ${namaLengkap}, penghuni kos. Saya ingin bertanya.`
       : "Halo Pengurus Kos Putra Raffasya, saya ingin tanya soal kamar yang kosong.";
@@ -83,47 +83,33 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
     navigate(tujuan, { replace: true });
   };
 
-  const tombolEmas =
-    "inline-flex h-12 cursor-pointer items-center justify-center rounded-md bg-emas px-7 text-[15px] font-bold text-gerbang transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emas";
+  const tombolHero =
+    "inline-flex h-14 w-full cursor-pointer items-center justify-center rounded-xl bg-emas px-8 text-[15px] font-bold text-gerbang transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
   const tombolHijau =
-    "flex h-12 w-full cursor-pointer items-center justify-center rounded-md bg-emas px-7 text-[15px] font-bold text-gerbang transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gerbang"
+    "flex h-12 w-full cursor-pointer items-center justify-center rounded-md bg-emas px-7 text-[15px] font-bold text-gerbang transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gerbang";
+  const tombolHitam =
+    "inline-flex h-11 items-center justify-center rounded-full bg-gerbang px-6 text-sm font-bold text-white transition hover:bg-kos-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gerbang";
+  const pil =
+    "inline-flex items-center gap-2 rounded-full border border-field-line bg-white px-3 py-1.5 text-xs font-semibold text-ink";
+  const chipKaca =
+    "inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-xs text-white backdrop-blur-md tabular-nums";
+  const bayangFoto =
+    "pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/60 to-transparent";
+
+  const termasuk = kapital1(tarif.termasuk);
+
+  const ringkas = [
+    { label: "Tipe kamar", nilai: "Individu atau berdua" },
+    { label: "Lokasi", nilai: PROFIL_KOS.wilayah },
+    { label: "Mulai dari", nilai: `${rp(tarif.individu.tanpaFasilitas)} per bulan` },
+    { label: "Sudah termasuk", nilai: termasuk },
+  ];
 
   const baris = [
     {
-      judul: "Tarif",
-      isi: (
-        <>
-          <dl className="max-w-xl divide-y divide-field-line">
-            {[
-              { tipe: "Kamar individu", d: tarif.individu },
-              { tipe: "Kamar berdua", d: tarif.berdua },
-            ].map((r) => (
-              <div key={r.tipe} className="py-4 first:pt-0">
-                <dt className="font-display text-base font-bold text-ink">{r.tipe}</dt>
-                <dd className="mt-2 grid grid-cols-2 gap-4">
-                  <span>
-                    <span className="block text-[13px] text-ink-soft">Tanpa fasilitas</span>
-                    <span className="font-display text-xl font-bold text-ink sm:text-2xl">{rp(r.d.tanpaFasilitas)}</span>
-                  </span>
-                  <span>
-                    <span className="block text-[13px] text-ink-soft">Dengan fasilitas</span>
-                    <span className="font-display text-xl font-bold text-kos-700 sm:text-2xl">{rp(r.d.fasilitas)}</span>
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-            Harga per bulan, semua tipe sudah termasuk {tarif.termasuk}. Kamar dengan fasilitas mendapat tambahan{" "}
-            {tarif.tambahan}.
-          </p>
-        </>
-      ),
-    },
-    {
       judul: "Bayar",
       isi: (
-        <p className="max-w-xl text-[15px] leading-relaxed text-ink-soft">
+        <p className="text-[15px] leading-relaxed text-ink-soft">
           Bayar lewat QRIS, lalu unggah bukti di aplikasi. Dianggap lunas setelah pengurus memeriksa bukti.
           Telat tanpa kabar kena denda {rp(PROFIL_KOS.dendaPerHari)} per hari. Kalau butuh waktu,
           ajukan perpanjangan dari halaman tagihan.
@@ -133,157 +119,349 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
     {
       judul: "Kalau ada masalah",
       isi: (
-        <p className="max-w-xl text-[15px] leading-relaxed text-ink-soft">
+        <p className="text-[15px] leading-relaxed text-ink-soft">
           Air mati, listrik padam, WiFi lambat: lapor lewat menu Keluhan dan pantau sampai selesai.
         </p>
       ),
     },
   ];
 
-  const sorotanTeks = "[text-shadow:0_1px_14px_rgba(0,0,0,.45)]";
+  type Kartu = {
+    foto: FotoKos;
+    nama: string;
+    ket: string;
+    perabot: string;
+    individu: number;
+    berdua: number;
+    posisi: string;
+  };
+  const kartu: Kartu[] = [];
+  if (utama)
+    kartu.push({
+      foto: utama,
+      nama: "Dengan fasilitas",
+      ket: "Lemari, kasur, dan kipas dinding sudah terpasang.",
+      perabot: "Lemari, kasur, kipas dinding",
+      individu: tarif.individu.fasilitas,
+      berdua: tarif.berdua.fasilitas,
+      posisi: "",
+    });
+  if (kedua)
+    kartu.push({
+      foto: kedua,
+      nama: "Tanpa fasilitas",
+      ket: "Kamar kosong, lantai keramik putih.",
+      perabot: "Kosong",
+      individu: tarif.individu.tanpaFasilitas,
+      berdua: tarif.berdua.tanpaFasilitas,
+      posisi: "object-[50%_70%]",
+    });
+
+  const [depan, lorongC] = PROFIL_KOS.suasana;
+
+  /* ───────── Carousel hero: 3 foto (lorong + 2 kamar) ───────── */
+  const heroFoto = [
+    { ...PROFIL_KOS.latar, label: "Lorong kamar", posisi: "object-[50%_60%]" },
+    ...(utama ? [{ ...utama, label: "Kamar berfasilitas", posisi: "object-center" }] : []),
+    ...(kedua ? [{ ...kedua, label: "Kamar kosong", posisi: "object-[50%_70%]" }] : []),
+  ];
+  const [fotoIdx, setFotoIdx] = useState(0);
+  const [jeda, setJeda] = useState(false);
+  const geserFoto = (dir: 1 | -1) =>
+    setFotoIdx((i) => (i + dir + heroFoto.length) % heroFoto.length);
+
+  useEffect(() => {
+    if (jeda || heroFoto.length < 2) return;
+    const t = window.setInterval(() => setFotoIdx((i) => (i + 1) % heroFoto.length), 5000);
+    return () => window.clearInterval(t);
+  }, [jeda, heroFoto.length]);
+
+  const panah =
+    "absolute top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emas";
 
   return (
     <div className="min-h-screen bg-tulang pb-20 text-ink sm:pb-0">
-      {/* ───── Pembuka: foto kamar, hanya bagian atas (belakang teks) yang digelapkan ───── */}
-      <header className="relative flex min-h-[100svh] flex-col overflow-hidden bg-gerbang text-white">
-                <Foto foto={PROFIL_KOS.latar} prioritas className="absolute inset-0 h-full w-full object-[50%_60%] saturate-[.9]" />
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/35 via-50% to-transparent to-80%"
-          aria-hidden="true"
-        />
-
-        <nav className="relative z-10 flex items-center justify-between px-5 py-5 sm:px-10">
+      {/* ───── Pembuka: split screen — teks di hitam (kiri), carousel foto (kanan) ───── */}
+      <header className="flex min-h-[100svh] flex-col overflow-hidden bg-gerbang text-white">
+        <nav className="flex items-center justify-between px-5 py-5 sm:px-10">
           <BrandLockup tone="onDark" className="origin-left scale-[.8] sm:scale-100" />
           <a href="#lokasi" className={`hidden text-sm font-semibold sm:inline-block ${tautanGaris}`}>
             Lokasi
           </a>
         </nav>
 
-        <div className="masuk-pelan relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-start px-5 pb-16 pt-[4svh] text-center sm:pt-[8svh]">
-          <h1 className={`text-[2.5rem] font-extrabold leading-[1.05] sm:text-6xl ${sorotanTeks}`}>
-            {nama ? (
-              <>
-                Halo, {nama}.
-                <br />
-                Ini {PROFIL_KOS.nama}.
-              </>
-            ) : (
-              PROFIL_KOS.nama
-            )}
-          </h1>
-          <p className={`mt-5 max-w-md text-base leading-relaxed text-white/90 sm:text-lg ${sorotanTeks}`}>
-            Kos putra di {PROFIL_KOS.wilayah}. Mulai {rp(tarif.individu.tanpaFasilitas)} per bulan, sudah termasuk{" "}
-            {tarif.termasuk}.
-          </p>
+        <div className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-5 pb-10 sm:px-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pb-14">
+          {/* Kolom kiri: teks + CTA */}
+          <div className="masuk-pelan flex flex-col items-center text-center lg:items-start lg:text-left">
+            <h1 className="text-[2.75rem] font-medium leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+              {nama ? (
+                <>
+                  Halo, {nama}.
+                  <br />
+                  Ini {PROFIL_KOS.nama}.
+                </>
+              ) : (
+                PROFIL_KOS.nama
+              )}
+            </h1>
 
-          <div ref={tombolHeroRef} className="mt-8">
-            <button type="button" onClick={lanjut} className={tombolEmas}>
-              {labelTombol}
-            </button>
+            <p className="mt-5 max-w-md text-base leading-relaxed text-white/80 sm:text-lg">
+              Kos putra di {PROFIL_KOS.wilayah}. Mulai {rp(tarif.individu.tanpaFasilitas)} per bulan, sudah termasuk{" "}
+              {tarif.termasuk}.
+            </p>
+
+            {role === "pemilik" && (
+              <p className="mt-6 text-sm text-white/85">
+                Mau cek uang masuk dan keluar?{" "}
+                <Link
+                  to="/dashboard/laporan"
+                  onClick={onLanjut}
+                  className="font-semibold text-white underline decoration-emas decoration-2 underline-offset-[5px]"
+                >
+                  Buka laporan keuangan
+                </Link>
+              </p>
+            )}
+            {role === "pengurus" && (
+              <p className="mt-6 text-sm text-white/85">
+                Mau langsung cek kamar?{" "}
+                <Link
+                  to="/dashboard/kamar?tab=denah"
+                  onClick={onLanjut}
+                  className="font-semibold text-white underline decoration-emas decoration-2 underline-offset-[5px]"
+                >
+                  Buka denah kamar
+                </Link>
+              </p>
+            )}
+
+            <div ref={tombolHeroRef} className="mt-8 w-full max-w-sm">
+              <button type="button" onClick={lanjut} className={tombolHero}>
+                {labelTombol}
+              </button>
+            </div>
           </div>
-          {role === "pemilik" && (
-            <p className={`mt-5 text-sm text-white/85 ${sorotanTeks}`}>
-              Mau cek uang masuk dan keluar?{" "}
-              <Link
-                to="/dashboard/laporan"
-                onClick={onLanjut}
-                className="font-semibold text-white underline decoration-emas decoration-2 underline-offset-[5px]"
-              >
-                Buka laporan keuangan
-              </Link>
-            </p>
-          )}
-          {role === "pengurus" && (
-            <p className={`mt-5 text-sm text-white/85 ${sorotanTeks}`}>
-              Mau langsung cek kamar?{" "}
-              <Link
-                to="/dashboard/kamar?tab=denah"
-                onClick={onLanjut}
-                className="font-semibold text-white underline decoration-emas decoration-2 underline-offset-[5px]"
-              >
-                Buka denah kamar
-              </Link>
-            </p>
-          )}
+
+          {/* Kolom kanan: carousel 3 foto */}
+          <div
+            className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-black/40 ring-1 ring-white/10 lg:aspect-auto lg:h-[72vh] lg:rounded-[2rem]"
+            onMouseEnter={() => setJeda(true)}
+            onMouseLeave={() => setJeda(false)}
+          >
+            {heroFoto.map((f, i) => (
+              <Foto
+                key={f.src}
+                foto={f}
+                prioritas={i === 0}
+                className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${
+                  i === fotoIdx ? "opacity-100" : "opacity-0"
+                } ${f.posisi}`}
+              />
+            ))}
+
+            {/* Tap seluruh foto = berikutnya */}
+            {heroFoto.length > 1 && (
+              <button
+                type="button"
+                onClick={() => geserFoto(1)}
+                className="absolute inset-0 z-10 cursor-pointer"
+                aria-label="Tampilkan foto berikutnya"
+              />
+            )}
+
+            {/* Fade ke background hitam (desktop) */}
+            <div
+              className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-gerbang via-gerbang/20 to-transparent lg:block"
+              aria-hidden="true"
+            />
+            {/* Vignette bawah */}
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent"
+              aria-hidden="true"
+            />
+
+            {/* Chip lokasi */}
+            <span className={`${chipKaca} absolute left-4 top-4 z-20`}>{PROFIL_KOS.wilayah}</span>
+
+            {/* Panah kiri/kanan */}
+            {heroFoto.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => geserFoto(-1)}
+                  className={`${panah} left-3`}
+                  aria-label="Foto sebelumnya"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="h-4 w-4">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => geserFoto(1)}
+                  className={`${panah} right-3`}
+                  aria-label="Foto berikutnya"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="h-4 w-4">
+                    <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </>
+            )}
+
+            {/* Caption + titik indikator */}
+            <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 p-4">
+              <p className="text-xs font-semibold text-white/90">{heroFoto[fotoIdx]?.label}</p>
+              {heroFoto.length > 1 && (
+                <div className="flex items-center gap-1.5">
+                  {heroFoto.map((f, i) => (
+                    <button
+                      key={f.src}
+                      type="button"
+                      onClick={() => setFotoIdx(i)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        i === fotoIdx ? "w-6 bg-emas" : "w-1.5 bg-white/50 hover:bg-white/80"
+                      }`}
+                      aria-label={`Ke foto ${i + 1}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </header>
 
       <main>
-        {/* ───── Pernyataan + rincian ───── */}
-        <section className="bg-tulang">
-          <div className="mx-auto max-w-6xl px-5 py-10 sm:px-10 sm:py-24">
-            <p className="max-w-3xl font-display text-[1.5rem] font-bold leading-snug text-ink sm:text-4xl">
-              Tinggal di sini, semua urusan bulanan beres dari ponsel: tagihan, bukti bayar, sampai keluhan.
-            </p>
-
-            <div className="mt-8 border-t border-field-line sm:mt-14">
-              {baris.map((b) => (
-                <div
-                  key={b.judul}
-                  className="grid gap-2 border-b border-field-line py-6 sm:grid-cols-[220px_1fr] sm:gap-6 sm:py-8"
-                >
-                  <h2 className="font-display text-lg font-bold text-ink">{b.judul}</h2>
-                  <div>{b.isi}</div>
+        {/* ───── Pernyataan + kartu stats melayang di perbatasan ───── */}
+        <section className="relative rounded-t-[2.5rem] bg-white shadow-[0_-24px_48px_-24px_rgba(0,0,0,.35)] sm:rounded-t-[4rem]">
+          {/* Kartu stats: naik (-mt) supaya duduk di atas batas hitam→putih */}
+          <div className="mx-auto -mt-7 max-w-6xl px-5 sm:-mt-9 sm:px-10">
+            <div className="grid grid-cols-2 gap-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-black/5 sm:grid-cols-4 sm:divide-x sm:divide-field-line sm:gap-y-0 sm:py-6">
+              {ringkas.map((r) => (
+                <div key={r.label} className="px-2 sm:px-6">
+                  <p className="text-xs text-ink-soft">{r.label}</p>
+                  <p className="mt-1 text-sm font-semibold leading-snug text-ink sm:text-[15px]">{r.nilai}</p>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <div className="mx-auto max-w-6xl px-5 pb-10 pt-10 sm:px-10 sm:pb-16 sm:pt-14">
+            <div className="flex flex-wrap gap-2">
+              <span className={pil}>
+                <span className="h-1.5 w-1.5 rounded-full bg-kos-600" aria-hidden="true" />
+                Kos putra
+              </span>
+              <span className={pil}>{PROFIL_KOS.wilayah}</span>
+            </div>
+            <p className="mt-7 max-w-5xl font-display text-[1.75rem] font-medium leading-[1.15] tracking-tight text-ink sm:mt-10 sm:text-5xl lg:text-6xl">
+              <span className="block">Tinggal di sini, semua urusan bulanan</span>
+              <span className="block sm:pl-[14%]">beres dari ponsel: tagihan, bukti bayar, sampai keluhan.</span>
+            </p>
+          </div>
+        </section>
+
+        {/* ───── Cara kerja + kolase foto ───── */}
+        <section aria-label="Bayar dan keluhan" className="bg-white">
+          <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-14 sm:px-10 sm:pb-24 lg:grid-cols-[minmax(0,340px)_1fr] lg:items-center lg:gap-16">
+            <div>
+              {baris.map((b) => (
+                <div key={b.judul} className="border-t border-field-line py-5 first:border-t-0 first:pt-0">
+                  <h2 className="font-display text-xl font-medium text-ink">{b.judul}</h2>
+                  <div className="mt-2">{b.isi}</div>
+                </div>
+              ))}
+              <a href="#kamar" className={`mt-3 ${tombolHitam}`}>
+                Lihat kamar
+              </a>
+            </div>
+
+            <div className="flex items-start gap-3 sm:gap-4">
+              {depan && (
+                <figure className="relative w-[46%] overflow-hidden rounded-2xl">
+                  <Foto foto={depan} className="aspect-[3/4.3] w-full" />
+                  <div className={bayangFoto} aria-hidden="true" />
+                  <figcaption className="absolute bottom-3 right-3 text-xs font-semibold text-white">Tampak depan</figcaption>
+                </figure>
+              )}
+              {lorongC && (
+                <figure className="relative mt-[16%] w-[27%] overflow-hidden rounded-2xl">
+                  <Foto foto={lorongC} className="aspect-[3/4] w-full object-[22%_50%]" />
+                  <div className={bayangFoto} aria-hidden="true" />
+                  <figcaption className="absolute bottom-2.5 right-2.5 text-xs font-semibold text-white">Blok C</figcaption>
+                </figure>
+              )}
+              <figure className="relative mt-[5%] w-[27%] overflow-hidden rounded-2xl">
+                <Foto foto={PROFIL_KOS.latar} className="aspect-[4/5] w-full object-[50%_50%]" />
+                <div className={bayangFoto} aria-hidden="true" />
+                <figcaption className="absolute bottom-2.5 right-2.5 text-xs font-semibold text-white">Lorong</figcaption>
+              </figure>
             </div>
           </div>
         </section>
 
         {/* ───── Kamar ───── */}
-        <section aria-labelledby="judul-kamar" className="bg-white">
-          <div className="mx-auto max-w-6xl px-5 py-10 sm:px-10 sm:py-24">
-            <h2 id="judul-kamar" className="text-3xl font-extrabold text-ink sm:text-4xl">
-              Kamarnya
-            </h2>
+        <section id="kamar" aria-labelledby="judul-kamar" className="scroll-mt-6 bg-tulang">
+          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-10 sm:py-24">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
+              <h2 id="judul-kamar" className="text-[2.75rem] font-medium leading-none tracking-tight text-ink sm:text-7xl">
+                Kamarnya
+              </h2>
+              <p className="max-w-xs text-[15px] leading-relaxed text-ink-soft">
+                Harga per bulan, semua tipe sudah termasuk {tarif.termasuk}. Kamar dengan fasilitas mendapat tambahan{" "}
+                {tarif.tambahan}.
+              </p>
+            </div>
 
-            <div className="mt-6 grid gap-x-8 gap-y-8 sm:mt-8 sm:gap-y-10 lg:grid-cols-2">
-              {utama && (
-                <figure>
-                  <Foto foto={utama} className="aspect-[4/3] w-full rounded-md" />
-                  <figcaption className="mt-4">
-                    <span className="inline-flex items-center gap-2 rounded-md bg-emas px-3 py-1 text-[13px] font-bold text-gerbang">
-                      Dengan fasilitas
-                    </span>
-                    <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                      Lemari, kasur, dan kipas dinding sudah terpasang.
-                    </p>
-                    <p className="mt-1 text-sm text-ink-soft tabular-nums">
-                      Individu {rp(tarif.individu.fasilitas)} · Berdua {rp(tarif.berdua.fasilitas)}
-                    </p>
-                  </figcaption>
-                </figure>
-              )}
+            <div className="mt-8 grid gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2">
+              {kartu.map((k) => (
+                <article key={k.nama} className="rounded-3xl bg-white p-3 ring-1 ring-field-line">
+                  <div className="px-2 pb-4 pt-2">
+                    <h3 className="font-display text-xl font-medium text-ink">{k.nama}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{k.ket}</p>
+                  </div>
 
-              {kedua && (
-                <figure>
-                  <Foto foto={kedua} className="aspect-[4/3] w-full rounded-md object-[50%_70%]" />
-                  <figcaption className="mt-4">
-                    <span className="inline-flex items-center gap-2 rounded-md border border-slate-300 px-3 py-1 text-[13px] font-bold text-ink-soft">
-                      Tanpa fasilitas
-                    </span>
-                    <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                      Kamar kosong, lantai keramik putih.
-                    </p>
-                    <p className="mt-1 text-sm text-ink-soft tabular-nums">
-                      Individu {rp(tarif.individu.tanpaFasilitas)} · Berdua {rp(tarif.berdua.tanpaFasilitas)}
-                    </p>
-                  </figcaption>
-                </figure>
-              )}
+                  <div className="relative overflow-hidden rounded-2xl">
+                    <Foto foto={k.foto} className={`aspect-[4/3] w-full ${k.posisi}`} />
+                    <div className={bayangFoto} aria-hidden="true" />
+                    <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-2">
+                      <span className={chipKaca}>
+                        <span className="text-white/75">Individu</span>
+                        <b className="font-bold">{rp(k.individu)}</b>
+                      </span>
+                      <span className={chipKaca}>
+                        <span className="text-white/75">Berdua</span>
+                        <b className="font-bold">{rp(k.berdua)}</b>
+                      </span>
+                    </div>
+                  </div>
+
+                  <dl className="mt-4 grid grid-cols-2 gap-4 px-2 pb-2 text-sm">
+                    <div>
+                      <dt className="text-xs text-ink-soft">Perabot</dt>
+                      <dd className="mt-0.5 font-semibold text-ink">{k.perabot}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-soft">Sudah termasuk</dt>
+                      <dd className="mt-0.5 font-semibold text-ink">{termasuk}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
         {/* ───── Lokasi ───── */}
-        <section id="lokasi" aria-labelledby="judul-lokasi" className="scroll-mt-6 bg-tulang">
-          <div className="mx-auto max-w-6xl px-5 py-10 sm:px-10 sm:py-24">
+        <section id="lokasi" aria-labelledby="judul-lokasi" className="scroll-mt-6 bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-10 sm:py-24">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 id="judul-lokasi" className="text-3xl font-extrabold text-ink sm:text-4xl">
+                <h2 id="judul-lokasi" className="text-[2.75rem] font-medium leading-none tracking-tight text-ink sm:text-7xl">
                   Lokasi
                 </h2>
-                <p className="mt-2 text-[15px] text-ink-soft">{PROFIL_KOS.alamat || PROFIL_KOS.wilayah}</p>
+                <p className="mt-3 text-[15px] text-ink-soft">{PROFIL_KOS.alamat || PROFIL_KOS.wilayah}</p>
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
                 <a href={urlPetunjukArah()} target="_blank" rel="noopener noreferrer" className={tautanTerang}>
@@ -300,7 +478,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
               src={urlPetaTanam()}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="mt-6 block h-[320px] w-full rounded-md border border-field-line sm:mt-8 sm:h-[420px]"
+              className="mt-6 block h-[320px] w-full rounded-3xl border border-field-line sm:mt-10 sm:h-[460px]"
             />
           </div>
         </section>
@@ -312,7 +490,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
         </footer>
       </main>
 
-            {tampilWa && (
+      {tampilWa && (
         <a
           href={`https://wa.me/${PROFIL_KOS.noWhatsAppPengurus}?text=${encodeURIComponent(pesanWa)}`}
           target="_blank"
@@ -328,7 +506,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
         </a>
       )}
 
-      {/* ───── Bar bawah HP: baru muncul setelah tombol hero lewat ───── */}
+      {/* ───── Bar bawah HP ───── */}
       <div
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-field-line bg-white/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md transition-[transform,visibility] duration-300 motion-reduce:transition-none sm:hidden ${
           barMuncul ? "translate-y-0" : "invisible translate-y-full"
