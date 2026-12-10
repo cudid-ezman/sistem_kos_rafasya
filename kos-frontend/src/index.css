@@ -238,3 +238,8 @@ button:not(:disabled):active {
   .masuk-pelan { animation: naik-pelan .6s cubic-bezier(.2,.7,.2,1) both; }
   .masuk-pelan-2 { animation: naik-pelan .6s .12s cubic-bezier(.2,.7,.2,1) both; }
 }
+
+/* Portal hanya punya tema terang. Ini mencegah mode gelap otomatis browser HP membalik warnanya. */
+:root {
+  color-scheme: only light;
+}
