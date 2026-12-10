@@ -47,7 +47,7 @@ function FotoKamar({ berfasilitas }: { berfasilitas: boolean }) {
   const foto = berfasilitas ? PROFIL_KOS.foto?.[0] : PROFIL_KOS.latar;
   if (!foto || gagal) return null;
   return (
-    <figure className="relative h-32 overflow-hidden rounded-lg bg-kos-900 sm:h-40 lg:h-36">
+    <figure className="relative h-32 overflow-hidden rounded-lg bg-kos-900 sm:h-40 lg:h-auto lg:min-h-48 lg:flex-1">
       <img
         src={foto.src}
         alt={foto.alt}
