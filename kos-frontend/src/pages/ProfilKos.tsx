@@ -39,9 +39,6 @@ function Foto({ foto, className = "", prioritas = false }: { foto: FotoKos; clas
     />
   );
 }
-
-const tautanGaris =
-  "underline decoration-emas decoration-2 underline-offset-[6px] transition hover:text-emas";
 const tautanTerang =
   "text-kos-700 underline decoration-emas decoration-2 underline-offset-[6px] transition hover:text-emas-tua";
 
