@@ -8,10 +8,10 @@ interface Props {
 }
 
 const OPSI: [ModePeriode, string][] = [
+  ['semua', 'Semua'],
   ['minggu', 'Mingguan'],
   ['bulan', 'Bulanan'],
   ['tahun', 'Tahunan'],
-  ['semua', 'Semua'],
 ];
 
 const panah =

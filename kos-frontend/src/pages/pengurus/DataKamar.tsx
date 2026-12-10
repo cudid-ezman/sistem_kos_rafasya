@@ -56,6 +56,7 @@ export default function DataKamar() {
   const [isLoading, setIsLoading] = useState(true);
   const [cari, setCari] = useState("");
   const [halaman, setHalaman] = useState(1);
+  const [filter, setFilter] = useState<"semua" | "terisi" | "tersedia">("semua");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -78,7 +79,6 @@ export default function DataKamar() {
   };
 
   useEffect(() => {
-     
     void fetchKamar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -86,7 +86,6 @@ export default function DataKamar() {
   useEffect(() => {
     if (params.get("tambah") === "1") {
       const nomorParam = (params.get("nomor") || "").trim().toUpperCase();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditingId(null);
       setEditingJumlahPenghuni(0);
       setForm({ ...KOSONG, nomor_kamar: nomorParam });
@@ -105,8 +104,11 @@ export default function DataKamar() {
 
   const tersaring = useMemo(() => {
     const q = cari.trim().toLowerCase().replace(/\s+/g, " ");
-    if (!q) return kamarList;
     return kamarList.filter((k) => {
+      // Terapkan filter status
+      if (filter !== "semua" && k.status !== filter) return false;
+      // Terapkan pencarian
+      if (!q) return true;
       const nomor = k.nomor_kamar.toLowerCase();
       if (/^\d+$/.test(q)) {
         return nomor === q || nomor.endsWith(q.padStart(2, "0"));
@@ -119,7 +121,8 @@ export default function DataKamar() {
         (k.tipe || "").toLowerCase().includes(q)
       );
     });
-  }, [kamarList, cari]);
+  }, [kamarList, cari, filter]);
+
   const baris = tersaring.slice(
     (halaman - 1) * PER_HALAMAN,
     halaman * PER_HALAMAN,
@@ -242,24 +245,34 @@ export default function DataKamar() {
         />
       ) : (
         <>
+          {/* Kartu ringkasan = filter interaktif */}
           <div className="mb-4 grid grid-cols-3 gap-3">
-            {[
-              ["Total Kamar", ringkas.total, "text-ink"],
-              ["Terisi", ringkas.terisi, "text-sky-600"],
-              ["Tersedia", ringkas.tersedia, "text-emerald-600"],
-            ].map(([label, nilai, warna]) => (
-              <div
-                key={label as string}
-                className="rounded-2xl border border-field-line bg-white px-4 py-3.5"
-              >
-                <p className="text-xs text-ink-soft">{label}</p>
-                <p
-                  className={`mt-0.5 text-2xl font-bold tabular-nums ${warna}`}
+            {(
+              [
+                { key: "semua", label: "Total Kamar", nilai: ringkas.total, warna: "text-ink" },
+                { key: "terisi", label: "Terisi", nilai: ringkas.terisi, warna: "text-sky-600" },
+                { key: "tersedia", label: "Tersedia", nilai: ringkas.tersedia, warna: "text-emerald-600" },
+              ] as { key: "semua" | "terisi" | "tersedia"; label: string; nilai: number; warna: string }[]
+            ).map(({ key, label, nilai, warna }) => {
+              const aktif = filter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={aktif}
+                  onClick={() => {
+                    setFilter((lama) => (lama === key ? "semua" : key));
+                    setHalaman(1);
+                  }}
+                  className={`cursor-pointer rounded-2xl border bg-white px-4 py-3.5 text-left transition hover:bg-cream/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600 ${
+                    aktif ? "border-kos-600 ring-1 ring-kos-600" : "border-field-line"
+                  }`}
                 >
-                  {nilai}
-                </p>
-              </div>
-            ))}
+                  <p className="text-xs text-ink-soft">{label}</p>
+                  <p className={`mt-0.5 text-2xl font-bold tabular-nums ${warna}`}>{nilai}</p>
+                </button>
+              );
+            })}
           </div>
 
           <section className="overflow-hidden rounded-2xl border border-field-line bg-white">
@@ -301,8 +314,8 @@ export default function DataKamar() {
                 }
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="tabel-lekat w-full">
+              <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+                <table className="tabel-lekat w-full min-w-[720px]">
                   <thead className="bg-cream/50">
                     <tr>
                       <th className={thCls}>No. Kamar</th>
@@ -323,16 +336,16 @@ export default function DataKamar() {
                           key={k.id}
                           className="transition hover:bg-cream/40"
                         >
-                          <td className={`${tdCls} font-bold`}>
+                          <td data-label="No. Kamar" className={`${tdCls} font-bold`}>
                             {k.nomor_kamar}
                           </td>
-                          <td className={`${tdCls} whitespace-nowrap`}>
+                          <td data-label="Tipe" className={`${tdCls} whitespace-nowrap`}>
                             <span className="capitalize">{k.tipe}</span>
                             <span className="ml-1.5 inline-block whitespace-nowrap rounded-md bg-cream px-2 py-0.5 text-[11px] font-semibold text-gerbang">
                               {jml}/2 org
                             </span>
                           </td>
-                          <td
+                          <td data-label="Tarif Dasar (1 / 2 Org)"
                             className={`${tdCls} text-xs text-ink-soft tabular-nums`}
                           >
                             <div>
@@ -348,7 +361,7 @@ export default function DataKamar() {
                               </span>
                             </div>
                           </td>
-                          <td className={`${tdCls} tabular-nums`}>
+                          <td data-label="Harga / Bulan" className={`${tdCls} tabular-nums`}>
                             <div className="font-bold text-ink">
                               {rupiah(k.harga_sewa)}
                             </div>
@@ -359,16 +372,16 @@ export default function DataKamar() {
                               </span>
                             )}
                           </td>
-                          <td
+                          <td data-label="Fasilitas"
                             className={`${tdCls} max-w-xs truncate text-ink-soft`}
                             title={k.fasilitas}
                           >
                             {k.fasilitas || "-"}
                           </td>
-                          <td className={tdCls}>
+                          <td data-label="Status" className={tdCls}>
                             <StatusPill status={k.status} />
                           </td>
-                          <td className={`${tdCls} text-right`}>
+                          <td data-label="Aksi" className={`${tdCls} text-right`}>
                             <div className="inline-flex gap-1">
                               <button
                                 type="button"

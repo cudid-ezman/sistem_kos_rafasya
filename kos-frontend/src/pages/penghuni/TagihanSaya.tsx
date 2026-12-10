@@ -174,7 +174,7 @@ export default function TagihanSaya() {
           <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <ReceiptIcon size={19} className="text-kos-600" /> Daftar tagihan &amp; status
           </h2>
-          <div className="inline-flex rounded-lg bg-slate-100 p-1 text-[13px] font-semibold" role="tablist">
+          <div className="grid w-full grid-cols-3 rounded-lg bg-slate-100 p-0.5 text-xs font-semibold sm:inline-flex sm:w-auto sm:p-1 sm:text-[13px]" role="tablist">
             {(
               [
                 ['semua', 'Semua'],
@@ -188,7 +188,7 @@ export default function TagihanSaya() {
                 role="tab"
                 aria-selected={filter === key}
                 onClick={() => setFilter(key)}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
+                className={`cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-center transition sm:rounded-lg sm:px-3 sm:py-1.5 ${
                   filter === key ? 'bg-field text-kos-700' : 'text-ink-soft hover:text-ink'
                 }`}
               >

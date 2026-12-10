@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -148,9 +148,14 @@ export function Hero({
 export const heroBtn =
   'inline-flex h-10 items-center gap-2 rounded-lg bg-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/25 border border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
-/** Deretan kamar seperti pintu-pintu di bangunan: terisi berwarna krem, kosong hanya garis. */
+/**
+ * Deretan kamar seperti pintu-pintu di bangunan: terisi berwarna krem, kosong hanya garis.
+ * Di ponsel daftarnya diringkas jadi bilah okupansi dan bisa dibuka lewat tombol, supaya tidak memakan layar.
+ */
 export function DeretanKamar({ kamar }: { kamar: { id: number; nomor_kamar: string; status: string }[] }) {
+  const [buka, setBuka] = useState(false);
   const terisi = kamar.filter((k) => k.status === 'terisi').length;
+  const persen = kamar.length ? Math.round((terisi / kamar.length) * 100) : 0;
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -166,7 +171,26 @@ export function DeretanKamar({ kamar }: { kamar: { id: number; nomor_kamar: stri
           </span>
         </p>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Status tiap kamar">
+
+      {/* Ponsel: bilah okupansi + tombol buka/tutup */}
+      <div className="sm:hidden">
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+          <div className="h-full rounded-full bg-cream" style={{ width: `${persen}%` }} />
+        </div>
+        <button
+          type="button"
+          onClick={() => setBuka((v) => !v)}
+          aria-expanded={buka}
+          className="mt-2 cursor-pointer text-[13px] font-semibold text-white/90 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          {buka ? 'Sembunyikan nomor kamar' : 'Lihat nomor kamar'}
+        </button>
+      </div>
+
+      <ul
+        className={`mt-3 flex-wrap gap-1.5 sm:flex ${buka ? 'flex max-h-40 overflow-y-auto sm:max-h-none sm:overflow-visible' : 'hidden'}`}
+        aria-label="Status tiap kamar"
+      >
         {kamar.map((k) => (
           <li
             key={k.id}

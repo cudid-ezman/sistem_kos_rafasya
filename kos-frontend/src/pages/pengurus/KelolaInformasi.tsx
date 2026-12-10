@@ -185,7 +185,7 @@ export default function KelolaInformasi() {
           {/* Tampilan laptop: tabel */}
           <div className="hidden overflow-hidden rounded-2xl border border-field-line bg-white md:block">
             <div className="overflow-x-auto">
-              <table className="tabel-lekat w-full border-collapse text-left">
+              <table className="tabel-kartu w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-field-line bg-cream/50">
                     <th className={thCls}>Kategori / Judul</th>
@@ -200,7 +200,7 @@ export default function KelolaInformasi() {
                     const terisi = Boolean(item.isi && item.isi.trim().length > 0);
                     return (
                       <tr key={item.id} className="transition hover:bg-cream/40">
-                        <td className={tdCls}>
+                        <td data-label="Judul" className={tdCls}>
                           <div className="flex items-center gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-kos-100/60 text-kos-700">
                               {renderIkon(item.ikon)}
@@ -208,7 +208,7 @@ export default function KelolaInformasi() {
                             <span className="font-bold text-ink">{item.kategori}</span>
                           </div>
                         </td>
-                        <td className={`${tdCls} max-w-md`}>
+                        <td data-label="Ringkasan" className={`${tdCls} max-w-md`}>
                           {item.ringkasan && (
                             <p className="text-sm font-medium text-ink">{item.ringkasan}</p>
                           )}
@@ -216,7 +216,7 @@ export default function KelolaInformasi() {
                             {terisi ? item.isi : "Belum ada isi detail yang ditulis pengurus."}
                           </p>
                         </td>
-                        <td className={tdCls}>
+                        <td data-label="Status" className={tdCls}>
                           <span
                             className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
                               terisi
@@ -227,10 +227,10 @@ export default function KelolaInformasi() {
                             {terisi ? "Terisi" : "Kosong"}
                           </span>
                         </td>
-                        <td className={`${tdCls} whitespace-nowrap text-xs text-ink-soft`}>
+                        <td data-label="Diperbarui" className={`${tdCls} whitespace-nowrap text-xs text-ink-soft`}>
                           {tglPendek(item.tanggal_pembaruan)}
                         </td>
-                        <td className={`${tdCls} text-right whitespace-nowrap`}>
+                        <td data-label="Aksi" className={`${tdCls} text-right whitespace-nowrap`}>
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"

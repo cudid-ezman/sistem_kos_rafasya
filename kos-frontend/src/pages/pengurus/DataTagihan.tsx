@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { extractMessages } from "../../services/authService";
 import { useSearchParams } from "react-router-dom";
 import { tagihanService } from "../../services/tagihanService";
@@ -51,6 +51,14 @@ export default function DataTagihan() {
   const [filter, setFilter] = useState<Filter>("semua");
   const [cari, setCari] = useState(params.get("cari") ?? "");
   const [halaman, setHalaman] = useState(1);
+  const daftarRef = useRef<HTMLElement>(null);
+
+  // Kartu ringkasan berfungsi sebagai filter. Ketuk lagi untuk kembali ke semua.
+  const pilihKartu = (k: Filter) => {
+    setFilter((lama) => (lama === k ? "semua" : k));
+    setHalaman(1);
+    daftarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const [genOpen, setGenOpen] = useState(false);
   const [periode, setPeriode] = useState(periodeSekarang());
@@ -206,27 +214,73 @@ export default function DataTagihan() {
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          ["Total Lunas", rupiah(totalLunas), "text-emerald-600"],
-          ["Belum Dibayar", hitung.belum_dibayar, "text-amber-600"],
-          ["Terlambat", hitung.terlambat, "text-rose-600"],
-          ["Menunggu Verifikasi", hitung.menunggu_verifikasi, "text-sky-600"],
-        ].map(([label, nilai, warna]) => (
-          <div
-            key={label as string}
-            className="rounded-2xl border border-field-line bg-white px-5 py-4"
-          >
-            <p className="text-xs text-ink-soft">{label}</p>
-            <p className={`mt-0.5 text-2xl font-bold tabular-nums ${warna}`}>
-              {nilai}
-            </p>
-          </div>
-        ))}
+      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        {(
+          [
+            { key: "lunas", label: "Total lunas", nilai: rupiah(totalLunas), warna: "text-emerald-600" },
+            { key: "belum_dibayar", label: "Belum dibayar", nilai: hitung.belum_dibayar, warna: "text-amber-600" },
+            { key: "terlambat", label: "Terlambat", nilai: hitung.terlambat, warna: "text-rose-600" },
+            { key: "menunggu_verifikasi", label: "Menunggu verifikasi", nilai: hitung.menunggu_verifikasi, warna: "text-sky-600" },
+          ] as { key: Filter; label: string; nilai: string | number; warna: string }[]
+        ).map(({ key, label, nilai, warna }) => {
+          const aktif = filter === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={aktif}
+              onClick={() => pilihKartu(key)}
+              className={`cursor-pointer rounded-2xl border bg-white px-4 py-3 text-left transition hover:bg-cream/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600 sm:px-5 sm:py-4 ${
+                aktif ? "border-kos-600 ring-1 ring-kos-600" : "border-field-line"
+              }`}
+            >
+              <span className="block text-xs text-ink-soft">{label}</span>
+              <span className={`mt-0.5 block break-words text-lg font-bold tabular-nums sm:text-2xl ${warna}`}>
+                {nilai}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-field-line bg-white">
+      <section ref={daftarRef} className="scroll-mt-20 overflow-hidden rounded-2xl border border-field-line bg-white">
         <div className="flex flex-col gap-4 border-b border-field-line px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          {/* Ponsel: kartu di atas sudah jadi filter, di sini hanya status yang tidak punya kartu */}
+          <div
+  className={`flex-wrap gap-2 lg:hidden ${
+    filter !== "semua" || hitung.dispensasi > 0 || hitung.ditolak > 0
+      ? "flex"
+      : "hidden"
+  }`}
+>
+            {(
+              [
+                { key: "semua", label: "Semua", n: hitung.semua },
+                { key: "dispensasi", label: "Dispensasi", n: hitung.dispensasi },
+                { key: "ditolak", label: "Ditolak", n: hitung.ditolak },
+              ] as { key: Filter; label: string; n: number }[]
+            )
+              .filter((c) => c.key === "semua" || c.n > 0 || filter === c.key)
+              .map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-pressed={filter === c.key}
+                  onClick={() => {
+                    setFilter(c.key);
+                    setHalaman(1);
+                  }}
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-[13px] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600 ${
+                    filter === c.key
+                      ? "border-kos-600 bg-kos-100/60 font-bold text-ink"
+                      : "border-field-line font-medium text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {c.label} <span className="tabular-nums">{c.n}</span>
+                </button>
+              ))}
+          </div>
+          <div className="hidden min-w-0 lg:block">
           <FilterTabs
             value={filter}
             onChange={(k) => {
@@ -237,7 +291,7 @@ export default function DataTagihan() {
               { key: "semua", label: "Semua", count: hitung.semua },
               {
                 key: "belum_dibayar",
-                label: "Belum Bayar",
+                label: "Belum bayar",
                 count: hitung.belum_dibayar,
               },
               { key: "terlambat", label: "Terlambat", count: hitung.terlambat },
@@ -255,6 +309,7 @@ export default function DataTagihan() {
               { key: "ditolak", label: "Ditolak", count: hitung.ditolak },
             ]}
           />
+          </div>
           <SearchInput
             value={cari}
             onChange={(v) => {
@@ -280,8 +335,8 @@ export default function DataTagihan() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="tabel-lekat w-full">
+          <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+  <table className="tabel-lekat w-full min-w-[880px]">
               <thead className="bg-cream/50">
                 <tr>
                   <th className={thCls}>Penghuni</th>
@@ -299,7 +354,7 @@ export default function DataTagihan() {
                     t.nama_penghuni || t.penghuni?.nama_lengkap || "-";
                   return (
                     <tr key={t.id} className="transition hover:bg-cream/40">
-                      <td className={tdCls}>
+                      <td data-label="Penghuni" className={tdCls}>
                         <div className="flex items-center gap-3">
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
                             {inisial(nama)}
@@ -307,11 +362,11 @@ export default function DataTagihan() {
                           <span className="font-semibold">{nama}</span>
                         </div>
                       </td>
-                      <td className={`${tdCls} font-semibold`}>
+                      <td data-label="Kamar" className={`${tdCls} font-semibold`}>
                         {t.nomor_kamar || t.penghuni?.kamar?.nomor_kamar || "-"}
                       </td>
-                      <td className={`${tdCls} capitalize`}>{t.periode}</td>
-                      <td className={`${tdCls} tabular-nums`}>
+                      <td data-label="Periode" className={`${tdCls} capitalize`}>{t.periode}</td>
+                      <td data-label="Nominal" className={`${tdCls} tabular-nums`}>
                         <p className="font-semibold">{rupiah(t.nominal)}</p>
                         {denda > 0 && (
                           <p className="text-[11px] font-medium text-orange-600">
@@ -319,7 +374,7 @@ export default function DataTagihan() {
                           </p>
                         )}
                       </td>
-                      <td className={`${tdCls} text-ink-soft`}>
+                      <td data-label="Jatuh Tempo" className={`${tdCls} text-ink-soft`}>
                         <div className="whitespace-nowrap">
                           {tglPendek(t.jatuh_tempo)}
                         </div>
@@ -371,7 +426,7 @@ export default function DataTagihan() {
                           </span>
                         )}
                       </td>
-                      <td className={tdCls}>
+                      <td data-label="Status" className={tdCls}>
                         <div className="flex flex-col items-start gap-1">
                           <StatusPill status={statusTampil(t)} />
                           {(t.status === "belum_dibayar" || t.status === "terlambat" || t.status === "ditolak") &&

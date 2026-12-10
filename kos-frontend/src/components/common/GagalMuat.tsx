@@ -9,7 +9,7 @@ export default function GagalMuat({ judul, onCoba }: { judul: string; onCoba: ()
         <WarningIcon size={26} />
       </div>
       <h2 className="text-lg font-bold text-ink">{judul}</h2>
-      <p className="mt-1.5 text-sm text-ink-soft">Periksa koneksimu atau pastikan server menyala, lalu coba lagi.</p>
+      <p className="mt-1.5 text-sm text-ink-soft">Periksa koneksi internetmu, lalu coba lagi.</p>
       <button type="button" onClick={onCoba} className={`${btnPrimary} mt-5`}>
         Coba lagi
       </button>

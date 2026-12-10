@@ -66,7 +66,7 @@ export const confirmPasswordReset = (
 export function extractMessages(err: unknown, fallback: string): string[] {
   if (!axios.isAxiosError(err)) return [fallback];
   if (!err.response)
-    return ["Tidak dapat terhubung ke server. Pastikan backend menyala."];
+    return ["Tidak dapat terhubung. Periksa koneksi internetmu lalu coba lagi."];
 
   const data = err.response.data;
   if (!data || typeof data !== "object") return [fallback];

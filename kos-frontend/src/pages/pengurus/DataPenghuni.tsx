@@ -433,8 +433,8 @@ export default function DataPenghuni() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="tabel-lekat w-full">
+          <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+  <table className="tabel-lekat w-full min-w-[720px]">
               <thead className="bg-cream/50">
                 <tr>
                   <th className={thCls}>Nama Lengkap</th>
@@ -448,7 +448,7 @@ export default function DataPenghuni() {
               <tbody className="divide-y divide-field-line">
                 {baris.map((p) => (
                   <tr key={p.id} className="transition hover:bg-cream/40">
-                    <td className={tdCls}>
+                    <td data-label="Nama" className={tdCls}>
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kos-100/70 text-xs font-bold text-kos-700">
                           {inisial(p.nama_lengkap)}
@@ -460,19 +460,19 @@ export default function DataPenghuni() {
                         </div>
                       </div>
                     </td>
-                    <td className={tdCls}>{p.no_kontak}</td>
-                    <td className={`${tdCls} font-semibold`}>
+                    <td data-label="No. WhatsApp" className={tdCls}>{p.no_kontak}</td>
+                    <td data-label="Kamar" className={`${tdCls} font-semibold`}>
                       {p.nomor_kamar || <span className="text-ink-soft">-</span>}
                     </td>
-                    <td className={`${tdCls} whitespace-nowrap text-ink-soft`}>
+                    <td data-label="Tanggal Masuk" className={`${tdCls} whitespace-nowrap text-ink-soft`}>
                       {tglPendek(p.tanggal_masuk)}
                     </td>
-                    <td className={tdCls}>
+                    <td data-label="Status" className={tdCls}>
                       <StatusPill
                         status={p.status_aktif ? "aktif" : "nonaktif"}
                       />
                     </td>
-                    <td className={`${tdCls} whitespace-nowrap text-right`}>
+                    <td data-label="Aksi" className={`${tdCls} whitespace-nowrap text-right`}>
                       {p.status_aktif ? (
                         <div className="inline-flex items-center gap-1.5">
                           <button

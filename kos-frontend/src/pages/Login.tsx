@@ -55,7 +55,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       } else {
         setError({
           title: "Gagal Masuk",
-          message: "Tidak dapat terhubung ke server. Pastikan backend menyala.",
+          message: "Tidak dapat terhubung. Periksa koneksi internetmu lalu coba lagi.",
         });
       }
     } finally {

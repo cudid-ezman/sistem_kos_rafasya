@@ -33,7 +33,7 @@ export default function ForgotPassword() {
         kind: 'error',
         message: hasResp
           ? extractMessages(err, 'Nomor WhatsApp tidak terdaftar')[0]
-          : 'Tidak dapat terhubung ke server. Pastikan backend menyala.',
+          : 'Tidak dapat terhubung. Periksa koneksi internetmu lalu coba lagi.',
       });
     } finally {
       setIsLoading(false);
