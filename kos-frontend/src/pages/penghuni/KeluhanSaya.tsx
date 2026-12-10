@@ -62,7 +62,7 @@ export default function KeluhanSaya() {
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-cream text-gerbang">
               <WrenchIcon size={26} />
             </span>
-            <p className="mt-4 text-lg font-bold text-ink">Belum ada laporan</p>
+            <p className="mt-4 text-lg font-bold text-ink">Belum ada keluhan</p>
             <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-ink-soft">
               Kalau ada yang rusak atau mengganggu, kabari pengurus lewat tombol Buat keluhan.
             </p>

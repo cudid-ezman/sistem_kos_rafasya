@@ -27,6 +27,7 @@ import {
 } from '../../components/portal/icons';
 import GagalMuat from '../../components/common/GagalMuat';
 import GrafikLabaRugi from '../../components/admin/GrafikLabaRugi';
+import FotoKosBeranda from '../../components/profil/FotoKosBeranda';
 
 const kartuCls =
   'flex min-w-0 flex-col justify-between rounded-2xl border border-field-line bg-field p-4 sm:p-5 transition';
@@ -248,6 +249,8 @@ export default function BerandaPemilik({ nama }: { nama: string }) {
           Laporan keuangan <ArrowRightIcon size={15} />
         </Link>
       </Hero>
+
+      <FotoKosBeranda />
 
       <section aria-label="Angka utama bulan ini" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Link

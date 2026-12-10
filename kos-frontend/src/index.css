@@ -141,6 +141,14 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+@keyframes lambai {
+  0%, 52%, 100% { transform: rotate(0deg); }
+  8% { transform: rotate(18deg); }
+  18% { transform: rotate(-12deg); }
+  28% { transform: rotate(18deg); }
+  38% { transform: rotate(-10deg); }
+  46% { transform: rotate(8deg); }
+}
 @keyframes pop-in {
   from { opacity: 0; transform: translateY(-6px) scale(.98); }
   to { opacity: 1; transform: none; }

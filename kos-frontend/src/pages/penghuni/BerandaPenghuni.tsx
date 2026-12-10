@@ -15,6 +15,8 @@ import {
 import { usePortal } from "../../components/portal/portalContext";
 import { Atap, panelCls } from "../../components/admin/DashboardParts";
 import IkonKategori from "../../components/portal/IkonKategori";
+import AvatarMelambai from "../../components/portal/AvatarMelambai";
+import { PROFIL_KOS } from "../../config/profilKos";
 import StatusPill from "../../components/portal/StatusPill";
 import { PageSkeleton } from "../../components/portal/Skeleton";
 import { btnOutline, btnPrimary } from "../../components/portal/buttons";
@@ -24,7 +26,9 @@ import {
   CheckCircleIcon,
   ClockIcon,
   InfoCircleIcon,
+  PlusIcon,
   WifiIcon,
+  WrenchIcon,
 } from "../../components/portal/icons";
 
 const PERLU_BAYAR = ["belum_dibayar", "ditolak", "terlambat"];
@@ -35,6 +39,29 @@ const IKON_INFO: Record<string, typeof BookIcon> = {
   wifi: WifiIcon,
   umum: InfoCircleIcon,
 };
+
+/** Foto contoh kamar di kartu "Kamarmu". Disembunyikan sendiri bila file fotonya tidak ada. */
+function FotoKamar({ berfasilitas }: { berfasilitas: boolean }) {
+  const [gagal, setGagal] = useState(false);
+  // Kamar kosong hanya berupa dinding hijau, jadi untuk kamar tanpa fasilitas dipakai foto lorong.
+  const foto = berfasilitas ? PROFIL_KOS.foto?.[0] : PROFIL_KOS.latar;
+  if (!foto || gagal) return null;
+  return (
+    <figure className="relative h-32 overflow-hidden rounded-lg bg-kos-900 sm:h-40 lg:h-36">
+      <img
+        src={foto.src}
+        alt={foto.alt}
+        loading="lazy"
+        decoding="async"
+        onError={() => setGagal(true)}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8 text-xs font-medium leading-tight text-white">
+        <span className="line-clamp-1">{foto.keterangan}</span>
+      </figcaption>
+    </figure>
+  );
+}
 
 function sapaan(jam: number) {
   if (jam < 11) return "Selamat pagi";
@@ -108,11 +135,8 @@ export default function BerandaPenghuni() {
   return (
     <div>
       <header className="mb-5">
-        <p className="text-sm font-medium text-ink-soft">
+        <h1 className="text-3xl font-extrabold tracking-tight text-ink lg:text-4xl">
           {sapaan(new Date().getHours())}
-        </p>
-        <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight text-ink lg:text-4xl">
-          Halo, {namaDepan}
         </h1>
       </header>
 
@@ -120,7 +144,7 @@ export default function BerandaPenghuni() {
         {/* Tagihan */}
         <section
           aria-label="Tagihan"
-          className={`${panelCls} lg:col-start-2 lg:row-start-1`}
+          className={`${panelCls} order-2 lg:order-none lg:col-start-2 lg:row-start-1 lg:self-start`}
         >
           <Atap tone={telat > 0 ? "aksen" : "tenang"} />
           {terdekat ? (
@@ -155,7 +179,9 @@ export default function BerandaPenghuni() {
                   />
                 </div>
                 <p className="mt-2 flex justify-between text-[13px] text-ink-soft">
-                  <span className="capitalize">Periode {terdekat.periode}</span>
+                  <span>
+                    Periode <span className="capitalize">{terdekat.periode}</span>
+                  </span>
                   <span
                     className={`font-semibold ${telat > 0 ? "text-amber-800" : "text-kos-700"}`}
                   >
@@ -215,12 +241,20 @@ export default function BerandaPenghuni() {
         {/* Plat kamar */}
         <section
           aria-label="Kamar"
-          className="flex flex-col overflow-hidden rounded-2xl border border-hijau-tua/30 lg:col-start-1 lg:row-start-1"
+          className="order-1 flex flex-col overflow-hidden rounded-2xl border border-hijau-tua/30 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1"
         >
           <div className="flex flex-1 flex-col bg-hijau-tua p-3">
-            <div className="flex flex-1 flex-col justify-between rounded-lg border border-cream/30 p-4">
-              <p className="text-sm text-cream/70">Kamarmu</p>
-              <div className="mt-1 flex items-end justify-between gap-3">
+            <div className="flex flex-1 flex-col gap-4 rounded-lg border border-cream/30 p-4">
+              <div className="flex items-center gap-3.5">
+                <AvatarMelambai size={52} />
+                <div className="min-w-0">
+                  <p className="text-sm text-cream/70">Kamarmu</p>
+                  <p className="truncate text-lg font-extrabold text-cream">
+                    Halo, {namaDepan}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-end justify-between gap-3">
                 <p className="font-display text-5xl font-extrabold leading-none sm:text-6xl tracking-tight text-cream">
                   {kamar?.nomor ?? "-"}
                 </p>
@@ -229,8 +263,9 @@ export default function BerandaPenghuni() {
                   {kamar?.tipe && <span className="block capitalize">{kamar.tipe}</span>}
                 </p>
               </div>
+              <FotoKamar berfasilitas={fasilitas.length > 0} />
               {fasilitas.length > 0 && (
-                <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Fasilitas kamar">
+                <ul className="flex flex-wrap gap-1.5" aria-label="Fasilitas kamar">
                   {fasilitas.map((f, idx) => (
                     <li
                       key={`${f}-${idx}`}
@@ -249,7 +284,7 @@ export default function BerandaPenghuni() {
         {info.length > 0 && (
           <section
             aria-label="Informasi kos"
-            className={`${panelCls} lg:col-start-1 lg:row-start-2`}
+            className={`${panelCls} order-4 lg:order-none lg:col-span-2 lg:row-start-3`}
           >
             <div className="flex items-center justify-between border-b border-field-line px-5 py-3.5">
               <h2 className="text-base font-bold text-ink">Yang perlu kamu tahu</h2>
@@ -285,21 +320,21 @@ export default function BerandaPenghuni() {
             </ul>
           </section>
         )}
-        {/* Keluhan aktif */}
-        {keluhanAktif.length > 0 && (
-          <section
-            aria-label="Keluhan aktif"
-            className={`${panelCls} lg:col-start-2 lg:row-start-2`}
-          >
-            <div className="flex items-center justify-between border-b border-field-line px-5 py-3.5">
-              <h2 className="text-base font-bold text-ink">Keluhan yang berjalan</h2>
-              <Link
-                to="/dashboard/keluhan-saya"
-                className="text-[13px] font-semibold text-kos-700 hover:underline"
-              >
-                Semua
-              </Link>
-            </div>
+        {/* Keluhan */}
+        <section
+          aria-label="Keluhan"
+          className={`${panelCls} order-3 lg:order-none lg:col-start-2 lg:row-start-2`}
+        >
+          <div className="flex items-center justify-between border-b border-field-line px-5 py-3.5">
+            <h2 className="text-base font-bold text-ink">Keluhan</h2>
+            <Link
+              to="/dashboard/keluhan-saya"
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-kos-700 hover:underline"
+            >
+              Semua <ArrowRightIcon size={14} />
+            </Link>
+          </div>
+          {keluhanAktif.length > 0 ? (
             <ul className="divide-y divide-field-line">
               {keluhanAktif.slice(0, 3).map((k) => (
                 <li key={k.id}>
@@ -323,8 +358,25 @@ export default function BerandaPenghuni() {
                 </li>
               ))}
             </ul>
-          </section>
-        )}
+          ) : (
+            <div className="flex items-center gap-3.5 px-5 py-5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cream text-gerbang">
+                <WrenchIcon size={22} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-bold text-ink">Tidak ada keluhan berjalan</p>
+                <p className="mt-0.5 text-sm text-ink-soft">
+                  Ada yang rusak atau mengganggu? Kabari pengurus.
+                </p>
+              </div>
+            </div>
+          )}
+          <div className="border-t border-field-line p-4">
+            <Link to="/dashboard/keluhan-saya/baru" className={`${btnOutline} w-full`}>
+              <PlusIcon size={17} /> Buat keluhan
+            </Link>
+          </div>
+        </section>
 
       </div>
     </div>

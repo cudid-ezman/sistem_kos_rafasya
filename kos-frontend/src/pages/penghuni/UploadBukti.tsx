@@ -193,7 +193,7 @@ export default function UploadBukti() {
         <form onSubmit={submit} className="overflow-hidden rounded-2xl border border-field-line bg-field p-5 sm:p-6" noValidate>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-field-line pb-4">
             <p className="flex items-center gap-2 text-sm text-ink-soft">
-              Periode Tagihan:
+              Periode tagihan:
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-ink capitalize">{periodeLabel}</span>
             </p>
             <StatusPill status={statusTampil(t)} />
@@ -216,13 +216,19 @@ export default function UploadBukti() {
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-sm font-semibold text-ink">Nominal yang harus dibayar</span>
-                <span className="text-xs text-ink-soft">Terkunci otomatis</span>
+                <span className="flex items-center gap-1 text-xs text-ink-soft">
+                  <LockIcon size={13} /> Terkunci otomatis
+                </span>
               </div>
               <div className="flex h-12 items-center justify-between rounded-lg border border-field-line bg-slate-100/70 px-4">
                 <span className="font-bold text-ink tabular-nums">{rupiah(total)}</span>
-                <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-                  Otomatis <LockIcon size={14} />
-                </span>
+                <button
+                  type="button"
+                  onClick={salin}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-kos-700 ring-1 ring-field-line transition hover:bg-kos-100/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kos-600"
+                >
+                  <CopyIcon size={14} /> Salin nominal
+                </button>
               </div>
               <p className="mt-1.5 text-xs text-ink-soft">
                 {t.penghuni?.kamar?.tipe === 'berdua' ? 'Tagihan sewa kamar berdua ' : 'Tagihan sewa '}
@@ -250,7 +256,7 @@ export default function UploadBukti() {
 
             <div>
               <p className="mb-1.5 text-sm font-semibold text-ink">
-                Unggah Berkas Bukti <span className="text-rose-600">*</span>
+                Unggah berkas bukti <span className="text-rose-600">*</span>
               </p>
               <Dropzone file={file} onChange={setFile} />
             </div>

@@ -154,8 +154,14 @@ export default function TagihanSaya() {
             <div className="p-4 sm:p-6">
               <dt className="text-[13px] text-ink-soft">Pembayaran terakhir</dt>
               <dd className="mt-1 font-display text-xl font-bold text-ink sm:text-2xl">{terakhirLunas ? rupiah(totalTagihan(terakhirLunas)) : '—'}</dd>
-              <dd className="mt-0.5 text-[13px] text-ink-soft capitalize">
-                {terakhirLunas ? `Periode ${terakhirLunas.periode}` : 'Belum ada pembayaran'}
+              <dd className="mt-0.5 text-[13px] text-ink-soft">
+                {terakhirLunas ? (
+                  <>
+                    Periode <span className="capitalize">{terakhirLunas.periode}</span>
+                  </>
+                ) : (
+                  'Belum ada pembayaran'
+                )}
               </dd>
             </div>
           </dl>

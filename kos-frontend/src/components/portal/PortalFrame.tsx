@@ -64,6 +64,18 @@ export default function PortalFrame({
   // jadi WhatsApp-nya ditaruh di menu akun, bukan melayang di atas konten.
   // Penghuni sudah punya tombol melayang, jadi menu akunnya tidak mengulang WhatsApp.
   const waMelayang = roleLabel === "Penghuni";
+  // Tombol melayang hanya di halaman utama. Di halaman berisi form (Unggah bukti, Buat keluhan,
+  // Rincian tagihan) ia menutupi isian, jadi di sana WhatsApp pindah ke menu akun.
+  const jalur = location.pathname.replace(/\/+$/, "");
+  const tampilWa =
+    waMelayang &&
+    [
+      "/dashboard",
+      "/dashboard/beranda",
+      "/dashboard/tagihan-saya",
+      "/dashboard/informasi",
+      "/dashboard/keluhan-saya",
+    ].includes(jalur);
 
   // Tombol WhatsApp menepi saat menggulir ke bawah supaya tidak menutupi angka, muncul lagi saat menggulir ke atas.
   useEffect(() => {
@@ -158,7 +170,7 @@ export default function PortalFrame({
                         >
                           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-ink-soft"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg> Profil dan lokasi kos
                         </Link>
-                        {!waMelayang && (
+                        {!tampilWa && (
                           <a
                             href={waHref}
                             target="_blank"
@@ -271,7 +283,7 @@ export default function PortalFrame({
       </nav>
 
       {/* WhatsApp pengurus (penghuni): kecil, di atas navigasi bawah */}
-      {waMelayang && (
+      {tampilWa && (
       <a
         href={waHref}
         target="_blank"
