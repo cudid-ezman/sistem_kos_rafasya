@@ -849,7 +849,7 @@ export default function LaporanKeuangan() {
             <input
               type="number"
               min={0}
-              step={1000}
+              step={1}
               value={editNominal}
               onChange={(e) => setEditNominal(e.target.value)}
               className="w-full rounded-xl border border-field-line bg-white px-3.5 py-2.5 text-sm font-bold text-ink tabular-nums focus:border-kos-600 focus:outline-none"
@@ -916,7 +916,7 @@ export default function LaporanKeuangan() {
             <input
               type="number"
               min={1}
-              step={1000}
+              step={1}
               placeholder="Contoh: 150000"
               value={nomKeluarBaru}
               onChange={(e) => setNomKeluarBaru(e.target.value)}
