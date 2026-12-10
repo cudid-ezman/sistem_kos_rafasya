@@ -22,7 +22,7 @@ export const PROFIL_KOS = {
   noWhatsAppPengurus: '6285183380825', // ← GANTI dengan nomor asli pengurus
 
   /** Alamat lengkap. Kosongkan bila belum ingin ditampilkan. */
-  alamat: '',
+  alamat: 'Jl. Bangau Sakti Gg. Kuantan - Panam',
 
   /**
    * Lokasi di peta. Cara paling akurat: buka lokasi kos di Google Maps, klik kanan pada titiknya,
