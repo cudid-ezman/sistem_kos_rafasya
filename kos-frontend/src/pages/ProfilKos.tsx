@@ -84,7 +84,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
   };
 
   const tombolHero =
-    "inline-flex h-14 w-full cursor-pointer items-center justify-center rounded-xl bg-emas px-8 text-[15px] font-bold text-gerbang transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+    "inline-flex h-14 w-full cursor-pointer items-center justify-center rounded-xl bg-emas px-8 text-[15px] font-bold text-gerbang transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gerbang";
   const tombolHijau =
     "flex h-12 w-full cursor-pointer items-center justify-center rounded-md bg-emas px-7 text-[15px] font-bold text-gerbang transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gerbang";
   const tombolHitam =
@@ -181,11 +181,11 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
 
   return (
     <div className="min-h-screen bg-tulang pb-20 text-ink sm:pb-0">
-      {/* ───── Pembuka: split screen — teks di hitam (kiri), carousel foto (kanan) ───── */}
-      <header className="flex min-h-[100svh] flex-col overflow-hidden bg-gerbang text-white">
+      {/* ───── Pembuka: split screen — teks di latar terang (kiri), carousel foto (kanan) ───── */}
+      <header className="flex min-h-[100svh] flex-col overflow-hidden bg-tulang text-ink">
         <nav className="flex items-center justify-between px-5 py-5 sm:px-10">
-          <BrandLockup tone="onDark" className="origin-left scale-[.8] sm:scale-100" />
-          <a href="#lokasi" className={`hidden text-sm font-semibold sm:inline-block ${tautanGaris}`}>
+          <BrandLockup tone="onLight" className="origin-left scale-[.8] sm:scale-100" />
+          <a href="#lokasi" className={`hidden text-sm font-semibold sm:inline-block ${tautanTerang}`}>
             Lokasi
           </a>
         </nav>
@@ -204,31 +204,32 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
                 PROFIL_KOS.nama
               )}
             </h1>
+            <span className="mt-5 block h-1 w-14 rounded-full bg-emas" aria-hidden="true" />
 
-            <p className="mt-5 max-w-md text-base leading-relaxed text-white/80 sm:text-lg">
+            <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft sm:text-lg">
               Kos putra di {PROFIL_KOS.wilayah}. Mulai {rp(tarif.individu.tanpaFasilitas)} per bulan, sudah termasuk{" "}
               {tarif.termasuk}.
             </p>
 
             {role === "pemilik" && (
-              <p className="mt-6 text-sm text-white/85">
+              <p className="mt-6 text-sm text-ink-soft">
                 Mau cek uang masuk dan keluar?{" "}
                 <Link
                   to="/dashboard/laporan"
                   onClick={onLanjut}
-                  className="font-semibold text-white underline decoration-emas decoration-2 underline-offset-[5px]"
+                  className="font-semibold text-gerbang underline decoration-emas decoration-2 underline-offset-[5px]"
                 >
                   Buka laporan keuangan
                 </Link>
               </p>
             )}
             {role === "pengurus" && (
-              <p className="mt-6 text-sm text-white/85">
+              <p className="mt-6 text-sm text-ink-soft">
                 Mau langsung cek kamar?{" "}
                 <Link
                   to="/dashboard/kamar?tab=denah"
                   onClick={onLanjut}
-                  className="font-semibold text-white underline decoration-emas decoration-2 underline-offset-[5px]"
+                  className="font-semibold text-gerbang underline decoration-emas decoration-2 underline-offset-[5px]"
                 >
                   Buka denah kamar
                 </Link>
@@ -244,7 +245,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
 
           {/* Kolom kanan: carousel 3 foto */}
           <div
-            className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-black/40 ring-1 ring-white/10 lg:aspect-auto lg:h-[72vh] lg:rounded-[2rem]"
+            className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-kos-100 shadow-xl shadow-black/10 ring-1 ring-black/5 lg:aspect-auto lg:h-[72vh] lg:rounded-[2rem]"
             onMouseEnter={() => setJeda(true)}
             onMouseLeave={() => setJeda(false)}
           >
@@ -269,9 +270,9 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
               />
             )}
 
-            {/* Fade ke background hitam (desktop) */}
+            {/* Fade ke background terang (desktop) */}
             <div
-              className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-gerbang via-gerbang/20 to-transparent lg:block"
+              className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-tulang via-tulang/20 to-transparent lg:block"
               aria-hidden="true"
             />
             {/* Vignette bawah */}
@@ -334,8 +335,8 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
 
       <main>
         {/* ───── Pernyataan + kartu stats melayang di perbatasan ───── */}
-        <section className="relative rounded-t-[2.5rem] bg-white shadow-[0_-24px_48px_-24px_rgba(0,0,0,.35)] sm:rounded-t-[4rem]">
-          {/* Kartu stats: naik (-mt) supaya duduk di atas batas hitam→putih */}
+        <section className="relative rounded-t-[2.5rem] bg-white shadow-[0_-24px_48px_-24px_rgba(0,0,0,.12)] sm:rounded-t-[4rem]">
+          {/* Kartu stats: naik (-mt) supaya duduk di atas batas hero→putih */}
           <div className="mx-auto -mt-7 max-w-6xl px-5 sm:-mt-9 sm:px-10">
             <div className="grid grid-cols-2 gap-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-black/5 sm:grid-cols-4 sm:divide-x sm:divide-field-line sm:gap-y-0 sm:py-6">
               {ringkas.map((r) => (
