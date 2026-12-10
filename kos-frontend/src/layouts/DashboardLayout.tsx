@@ -433,7 +433,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
         <span className="sr-only">Beranda, Panel {roleLabel}</span>
       ) : (
         <span className="whitespace-nowrap leading-tight">
-          <BrandName className="block text-[19px] text-white" accent="text-emas" />
+          <BrandName className="block text-[19px] text-white" accent="text-kos-400" />
           <span className="block text-xs text-white/55">Panel {roleLabel}</span>
         </span>
       )}
@@ -647,7 +647,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                   </button>
                 )}
                 <LogoMark size={34} className="shrink-0 lg:hidden" />
-                <span className="flex items-baseline gap-1.5">
+                <span className="flex items-baseline gap-1.5 lg:hidden">
                   <BrandName className="text-[18px] text-gerbang" />
                   <span className="text-sm font-medium text-ink-soft">
                     · {roleLabel}

@@ -242,7 +242,7 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
 
           {/* Kolom kanan: carousel 3 foto */}
           <div
-            className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-kos-100 shadow-xl shadow-black/10 ring-1 ring-black/5 lg:aspect-auto lg:h-[72vh] lg:rounded-[2rem]"
+            className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-kos-100 shadow-md shadow-black/10 ring-1 ring-black/5 lg:aspect-auto lg:h-[72vh] lg:rounded-[2rem]"
             onMouseEnter={() => setJeda(true)}
             onMouseLeave={() => setJeda(false)}
           >
@@ -267,11 +267,6 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
               />
             )}
 
-            {/* Fade ke background terang (desktop) */}
-            <div
-              className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-tulang via-tulang/20 to-transparent lg:block"
-              aria-hidden="true"
-            />
             {/* Vignette bawah */}
             <div
               className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent"
