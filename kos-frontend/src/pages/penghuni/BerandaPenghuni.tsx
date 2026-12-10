@@ -5,6 +5,7 @@ import type { InformasiItem, Tagihan } from "../../types/kos";
 import {
   hariSelisih,
   hitungDenda,
+  namaRapi,
   parseTanggal,
   rupiah,
   statusTampil,
@@ -113,7 +114,7 @@ export default function BerandaPenghuni() {
   if (loading) return <PageSkeleton />;
 
   const nama = user.nama_lengkap || user.username;
-  const namaDepan = nama.trim().split(" ")[0];
+  const namaDepan = namaRapi(nama).split(" ")[0];
   const { harusBayar, terdekat, diperiksa, terakhirLunas } = ringkas;
   const keluhanAktif = keluhan.filter((k) => k.status !== "selesai");
   const fasilitas = (user.kamar?.fasilitas ?? "")
@@ -247,11 +248,11 @@ export default function BerandaPenghuni() {
             <div className="flex flex-1 flex-col gap-4 rounded-lg border border-cream/30 p-4">
               <div className="flex items-center gap-3.5">
                 <AvatarMelambai size={52} />
-                <div className="min-w-0">
-                  <p className="text-sm text-cream/70">Kamarmu</p>
+                                <div className="min-w-0">
                   <p className="truncate text-lg font-extrabold text-cream">
                     Halo, {namaDepan}
                   </p>
+                  <p className="text-sm text-cream/70">Kamarmu</p>
                 </div>
               </div>
               <div className="flex items-end justify-between gap-3">
@@ -377,6 +378,7 @@ export default function BerandaPenghuni() {
             </Link>
           </div>
         </section>
+
 
       </div>
     </div>
