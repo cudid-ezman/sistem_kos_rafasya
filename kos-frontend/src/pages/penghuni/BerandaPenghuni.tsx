@@ -16,7 +16,6 @@ import {
 import { usePortal } from "../../components/portal/portalContext";
 import { Atap, panelCls } from "../../components/admin/DashboardParts";
 import IkonKategori from "../../components/portal/IkonKategori";
-import { PROFIL_KOS } from "../../config/profilKos";
 import StatusPill from "../../components/portal/StatusPill";
 import { PageSkeleton } from "../../components/portal/Skeleton";
 import { btnOutline, btnPrimary } from "../../components/portal/buttons";
@@ -39,58 +38,6 @@ const IKON_INFO: Record<string, typeof BookIcon> = {
   wifi: WifiIcon,
   umum: InfoCircleIcon,
 };
-
-/**
- * Foto contoh kamar di kartu "Kamarmu". Disembunyikan sendiri bila file fotonya tidak ada.
- * Foto tegak (potret) ditampilkan utuh di atas latar buram dirinya sendiri, supaya tidak terpotong
- * jadi dinding polos. Foto lebar tetap memenuhi kotak.
- */
-function FotoKamar({ berfasilitas }: { berfasilitas: boolean }) {
-  const [gagal, setGagal] = useState(false);
-  const [tegak, setTegak] = useState(false);
-  // Ada fasilitas: foto kamar berisi (kamar-individu). Tanpa fasilitas: foto kamar kosong.
-  // Lorong hanya cadangan terakhir kalau kedua foto tidak ada.
-  const foto = berfasilitas
-    ? (PROFIL_KOS.foto?.[0] ?? PROFIL_KOS.latar)
-    : (PROFIL_KOS.foto?.[1] ?? PROFIL_KOS.latar);
-  if (!foto || gagal) return null;
-  return (
-    <div className="relative px-5 pb-4">
-      <figure
-        className={`relative overflow-hidden rounded-xl bg-kos-900 ring-1 ring-cream/15 ${
-          tegak ? "h-48 sm:h-56 lg:h-52" : "h-32 sm:h-40 lg:h-36"
-        }`}
-      >
-        {tegak && (
-          <img
-            src={foto.src}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-xl"
-          />
-        )}
-        <img
-          src={foto.src}
-          alt={foto.alt}
-          loading="lazy"
-          decoding="async"
-          onLoad={(e) =>
-            setTegak(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)
-          }
-          onError={() => setGagal(true)}
-          className={`absolute inset-0 h-full w-full ${
-            tegak ? "object-contain" : "object-cover"
-          }`}
-        />
-        {/* gradasi tipis supaya foto menyatu dengan kartu */}
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-[#061f10]/30 via-transparent to-[#061f10]/20"
-          aria-hidden="true"
-        />
-      </figure>
-    </div>
-  );
-}
 
 function sapaan(jam: number) {
   if (jam < 11) return "Selamat pagi";
@@ -160,9 +107,6 @@ export default function BerandaPenghuni() {
     : 0;
   const terpakai = telat > 0 ? 100 : Math.min(100, Math.max(6, ((30 - sisaHari) / 30) * 100));
   const totalBayar = harusBayar.reduce((s, t) => s + totalTagihan(t), 0);
-
-  // Total denda dari semua tagihan yang belum dibayar (Rp 10.000/hari, sesuai logika hitungDenda).
-  const totalDenda = harusBayar.reduce((sum, t) => sum + hitungDenda(t).denda, 0);
 
   return (
     <div>
@@ -308,23 +252,13 @@ export default function BerandaPenghuni() {
               </div>
             </div>
 
+            {/* Pemisah emas tipis */}
             <div className="mt-4 h-px bg-gradient-to-r from-cream/35 via-cream/10 to-transparent" />
 
-            <div className="mt-4 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[11px] text-cream/75">
-                  Yang harus dibayar
-                </p>
-                <p className="font-display text-2xl font-extrabold leading-tight text-cream tabular-nums">
-                  {rupiah(totalBayar)}
-                </p>
-                {totalDenda > 0 && (
-                  <p className="mt-0.5 text-[11px] text-emas">
-                    termasuk denda {rupiah(totalDenda)}
-                  </p>
-                )}
-              </div>
-              {terdekat ? (
+            {/* Status tagihan TANPA nominal — biar nggak double */}
+            {terdekat && (
+              <div className="mt-4 flex items-center justify-between">
+                <p className="text-[11px] text-cream/70">Status tagihan</p>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold ${
                     telat > 0
@@ -341,19 +275,11 @@ export default function BerandaPenghuni() {
                     ? `Telat ${telat} hari`
                     : `Bayar ${tglPendek(tenggatEfektif)}`}
                 </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-cream/15 px-3 py-1 text-[12px] font-bold text-cream ring-1 ring-cream/25">
-                  <span className="h-1.5 w-1.5 rounded-full bg-kos-400" />
-                  {diperiksa.length > 0 ? "Diperiksa" : "Lunas"}
-                </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
-          <div className="relative pt-1">
-            <FotoKamar berfasilitas={fasilitas.length > 0} />
-          </div>
-
+          {/* Chip fasilitas */}
           {fasilitas.length > 0 && (
             <ul
               className="relative flex flex-wrap gap-1.5 px-5 pb-5"
@@ -370,6 +296,7 @@ export default function BerandaPenghuni() {
             </ul>
           )}
         </section>
+
         {/* Informasi */}
         {info.length > 0 && (
           <section
@@ -410,6 +337,7 @@ export default function BerandaPenghuni() {
             </ul>
           </section>
         )}
+
         {/* Keluhan */}
         <section
           aria-label="Keluhan"
