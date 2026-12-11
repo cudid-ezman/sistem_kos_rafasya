@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { informasiService } from "../../services/informasiService";
 import type { InformasiItem } from "../../types/kos";
-import { rupiah, tglPendek } from "../../lib/format";
-import { PROFIL_KOS } from "../../config/profilKos";
+import { tglPendek } from "../../lib/format";
 import PageHeader from "../../components/portal/PageHeader";
 import { btnPrimary } from "../../components/portal/buttons";
 import { PageSkeleton } from "../../components/portal/Skeleton";
@@ -12,9 +11,6 @@ import {
   BookIcon,
   ClockIcon,
   InfoCircleIcon,
-  QrIcon,
-  ReceiptIcon,
-  WarningIcon,
   WifiIcon,
 } from "../../components/portal/icons";
 
@@ -24,35 +20,6 @@ const IKON: Record<string, typeof BookIcon> = {
   wifi: WifiIcon,
   umum: InfoCircleIcon,
 };
-
-/** Info dasar dari config. Tampil selama pengurus belum menambahkan informasi sendiri. */
-function infoBawaan() {
-  const { tarif, dendaPerHari } = PROFIL_KOS;
-  return [
-    {
-      judul: "Tarif kamar",
-      Ikon: ReceiptIcon,
-      baris: [
-        `Individu ${rupiah(tarif.individu.tanpaFasilitas)}, dengan fasilitas ${rupiah(tarif.individu.fasilitas)}.`,
-        `Berdua ${rupiah(tarif.berdua.tanpaFasilitas)}, dengan fasilitas ${rupiah(tarif.berdua.fasilitas)}.`,
-        `Sudah termasuk ${tarif.termasuk}. Fasilitas tambahan: ${tarif.tambahan}.`,
-      ],
-    },
-    {
-      judul: "Denda keterlambatan",
-      Ikon: WarningIcon,
-      baris: [`Denda ${rupiah(dendaPerHari)} untuk setiap hari pembayaran terlambat.`],
-    },
-    {
-      judul: "Cara bayar",
-      Ikon: QrIcon,
-      baris: [
-        "Bayar lewat QRIS, lalu unggah bukti di halaman Tagihan.",
-        "Pengurus memeriksa bukti maksimal 1x24 jam.",
-      ],
-    },
-  ];
-}
 
 export default function PusatInformasi() {
   const [daftar, setDaftar] = useState<InformasiItem[]>([]);
@@ -102,35 +69,16 @@ export default function PusatInformasi() {
       />
 
       {daftar.length === 0 ? (
-        <div>
-          <div className="flex items-center gap-3.5 rounded-2xl border border-field-line bg-field p-4 sm:p-5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cream text-gerbang">
-              <InfoCircleIcon size={24} />
-            </span>
-            <div className="min-w-0">
-              <p className="font-bold text-ink">Belum ada informasi dari pengurus</p>
-              <p className="mt-0.5 text-sm text-ink-soft">
-                Sementara itu, ini info dasar kos yang perlu kamu tahu.
-              </p>
-            </div>
+        <div className="flex items-center gap-3.5 rounded-2xl border border-field-line bg-field p-4 sm:p-5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cream text-gerbang">
+            <InfoCircleIcon size={24} />
+          </span>
+          <div className="min-w-0">
+            <p className="font-bold text-ink">Belum ada informasi dari pengurus</p>
+            <p className="mt-0.5 text-sm text-ink-soft">
+              Informasi terbaru akan muncul di sini setelah pengurus menambahkannya.
+            </p>
           </div>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {infoBawaan().map(({ judul, Ikon, baris }) => (
-                <li key={judul} className="flex gap-3.5 rounded-2xl border border-field-line bg-field p-4 sm:p-5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cream text-gerbang">
-                    <Ikon size={20} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold text-ink">{judul}</span>
-                    {baris.map((b) => (
-                      <span key={b} className="mt-1 block text-[13px] leading-relaxed text-ink-soft">
-                        {b}
-                      </span>
-                    ))}
-                  </span>
-                </li>
-              ))}
-          </ul>
         </div>
       ) : (
         <ul className="divide-y divide-field-line overflow-hidden rounded-2xl border border-field-line bg-field">
