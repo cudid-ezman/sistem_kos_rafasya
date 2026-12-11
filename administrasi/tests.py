@@ -42,7 +42,7 @@ class KosRaffasyaSecurityAndLogicTests(APITestCase):
             nomor_kamar='A02', tipe='individu', harga_individu=550000, harga_berdua=800000, biaya_fasilitas=150000
         )
 
-        self.penghuni_andi = Penghuni.objects.create(
+        self.p1_andi = Penghuni.objects.create(
             user=self.user_penghuni,
             kamar=self.kamar_a01,
             no_identitas='1401010101010001',
@@ -106,7 +106,7 @@ class KosRaffasyaSecurityAndLogicTests(APITestCase):
     def test_06_data_internal_pemilik_tersembunyi_dari_penghuni(self):
         kat = KategoriKeluhan.objects.create(nama='Listrik')
         keluhan = Keluhan.objects.create(
-            penghuni=self.penghuni_andi,
+            penghuni=self.p1_andi,
             kategori=kat,
             deskripsi='Lampu kamar mati',
             status='diproses',
@@ -134,7 +134,7 @@ class KosRaffasyaSecurityAndLogicTests(APITestCase):
     def test_07_tagihan_dispensasi_dan_perhitungan_denda(self):
         jt = localdate()
         tagihan = Tagihan.objects.create(
-            penghuni=self.penghuni_andi,
+            penghuni=self.p1_andi,
             kamar=self.kamar_a01,
             periode='Desember 2026',
             nominal=550000,
@@ -194,7 +194,7 @@ class LaporanLabaRugiAPITests(APITestCase):
         )
         ProfilUser.objects.create(user=user_penghuni, role='penghuni')
         self.kamar = Kamar.objects.create(nomor_kamar='A01', harga_individu=600000, harga_sewa=600000)
-        self.penghuni = Penghuni.objects.create(
+        self.p1 = Penghuni.objects.create(
             user=user_penghuni,
             kamar=self.kamar,
             no_identitas='123456',
@@ -202,7 +202,7 @@ class LaporanLabaRugiAPITests(APITestCase):
             tanggal_masuk=date(2026, 11, 1),
         )
         Tagihan.objects.create(
-            penghuni=self.penghuni,
+            penghuni=self.p1,
             kamar=self.kamar,
             periode='Desember 2026',
             nominal=600000,
@@ -210,17 +210,17 @@ class LaporanLabaRugiAPITests(APITestCase):
             jatuh_tempo=date(2026, 12, 10),
             status='lunas',
         )
-        t_lap = Tagihan.objects.filter(penghuni=self.penghuni, periode='Desember 2026').first()
+        t_lap = Tagihan.objects.filter(penghuni=self.p1, periode='Desember 2026').first()
         BuktiPembayaran.objects.create(
             tagihan=t_lap,
-            diunggah_oleh=self.penghuni,
+            diunggah_oleh=self.p1,
             berkas=SimpleUploadedFile('bukti_des.jpg', b'des-bytes', content_type='image/jpeg'),
             tanggal_bayar=date(2026, 12, 8),
             status='diterima',
         )
         kat = KategoriKeluhan.objects.create(nama='Kelistrikan')
         Keluhan.objects.create(
-            penghuni=self.penghuni,
+            penghuni=self.p1,
             kategori=kat,
             deskripsi='Lampu kamar mandi mati',
             dieskalasi_pemilik=True,
@@ -249,7 +249,7 @@ class LaporanLabaRugiAPITests(APITestCase):
 
         # Tambah tagihan lunas kedua dengan bukti diterima agar pemasukan naik murni dari pembayaran terverifikasi
         t_lap2 = Tagihan.objects.create(
-            penghuni=self.penghuni,
+            penghuni=self.p1,
             kamar=self.kamar,
             periode='Januari 2027',
             nominal=1000000,
@@ -259,7 +259,7 @@ class LaporanLabaRugiAPITests(APITestCase):
         )
         BuktiPembayaran.objects.create(
             tagihan=t_lap2,
-            diunggah_oleh=self.penghuni,
+            diunggah_oleh=self.p1,
             berkas=SimpleUploadedFile('bukti_jan.jpg', b'jan-bytes', content_type='image/jpeg'),
             tanggal_bayar=date(2026, 12, 18),
             status='diterima',
@@ -279,23 +279,23 @@ class TagihanBuktiDanZonaWaktuTests(APITestCase):
         )
         ProfilUser.objects.create(user=self.pengurus, role='pengurus')
 
-        self.penghuni_user = User.objects.create_user(
+        self.p1_user = User.objects.create_user(
             username='08190000002', password='password123', first_name='Penghuni Uji'
         )
-        ProfilUser.objects.create(user=self.penghuni_user, role='penghuni')
+        ProfilUser.objects.create(user=self.p1_user, role='penghuni')
 
         self.kamar = Kamar.objects.create(
             nomor_kamar='B01', tipe='individu', harga_individu=600000, harga_berdua=850000, biaya_fasilitas=0
         )
-        self.penghuni = Penghuni.objects.create(
-            user=self.penghuni_user,
+        self.p1 = Penghuni.objects.create(
+            user=self.p1_user,
             kamar=self.kamar,
             no_identitas='999888777',
             no_kontak='08190000002',
             tanggal_masuk=localdate() - timedelta(days=15),
         )
         self.tagihan = Tagihan.objects.create(
-            penghuni=self.penghuni,
+            penghuni=self.p1,
             kamar=self.kamar,
             periode='Desember 2026',
             nominal=600000,
@@ -312,7 +312,7 @@ class TagihanBuktiDanZonaWaktuTests(APITestCase):
         return SimpleUploadedFile('bukti.png', buf.getvalue(), content_type='image/png')
 
     def test_tolak_tanggal_bayar_masa_depan(self):
-        self.client.force_authenticate(user=self.penghuni_user)
+        self.client.force_authenticate(user=self.p1_user)
         besok = (localdate() + timedelta(days=1)).isoformat()
         res = self.client.post(
             '/api/bukti-pembayaran/',
@@ -323,7 +323,7 @@ class TagihanBuktiDanZonaWaktuTests(APITestCase):
         self.assertIn('tanggal_bayar', res.json())
 
     def test_satu_bukti_aktif_dan_lunas_tidak_bisa_dibatalkan_bukti_lain(self):
-        self.client.force_authenticate(user=self.penghuni_user)
+        self.client.force_authenticate(user=self.p1_user)
         hari_ini = localdate().isoformat()
         res1 = self.client.post(
             '/api/bukti-pembayaran/',
@@ -344,7 +344,7 @@ class TagihanBuktiDanZonaWaktuTests(APITestCase):
         # Simulasikan ada bukti kedua yang tersisa di DB sebelum pengetatan, lalu bukti pertama diterima
         bukti2 = BuktiPembayaran.objects.create(
             tagihan=self.tagihan,
-            diunggah_oleh=self.penghuni,
+            diunggah_oleh=self.p1,
             tanggal_bayar=localdate(),
             status='menunggu_verifikasi',
         )
@@ -376,7 +376,7 @@ class TagihanBuktiDanZonaWaktuTests(APITestCase):
 
         # Pada pukul 23:55 WIB di hari H+1 (UTC masih jam 16:55 hari yang sama), masih valid
         waktu_2355_wib = datetime.combine(localdate(), datetime.min.time(), tzinfo=tz_jkt).replace(hour=23, minute=55)
-        self.client.force_authenticate(user=self.penghuni_user)
+        self.client.force_authenticate(user=self.p1_user)
         with patch('django.utils.timezone.now', return_value=waktu_2355_wib):
             res_ok = self.client.post(
                 f'/api/tagihan/{self.tagihan.id}/ajukan-perpanjangan/',
@@ -411,7 +411,7 @@ class KamarProteksiDanPasswordPolicyTests(APITestCase):
             username='08193333333', password='PasswordKuat#99', first_name='Rudi Penghuni'
         )
         ProfilUser.objects.create(user=self.user_penghuni, role='penghuni')
-        self.penghuni = Penghuni.objects.create(
+        self.p1 = Penghuni.objects.create(
             user=self.user_penghuni,
             kamar=self.kamar_isi,
             no_identitas='333444555',
@@ -681,3 +681,78 @@ class HardeningBatch5Tests(TestCase):
         with patch('django.core.cache.cache.add', side_effect=DatabaseError('no such table: django_cache_table')):
             resp = self.client.post('/api/password-reset/', {'no_wa': '081234567890'}, format='json')
         self.assertEqual(resp.status_code, 429)
+
+    def test_pengurus_tidak_bisa_mengubah_nominal_pencairan_atau_catatan_pemilik(self):
+        from administrasi.models import KategoriKeluhan, Keluhan
+        kat = KategoriKeluhan.objects.create(nama='Air')
+        keluhan = Keluhan.objects.create(
+            penghuni=self.p1,
+            kategori=kat,
+            deskripsi='Keran bocor',
+            dieskalasi_pemilik=True,
+            nominal_pengajuan=100000,
+            status_pemilik='menunggu',
+        )
+        self.client.force_authenticate(user=self.pengurus)
+        resp = self.client.patch(
+            f'/api/keluhan/{keluhan.id}/',
+            {'nominal_pencairan': 95000, 'catatan_pemilik': 'Palsu'},
+            format='json',
+        )
+        self.assertEqual(resp.status_code, 400)
+        keluhan.refresh_from_db()
+        self.assertEqual(float(keluhan.nominal_pencairan), 0.0)
+        self.assertIsNone(keluhan.catatan_pemilik)
+
+        # Pastikan juga ditolak setelah keluhan direspons pemilik
+        keluhan.status_pemilik = 'dicairkan'
+        keluhan.nominal_pencairan = 100000
+        keluhan.catatan_pemilik = 'ACC Pemilik'
+        keluhan.save(update_fields=['status_pemilik', 'nominal_pencairan', 'catatan_pemilik'])
+        resp_after = self.client.patch(
+            f'/api/keluhan/{keluhan.id}/',
+            {'nominal_pencairan': 50000, 'catatan_pemilik': 'Ubah Setelah ACC'},
+            format='json',
+        )
+        self.assertEqual(resp_after.status_code, 400)
+        keluhan.refresh_from_db()
+        self.assertEqual(float(keluhan.nominal_pencairan), 100000.0)
+        self.assertEqual(keluhan.catatan_pemilik, 'ACC Pemilik')
+
+    def test_respon_pemilik_tidak_bisa_dikirim_berulang_kali(self):
+        from administrasi.models import KategoriKeluhan, Keluhan
+        kat = KategoriKeluhan.objects.create(nama='Listrik')
+        keluhan = Keluhan.objects.create(
+            penghuni=self.p1,
+            kategori=kat,
+            deskripsi='Saklar rusak',
+            dieskalasi_pemilik=True,
+            nominal_pengajuan=150000,
+            status_pemilik='menunggu',
+        )
+        self.client.force_authenticate(user=self.pemilik)
+        resp1 = self.client.post(
+            f'/api/keluhan/{keluhan.id}/respon-pemilik/',
+            {'status_pemilik': 'dicairkan', 'nominal_pencairan': 150000, 'catatan_pemilik': 'ACC'},
+            format='json',
+        )
+        self.assertEqual(resp1.status_code, 200)
+
+        resp2 = self.client.post(
+            f'/api/keluhan/{keluhan.id}/respon-pemilik/',
+            {'status_pemilik': 'ditolak', 'nominal_pencairan': 0, 'catatan_pemilik': 'Timpa'},
+            format='json',
+        )
+        self.assertEqual(resp2.status_code, 400)
+        keluhan.refresh_from_db()
+        self.assertEqual(keluhan.status_pemilik, 'dicairkan')
+        self.assertEqual(float(keluhan.nominal_pencairan), 150000.0)
+
+    def test_patch_penghuni_tanggal_masuk_tidak_valid_mengembalikan_400(self):
+        self.client.force_authenticate(user=self.pengurus)
+        resp = self.client.patch(
+            f'/api/penghuni/{self.p1.id}/',
+            {'tanggal_masuk': 'tanggal-rusak-99'},
+            format='json',
+        )
+        self.assertEqual(resp.status_code, 400)

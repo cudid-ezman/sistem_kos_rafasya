@@ -371,4 +371,4 @@ def ingatkan_tagihan_api(request, pk):
             {'detail': 'Nomor WhatsApp penghuni pada kamar ini belum terdaftar.'},
             status=status.HTTP_400_BAD_REQUEST,
         )
-    return Response({'detail': f'Pengingat WhatsApp berhasil dikirim ke {jumlah} penghuni kamar.'})
+    return Response({'detail': f'Pengingat WhatsApp dijadwalkan untuk dikirim ke {jumlah} penghuni kamar.'})

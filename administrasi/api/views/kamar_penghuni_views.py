@@ -316,10 +316,14 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
                 penghuni.no_identitas = no_identitas.strip() or '-'
             if no_kontak is not None:
                 penghuni.no_kontak = no_kontak.strip()
-            if tanggal_masuk:
-                parsed_tgl = parse_date(str(tanggal_masuk)) if not hasattr(tanggal_masuk, 'year') else tanggal_masuk
-                if parsed_tgl:
-                    penghuni.tanggal_masuk = parsed_tgl
+            if tanggal_masuk is not None:
+                parsed_tgl = parse_date(str(tanggal_masuk).strip()) if not hasattr(tanggal_masuk, 'year') else tanggal_masuk
+                if not parsed_tgl:
+                    return Response(
+                        {'detail': 'Format tanggal masuk tidak valid. Gunakan format YYYY-MM-DD.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                penghuni.tanggal_masuk = parsed_tgl
 
             user.save()
             penghuni.save()

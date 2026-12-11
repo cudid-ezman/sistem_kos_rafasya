@@ -197,7 +197,7 @@ class KeluhanSerializer(serializers.ModelSerializer):
             'status_pemilik', 'nominal_pencairan', 'catatan_pemilik', 'tanggal_pencairan',
             'tanggal_kirim', 'tanggal_diperbarui', 'riwayat_status'
         ]
-        read_only_fields = ['penghuni', 'tanggal_kirim', 'tanggal_pencairan']
+        read_only_fields = ['penghuni', 'tanggal_kirim', 'status_pemilik', 'nominal_pencairan', 'catatan_pemilik', 'tanggal_pencairan']
         extra_kwargs = {
             'kategori': {'required': False, 'allow_null': True},
         }

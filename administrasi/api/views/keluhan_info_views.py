@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.utils.timezone import now
 from rest_framework import generics, serializers, status
 from rest_framework.decorators import api_view, permission_classes
@@ -104,6 +105,17 @@ class KeluhanUpdateAPI(generics.UpdateAPIView):
     serializer_class = KeluhanSerializer
     permission_classes = [IsPengurus]
 
+    FIELD_KHUSUS_PEMILIK = {'status_pemilik', 'nominal_pencairan', 'catatan_pemilik', 'tanggal_pencairan'}
+
+    def update(self, request, *args, **kwargs):
+        terlarang = sorted(self.FIELD_KHUSUS_PEMILIK.intersection(request.data.keys()))
+        if terlarang:
+            return Response(
+                {'detail': f"Field keputusan pemilik ({', '.join(terlarang)}) tidak dapat diubah melalui endpoint pengurus."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return super().update(request, *args, **kwargs)
+
     def perform_update(self, serializer):
         kategori_custom = _rapikan_nama_kategori(serializer.validated_data.pop('kategori_custom', '') or '')
         kategori = serializer.validated_data.get('kategori', serializer.instance.kategori)
@@ -180,11 +192,6 @@ class KeluhanUpdateAPI(generics.UpdateAPIView):
 @api_view(['POST'])
 @permission_classes([IsPemilik])
 def respon_keluhan_pemilik_api(request, pk):
-    try:
-        keluhan = Keluhan.objects.get(pk=pk, dieskalasi_pemilik=True)
-    except Keluhan.DoesNotExist:
-        return Response({'detail': 'Keluhan eskalasi tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
-
     status_pemilik = (request.data.get('status_pemilik') or '').strip()
     catatan_pemilik = (request.data.get('catatan_pemilik') or '').strip()
     try:
@@ -198,16 +205,28 @@ def respon_keluhan_pemilik_api(request, pk):
     if status_pemilik not in ['dicairkan', 'dicairkan_sebagian', 'ditolak']:
         return Response({'detail': 'Status respon pemilik tidak valid.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    if status_pemilik == 'ditolak':
-        nominal_pencairan = 0
-    elif keluhan.nominal_pengajuan > 0 and nominal_pencairan > 0 and nominal_pencairan < keluhan.nominal_pengajuan:
-        status_pemilik = 'dicairkan_sebagian'
+    with transaction.atomic():
+        try:
+            keluhan = Keluhan.objects.select_for_update().get(pk=pk, dieskalasi_pemilik=True)
+        except Keluhan.DoesNotExist:
+            return Response({'detail': 'Keluhan eskalasi tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
 
-    keluhan.status_pemilik = status_pemilik
-    keluhan.nominal_pencairan = nominal_pencairan
-    keluhan.catatan_pemilik = catatan_pemilik
-    keluhan.tanggal_pencairan = now()
-    keluhan.save(update_fields=['status_pemilik', 'nominal_pencairan', 'catatan_pemilik', 'tanggal_pencairan'])
+        if keluhan.status_pemilik != 'menunggu':
+            return Response(
+                {'detail': 'Keputusan pemilik sudah dicatat dan tidak dapat dikirim berulang kali.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if status_pemilik == 'ditolak':
+            nominal_pencairan = 0
+        elif keluhan.nominal_pengajuan > 0 and nominal_pencairan > 0 and nominal_pencairan < keluhan.nominal_pengajuan:
+            status_pemilik = 'dicairkan_sebagian'
+
+        keluhan.status_pemilik = status_pemilik
+        keluhan.nominal_pencairan = nominal_pencairan
+        keluhan.catatan_pemilik = catatan_pemilik
+        keluhan.tanggal_pencairan = now()
+        keluhan.save(update_fields=['status_pemilik', 'nominal_pencairan', 'catatan_pemilik', 'tanggal_pencairan'])
 
     label_respon = {
         'dicairkan': f"Pemilik menyetujui & mencairkan dana Rp {int(nominal_pencairan):,}".replace(',', '.') if nominal_pencairan > 0 else "Pemilik menyetujui tindak lanjut keluhan",
