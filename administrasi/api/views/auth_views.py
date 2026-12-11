@@ -87,7 +87,8 @@ def _cek_rate_limit_otp(request, identitas: str) -> bool:
         or request.META.get('REMOTE_ADDR', 'unknown')
     )
     kunci_ip = f"otp_rl_ip:{ip_klien}"
-    kunci_id = f"otp_rl_id:{re.sub(r'\W+', '', identitas.lower())}"
+    identitas_bersih = re.sub(r'\W+', '', identitas.lower())
+    kunci_id = f"otp_rl_id:{identitas_bersih}"
     for kunci, batas in ((kunci_ip, 5), (kunci_id, 3)):
         jumlah = cache.get(kunci, 0)
         if jumlah >= batas:
