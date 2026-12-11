@@ -208,6 +208,7 @@ def _auto_sinkron_kamar_saat_hapus(sender, instance, **kwargs):
 
 class LogNotifikasiWA(models.Model):
     STATUS_CHOICES = (
+        ('dijadwalkan', 'Dijadwalkan'),
         ('simulasi', 'Simulasi (Token Belum Diisi)'),
         ('terkirim', 'Terkirim'),
         ('gagal', 'Gagal'),

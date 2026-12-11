@@ -55,21 +55,48 @@ def _sensor_pesan_log(jenis_event: str, pesan: str) -> str:
     return re.sub(r"\b\d{6}\b", "******", pesan)
 
 
-def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: str, referensi_kode: str = "") -> bool:
+def _simpan_hasil_log(log_id: int | None, tujuan_role: str, nomor_wa: str, jenis_event: str, referensi_kode: str, pesan_log: str, status_kirim: str, respons_gateway: str) -> None:
+    if log_id:
+        updated = LogNotifikasiWA.objects.filter(pk=log_id).update(
+            status_kirim=status_kirim,
+            respons_gateway=respons_gateway,
+        )
+        if updated:
+            return
+    LogNotifikasiWA.objects.create(
+        tujuan_role=tujuan_role,
+        nomor_tujuan=nomor_wa,
+        jenis_event=jenis_event,
+        referensi_kode=referensi_kode,
+        pesan=pesan_log,
+        status_kirim=status_kirim,
+        respons_gateway=respons_gateway,
+    )
+
+
+def _eksekusi_kirim(
+    tujuan_role: str,
+    nomor_wa: str,
+    jenis_event: str,
+    pesan: str,
+    referensi_kode: str = "",
+    log_id: int | None = None,
+) -> bool:
     close_old_connections()
     url = getattr(settings, "WA_GATEWAY_URL", "").strip()
     token = getattr(settings, "WA_GATEWAY_TOKEN", "").strip()
     pesan_log = _sensor_pesan_log(jenis_event, pesan)
 
     if not token or not url:
-        LogNotifikasiWA.objects.create(
-            tujuan_role=tujuan_role,
-            nomor_tujuan=nomor_wa,
-            jenis_event=jenis_event,
-            referensi_kode=referensi_kode,
-            pesan=pesan_log,
-            status_kirim="simulasi",
-            respons_gateway="WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi - tidak terkirim ke WA).",
+        _simpan_hasil_log(
+            log_id,
+            tujuan_role,
+            nomor_wa,
+            jenis_event,
+            referensi_kode,
+            pesan_log,
+            "simulasi",
+            "WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi - tidak terkirim ke WA).",
         )
         logger.info("[WA SIMULASI -> %s %s] (%s) %s", tujuan_role.upper(), nomor_wa, jenis_event, pesan_log)
         return False
@@ -103,35 +130,89 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
         status_kirim = "gagal"
         logger.warning("Gagal mengirim WA ke %s: %s", nomor_wa, exc)
 
-    LogNotifikasiWA.objects.create(
+    _simpan_hasil_log(
+        log_id,
+        tujuan_role,
+        nomor_wa,
+        jenis_event,
+        referensi_kode,
+        pesan_log,
+        status_kirim,
+        resp_text,
+    )
+    return status_kirim == "terkirim"
+
+
+def kirim_wa_async(
+    tujuan_role: str,
+    nomor_raw: str,
+    jenis_event: str,
+    pesan: str,
+    referensi_kode: str = "",
+    sync: bool = False,
+    spawn_worker: bool = True,
+) -> int | None:
+    nomor_wa = normalisasi_nomor_wa(nomor_raw)
+    if not nomor_wa:
+        return None
+    if referensi_kode and LogNotifikasiWA.objects.filter(
+        nomor_tujuan=nomor_wa,
+        referensi_kode=referensi_kode,
+        status_kirim__in=["dijadwalkan", "simulasi", "terkirim"],
+    ).exists():
+        return None
+
+    # OTP tidak disimpan mentah ke database; dikirim langsung secara sinkron
+    if jenis_event == "reset_password_otp" or sync or ('test' in sys.argv and spawn_worker and sync):
+        _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode)
+        return None
+
+    # Transactional Outbox persisten di database sebelum worker dijalankan
+    pesan_log = _sensor_pesan_log(jenis_event, pesan)
+    log_entry = LogNotifikasiWA.objects.create(
         tujuan_role=tujuan_role,
         nomor_tujuan=nomor_wa,
         jenis_event=jenis_event,
         referensi_kode=referensi_kode,
         pesan=pesan_log,
-        status_kirim=status_kirim,
-        respons_gateway=resp_text,
+        status_kirim="dijadwalkan",
+        respons_gateway="Menunggu pengiriman ke WhatsApp Gateway.",
     )
-    return status_kirim == "terkirim"
 
+    if not spawn_worker:
+        return log_entry.id
 
-def kirim_wa_async(tujuan_role: str, nomor_raw: str, jenis_event: str, pesan: str, referensi_kode: str = "", sync: bool = False):
-    nomor_wa = normalisasi_nomor_wa(nomor_raw)
-    if not nomor_wa:
-        return
-    if referensi_kode and LogNotifikasiWA.objects.filter(
-        nomor_tujuan=nomor_wa, referensi_kode=referensi_kode, status_kirim__in=["simulasi", "terkirim"]
-    ).exists():
-        return
-    if sync or ('test' in sys.argv):
-        _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode)
+    if 'test' in sys.argv:
+        _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode, log_id=log_entry.id)
     else:
         t = threading.Thread(
             target=_eksekusi_kirim,
-            args=(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode),
-            daemon=True,
+            args=(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode, log_entry.id),
+            daemon=False,
         )
         t.start()
+    return log_entry.id
+
+
+def proses_antrean_wa_tertunda(limit: int = 50) -> int:
+    """Memproses ulang antrean outbox LogNotifikasiWA yang masih berstatus 'dijadwalkan'."""
+    antrean = list(
+        LogNotifikasiWA.objects.filter(status_kirim="dijadwalkan")
+        .exclude(jenis_event="reset_password_otp")
+        .order_by("waktu_kirim", "id")[:limit]
+    )
+    diproses = 0
+    for item in antrean:
+        _eksekusi_kirim(
+            item.tujuan_role,
+            item.nomor_tujuan,
+            item.jenis_event,
+            item.pesan,
+            item.referensi_kode,
+            log_id=item.id,
+        )
+        diproses += 1
+    return diproses
 
 
 

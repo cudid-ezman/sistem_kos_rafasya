@@ -756,3 +756,37 @@ class HardeningBatch5Tests(TestCase):
             format='json',
         )
         self.assertEqual(resp.status_code, 400)
+
+    def test_wa_outbox_persisten_dijadwalkan_dan_diproses_ulang(self):
+        from django.core.management import call_command
+        from administrasi.models import LogNotifikasiWA
+        from administrasi.whatsapp import kirim_wa_async
+
+        log_id = kirim_wa_async(
+            'penghuni',
+            '08123450001',
+            'pengingat_tagihan_manual',
+            'Halo, tagihan kamar C01 jatuh tempo.',
+            referensi_kode='test-outbox-c01',
+            spawn_worker=False,
+        )
+        self.assertIsNotNone(log_id)
+        log = LogNotifikasiWA.objects.get(pk=log_id)
+        self.assertEqual(log.status_kirim, 'dijadwalkan')
+
+        # Duplikasi dengan referensi_kode sama saat masih dijadwalkan tidak membuat entri ganda
+        dup_id = kirim_wa_async(
+            'penghuni',
+            '08123450001',
+            'pengingat_tagihan_manual',
+            'Halo, tagihan kamar C01 jatuh tempo.',
+            referensi_kode='test-outbox-c01',
+            spawn_worker=False,
+        )
+        self.assertIsNone(dup_id)
+
+        # Jalankan command pemulihan antrean tertunda -> memperbarui entri yang sama (tidak duplikat)
+        call_command('proses_antrean_wa')
+        self.assertEqual(LogNotifikasiWA.objects.filter(referensi_kode='test-outbox-c01').count(), 1)
+        log.refresh_from_db()
+        self.assertIn(log.status_kirim, ['simulasi', 'terkirim', 'gagal'])
