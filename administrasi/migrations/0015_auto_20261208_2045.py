@@ -8,9 +8,12 @@ logger = logging.getLogger(__name__)
 def hapus_duplikat_pengeluaran(apps, schema_editor):
     Pengeluaran = apps.get_model('administrasi', 'Pengeluaran')
 
-    duplikat = Pengeluaran.objects.values('periode_bulan', 'kode_template').annotate(
-        total=Count('id')
-    ).filter(total__gt=1)
+    duplikat = (
+        Pengeluaran.objects.exclude(kode_template='')
+        .values('periode_bulan', 'kode_template')
+        .annotate(total=Count('id'))
+        .filter(total__gt=1)
+    )
 
     for item in duplikat:
         records = list(

@@ -151,16 +151,10 @@ class BuktiPembayaranListCreateAPI(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if (hasattr(user, 'profiluser') and user.profiluser.role.lower() == 'pengurus') or user.is_superuser:
+        role = getattr(getattr(user, 'profiluser', None), 'role', '').lower()
+        if role in ['pengurus', 'pemilik'] or user.is_superuser:
             return BuktiPembayaran.objects.all().order_by('-waktu_unggah')
-        penghuni = Penghuni.objects.filter(user=user).first()
-        if penghuni and penghuni.kamar:
-            return BuktiPembayaran.objects.filter(
-                Q(tagihan__penghuni__kamar=penghuni.kamar) | Q(diunggah_oleh__user=user)
-            ).distinct().order_by('-waktu_unggah')
-        return BuktiPembayaran.objects.filter(
-            Q(tagihan__penghuni__user=user) | Q(diunggah_oleh__user=user)
-        ).distinct().order_by('-waktu_unggah')
+        return BuktiPembayaran.objects.filter(diunggah_oleh__user=user).distinct().order_by('-waktu_unggah')
 
     def perform_create(self, serializer):
         tagihan = serializer.validated_data.get('tagihan')

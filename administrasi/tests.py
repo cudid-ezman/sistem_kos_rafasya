@@ -210,6 +210,14 @@ class LaporanLabaRugiAPITests(APITestCase):
             jatuh_tempo=date(2026, 12, 10),
             status='lunas',
         )
+        t_lap = Tagihan.objects.filter(penghuni=self.penghuni, periode='Desember 2026').first()
+        BuktiPembayaran.objects.create(
+            tagihan=t_lap,
+            diunggah_oleh=self.penghuni,
+            berkas=SimpleUploadedFile('bukti_des.jpg', b'des-bytes', content_type='image/jpeg'),
+            tanggal_bayar=date(2026, 12, 8),
+            status='diterima',
+        )
         kat = KategoriKeluhan.objects.create(nama='Kelistrikan')
         Keluhan.objects.create(
             penghuni=self.penghuni,
@@ -239,8 +247,8 @@ class LaporanLabaRugiAPITests(APITestCase):
         patch_res = self.client.patch(f'/api/pengeluaran/{listrik.id}/', {'nominal': 225000}, format='json')
         self.assertEqual(patch_res.status_code, 200)
 
-        # Tambah tagihan lunas kedua agar pemasukan naik murni dari pembayaran penghuni
-        Tagihan.objects.create(
+        # Tambah tagihan lunas kedua dengan bukti diterima agar pemasukan naik murni dari pembayaran terverifikasi
+        t_lap2 = Tagihan.objects.create(
             penghuni=self.penghuni,
             kamar=self.kamar,
             periode='Januari 2027',
@@ -248,6 +256,13 @@ class LaporanLabaRugiAPITests(APITestCase):
             denda=0,
             jatuh_tempo=date(2026, 12, 20),
             status='lunas',
+        )
+        BuktiPembayaran.objects.create(
+            tagihan=t_lap2,
+            diunggah_oleh=self.penghuni,
+            berkas=SimpleUploadedFile('bukti_jan.jpg', b'jan-bytes', content_type='image/jpeg'),
+            tanggal_bayar=date(2026, 12, 18),
+            status='diterima',
         )
 
         res2 = self.client.get('/api/laporan-keuangan/', {'bulan': '2026-12'})
@@ -455,3 +470,207 @@ class KamarProteksiDanPasswordPolicyTests(APITestCase):
             format='json',
         )
         self.assertEqual(res_ok.status_code, 200)
+
+
+# === TEST HARDENING BATCH 5 ===
+from datetime import date, timedelta
+from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from rest_framework.test import APIClient
+from administrasi.models import (
+    BuktiPembayaran,
+    Kamar,
+    LogNotifikasiWA,
+    PasswordResetOTP,
+    Pengeluaran,
+    Penghuni,
+    ProfilUser,
+    Tagihan,
+)
+
+
+class HardeningBatch5Tests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.pemilik = User.objects.create_user(username='pemilik_b5', password='PasswordKuat#2026')
+        ProfilUser.objects.create(user=self.pemilik, role='pemilik')
+
+        self.pengurus = User.objects.create_user(username='pengurus_b5', password='PasswordKuat#2026')
+        ProfilUser.objects.create(user=self.pengurus, role='pengurus')
+
+        self.kamar = Kamar.objects.create(
+            nomor_kamar='C01',
+            harga_sewa=700000,
+            harga_berdua=900000,
+        )
+        self.u1 = User.objects.create_user(username='08123450001', password='PasswordKuat#2026', first_name='Penghuni Satu')
+        ProfilUser.objects.create(user=self.u1, role='penghuni')
+        self.p1 = Penghuni.objects.create(
+            user=self.u1,
+            kamar=self.kamar,
+            no_identitas='3201010101010001',
+            no_kontak='08123450001',
+            tanggal_masuk=date(2026, 11, 1),
+            status_aktif=True,
+        )
+
+        self.u2 = User.objects.create_user(username='08123450002', password='PasswordKuat#2026', first_name='Penghuni Dua')
+        ProfilUser.objects.create(user=self.u2, role='penghuni')
+        self.p2 = Penghuni.objects.create(
+            user=self.u2,
+            kamar=self.kamar,
+            no_identitas='3201010101010002',
+            no_kontak='08123450002',
+            tanggal_masuk=date(2026, 11, 1),
+            status_aktif=True,
+        )
+
+    def test_beberapa_pengeluaran_manual_dalam_satu_bulan(self):
+        self.client.force_authenticate(user=self.pemilik)
+        r1 = self.client.post(
+            '/api/pengeluaran/',
+            {'tanggal': '2026-12-05', 'kategori': 'perbaikan', 'keterangan': 'Beli keran air', 'nominal': 45000},
+            format='json',
+        )
+        r2 = self.client.post(
+            '/api/pengeluaran/',
+            {'tanggal': '2026-12-12', 'kategori': 'lainnya', 'keterangan': 'Beli lampu teras', 'nominal': 35000},
+            format='json',
+        )
+        self.assertEqual(r1.status_code, 201)
+        self.assertEqual(r2.status_code, 201)
+        self.assertEqual(Pengeluaran.objects.filter(periode_bulan='2026-12', kode_template='').count(), 2)
+
+    def test_laporan_pemasukan_hanya_bukti_diterima_dan_tanggal_aktual(self):
+        # Tagihan lunas tanpa bukti diterima (tidak boleh dihitung)
+        Tagihan.objects.create(
+            penghuni=self.p1,
+            kamar=self.kamar,
+            periode='November 2026',
+            nominal=700000,
+            jatuh_tempo=date(2026, 11, 25),
+            status='lunas',
+        )
+        # Tagihan jatuh tempo November 2026 tapi dibayar aktual Desember 2026
+        t_valid = Tagihan.objects.create(
+            penghuni=self.p1,
+            kamar=self.kamar,
+            periode='Desember 2026',
+            nominal=900000,
+            jatuh_tempo=date(2026, 11, 28),
+            status='lunas',
+        )
+        BuktiPembayaran.objects.create(
+            tagihan=t_valid,
+            diunggah_oleh=self.p1,
+            berkas=SimpleUploadedFile('bukti.jpg', b'fake-image-bytes', content_type='image/jpeg'),
+            tanggal_bayar=date(2026, 12, 3),
+            status='diterima',
+        )
+
+        self.client.force_authenticate(user=self.pemilik)
+        res = self.client.get('/api/laporan-keuangan/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['total_pemasukan'], 900000.0)
+        self.assertEqual(len(res.data['transaksi']), 1)
+        self.assertEqual(res.data['transaksi'][0]['tanggal_bayar'], '2026-12-03')
+        self.assertEqual(res.data['transaksi'][0]['periode_bayar'], '2026-12')
+
+    def test_akses_bukti_antar_penghuni_sekamar_dibatasi(self):
+        t_bersama = Tagihan.objects.create(
+            penghuni=self.p1,
+            kamar=self.kamar,
+            periode='Desember 2026',
+            nominal=900000,
+            jatuh_tempo=date(2026, 12, 20),
+            status='menunggu_verifikasi',
+        )
+        bukti_p1 = BuktiPembayaran.objects.create(
+            tagihan=t_bersama,
+            diunggah_oleh=self.p1,
+            berkas=SimpleUploadedFile('bukti_p1.jpg', b'secret-receipt', content_type='image/jpeg'),
+            tanggal_bayar=date(2026, 12, 10),
+            status='menunggu_verifikasi',
+        )
+
+        # Penghuni 2 (sekamar) tidak boleh melihat bukti milik Penghuni 1
+        self.client.force_authenticate(user=self.u2)
+        res_p2 = self.client.get('/api/bukti-pembayaran/')
+        self.assertEqual(res_p2.status_code, 200)
+        self.assertEqual(len(res_p2.data), 0)
+
+        # Penghuni 1 (pengunggah) dan Pengurus tetap bisa melihat
+        self.client.force_authenticate(user=self.u1)
+        res_p1 = self.client.get('/api/bukti-pembayaran/')
+        self.assertEqual(len(res_p1.data), 1)
+        self.assertEqual(res_p1.data[0]['id'], bukti_p1.id)
+
+        self.client.force_authenticate(user=self.pengurus)
+        res_staf = self.client.get('/api/bukti-pembayaran/')
+        self.assertEqual(len(res_staf.data), 1)
+
+    def test_otp_anti_enumeration_hash_log_aman_dan_rate_limit(self):
+        # Nomor tidak terdaftar dan terdaftar harus mengembalikan respons netral identik (200)
+        r_unknown = self.client.post('/api/password-reset/', {'no_wa': '08999999999'}, format='json')
+        r_known = self.client.post('/api/password-reset/', {'no_wa': '08123450001'}, format='json')
+        self.assertEqual(r_unknown.status_code, 200)
+        self.assertEqual(r_known.status_code, 200)
+        self.assertEqual(r_unknown.data['detail'], r_known.data['detail'])
+
+        # OTP disimpan ter-hash & tidak tercatat plaintext di LogNotifikasiWA
+        otp_obj = PasswordResetOTP.objects.filter(user=self.u1, sudah_dipakai=False).first()
+        self.assertIsNotNone(otp_obj)
+        self.assertNotEqual(len(otp_obj.kode), 6)
+        self.assertIn('$', otp_obj.kode)
+
+        log_otp = LogNotifikasiWA.objects.filter(jenis_event='reset_password_otp').first()
+        self.assertIsNotNone(log_otp)
+        self.assertEqual(log_otp.pesan, '[Pesan OTP dirahasiakan demi keamanan]')
+
+        # Konsumsi OTP mengganti password dan menandai OTP sudah dipakai
+        from django.contrib.auth.hashers import make_password
+        otp_obj.kode = make_password('654321')
+        otp_obj.save(update_fields=['kode'])
+
+        r_conf = self.client.post(
+            '/api/password-reset/confirm/',
+            {'no_wa': '08123450001', 'otp': '654321', 'password': 'PasswordBaru#2026'},
+            format='json',
+        )
+        self.assertEqual(r_conf.status_code, 200)
+        self.u1.refresh_from_db()
+        self.assertTrue(self.u1.check_password('PasswordBaru#2026'))
+        otp_obj.refresh_from_db()
+        self.assertTrue(otp_obj.sudah_dipakai)
+
+        # Rate limit permintaan OTP berulang pada identitas yang sama
+        for _ in range(3):
+            self.client.post('/api/password-reset/', {'no_wa': '08123450002'}, format='json')
+        r_rl = self.client.post('/api/password-reset/', {'no_wa': '08123450002'}, format='json')
+        self.assertEqual(r_rl.status_code, 429)
+
+    def test_settings_produksi_wajib_database_url_tanpa_fallback(self):
+        import subprocess
+        import sys
+        env_uji = {
+            'PATH': '/usr/bin:/bin',
+            'DEBUG': 'False',
+            'SECRET_KEY': 'kunci-produksi-sangat-panjang-dan-aman-untuk-pengujian-startup-2026',
+            'ALLOWED_HOSTS': 'kos-raffasya.pythonanywhere.com',
+            'DATABASE_URL': '',
+        }
+        import tempfile
+        env_uji['PYTHONPATH'] = '/home/cudid/kos_rafasya'
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            proc = subprocess.run(
+                [sys.executable, '-c', 'import config.settings'],
+                cwd=tmp_dir,
+                env=env_uji,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn('DATABASE_URL wajib diatur', proc.stderr)

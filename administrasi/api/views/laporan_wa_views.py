@@ -42,26 +42,32 @@ def laporan_keuangan_api(request):
     if bulan_param:
         Pengeluaran.pastikan_template_bulan(bulan_param[0], bulan_param[1])
 
-    tagihan_lunas = Tagihan.objects.select_related('kamar', 'penghuni__user').filter(status='lunas').order_by('-id')
+    tagihan_lunas_qs = (
+        Tagihan.objects.select_related('kamar', 'penghuni__user')
+        .filter(status='lunas', buktipembayaran__status='diterima')
+        .distinct()
+        .order_by('-id')
+    )
+    bukti_diterima = {}
+    for b in BuktiPembayaran.objects.filter(tagihan__in=tagihan_lunas_qs, status='diterima').order_by('-tanggal_bayar', '-id'):
+        if b.tagihan_id not in bukti_diterima:
+            bukti_diterima[b.tagihan_id] = b
+
+    tagihan_terverifikasi = [t for t in tagihan_lunas_qs if t.id in bukti_diterima]
     total_sewa = float(
-        tagihan_lunas.aggregate(
-            total=Sum(
-                Coalesce(F('nominal'), Value(0), output_field=DecimalField())
-                + Coalesce(F('denda'), Value(0), output_field=DecimalField())
-            )
-        )['total']
-        or 0
+        sum(
+            float(t.nominal or 0) + float(t.denda or 0)
+            for t in tagihan_terverifikasi
+        )
     )
 
-    bukti_diterima = {}
-    for b in BuktiPembayaran.objects.filter(tagihan__in=tagihan_lunas, status='diterima').order_by('id'):
-        bukti_diterima[b.tagihan_id] = b
-
-    transaksi = TagihanSerializer(tagihan_lunas, many=True).data
+    transaksi = TagihanSerializer(tagihan_terverifikasi, many=True).data
     for item in transaksi:
-        b = bukti_diterima.get(item['id'])
-        item['tanggal_bayar'] = b.tanggal_bayar if b else None
-        item['tanggal_verifikasi'] = b.tanggal_verifikasi if b else None
+        b = bukti_diterima[item['id']]
+        tgl_aktual = b.tanggal_bayar or b.tanggal_verifikasi
+        item['tanggal_bayar'] = tgl_aktual.isoformat() if tgl_aktual else None
+        item['tanggal_verifikasi'] = b.tanggal_verifikasi.isoformat() if b.tanggal_verifikasi else None
+        item['periode_bayar'] = f"{tgl_aktual.year:04d}-{tgl_aktual.month:02d}" if tgl_aktual else None
 
 
 

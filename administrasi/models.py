@@ -230,7 +230,7 @@ class LogNotifikasiWA(models.Model):
 
 class PasswordResetOTP(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_otps')
-    kode = models.CharField(max_length=6)
+    kode = models.CharField(max_length=128)
     dibuat_pada = models.DateTimeField(auto_now_add=True)
     kedaluwarsa_pada = models.DateTimeField()
     percobaan_gagal = models.PositiveSmallIntegerField(default=0)
@@ -240,7 +240,7 @@ class PasswordResetOTP(models.Model):
         ordering = ['-dibuat_pada']
 
     def __str__(self):
-        return f"OTP {self.user.username} - {self.kode} ({'dipakai' if self.sudah_dipakai else 'aktif'})"
+        return f"OTP {self.user.username} ({'dipakai' if self.sudah_dipakai else 'aktif'})"
 
 
 DEFAULT_TEMPLATE_WA = {
@@ -365,6 +365,13 @@ class Pengeluaran(models.Model):
 
     class Meta:
         ordering = ['-tanggal', '-id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['periode_bulan', 'kode_template'],
+                condition=~models.Q(kode_template=''),
+                name='unique_periode_kode_pengeluaran',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.periode_bulan} - {self.keterangan} ({self.nominal})"

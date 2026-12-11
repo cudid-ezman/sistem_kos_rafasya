@@ -100,10 +100,19 @@ if 'test' in sys.argv:
             'NAME': ':memory:',
         }
     }
+elif not DEBUG:
+    if not os.environ.get('DATABASE_URL', '').strip():
+        raise ImproperlyConfigured('DATABASE_URL wajib diatur di environment saat produksi (DEBUG=False).')
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=600,
+            conn_health_checks=True,
+        )
+    }
 else:
     DATABASES = {
         'default': dj_database_url.config(
-            default='postgresql://kos_admin:admin123@localhost:5432/kos_rafasya_db',
+            default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
             conn_max_age=600,
             conn_health_checks=True,
         )

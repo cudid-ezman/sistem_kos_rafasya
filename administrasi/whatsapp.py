@@ -55,12 +55,13 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
     token = getattr(settings, "WA_GATEWAY_TOKEN", "").strip()
 
     if not token or not url:
+        pesan_log = "[Pesan OTP dirahasiakan demi keamanan]" if jenis_event == "reset_password_otp" else pesan
         LogNotifikasiWA.objects.create(
             tujuan_role=tujuan_role,
             nomor_tujuan=nomor_wa,
             jenis_event=jenis_event,
             referensi_kode=referensi_kode,
-            pesan=pesan,
+            pesan=pesan_log,
             status_kirim="simulasi",
             respons_gateway="WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi).",
         )
@@ -96,12 +97,13 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
         status_kirim = "gagal"
         logger.warning("Gagal mengirim WA ke %s: %s", nomor_wa, exc)
 
+    pesan_log = "[Pesan OTP dirahasiakan demi keamanan]" if jenis_event == "reset_password_otp" else pesan
     LogNotifikasiWA.objects.create(
         tujuan_role=tujuan_role,
         nomor_tujuan=nomor_wa,
         jenis_event=jenis_event,
         referensi_kode=referensi_kode,
-        pesan=pesan,
+        pesan=pesan_log,
         status_kirim=status_kirim,
         respons_gateway=resp_text,
     )

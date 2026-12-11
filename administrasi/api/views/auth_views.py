@@ -79,33 +79,65 @@ def ganti_password_api(request):
     return Response({'detail': 'Kata sandi berhasil diperbarui.'}, status=status.HTTP_200_OK)
 
 
+def _cek_rate_limit_otp(request, identitas: str) -> bool:
+    from django.core.cache import cache
+
+    ip_klien = (
+        request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
+        or request.META.get('REMOTE_ADDR', 'unknown')
+    )
+    kunci_ip = f"otp_rl_ip:{ip_klien}"
+    kunci_id = f"otp_rl_id:{re.sub(r'\W+', '', identitas.lower())}"
+    for kunci, batas in ((kunci_ip, 5), (kunci_id, 3)):
+        jumlah = cache.get(kunci, 0)
+        if jumlah >= batas:
+            return False
+        cache.set(kunci, jumlah + 1, timeout=600)
+    return True
+
+
+def _cocokkan_otp(otp_obj, kode: str) -> bool:
+    from django.contrib.auth.hashers import check_password
+
+    tersimpan = otp_obj.kode or ''
+    if '$' in tersimpan:
+        return check_password(kode, tersimpan)
+    return tersimpan == kode
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def request_password_reset_api(request):
     import secrets
     from datetime import timedelta
+    from django.contrib.auth.hashers import make_password
     from django.utils.timezone import now
 
     identitas = (request.data.get('no_wa') or '').strip()
     if not identitas:
         return Response({'detail': 'Nomor WhatsApp wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
 
+    if not _cek_rate_limit_otp(request, identitas):
+        return Response(
+            {'detail': 'Terlalu banyak permintaan OTP. Silakan tunggu 10 menit sebelum mencoba lagi.'},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    pesan_netral = 'Jika nomor WhatsApp terdaftar dan aktif, kode OTP 6 digit telah dikirim.'
     user = _cari_user_dari_wa_atau_username(identitas)
-    if not user:
-        return Response({'detail': 'Nomor WhatsApp tidak terdaftar.'}, status=status.HTTP_404_NOT_FOUND)
-    if not user.is_active:
-        return Response({'detail': 'Akun ini sudah dinonaktifkan (checkout). Hubungi pengurus.'}, status=status.HTTP_400_BAD_REQUEST)
+    if not user or not user.is_active:
+        return Response({'detail': pesan_netral}, status=status.HTTP_200_OK)
 
     nomor_tujuan = _ambil_nomor_wa_user(user)
     if not nomor_tujuan:
-        return Response({'detail': 'Akun ini belum memiliki nomor WhatsApp terdaftar. Hubungi pengurus.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': pesan_netral}, status=status.HTTP_200_OK)
 
     PasswordResetOTP.objects.filter(user=user, sudah_dipakai=False).update(sudah_dipakai=True)
 
     kode_otp = f"{secrets.randbelow(1000000):06d}"
     PasswordResetOTP.objects.create(
         user=user,
-        kode=kode_otp,
+        kode=make_password(kode_otp),
         kedaluwarsa_pada=now() + timedelta(minutes=10),
     )
 
@@ -128,7 +160,7 @@ def request_password_reset_api(request):
             status=status.HTTP_502_BAD_GATEWAY,
         )
 
-    return Response({'detail': 'Kode OTP 6 digit telah dikirim ke WhatsApp Anda.'}, status=status.HTTP_200_OK)
+    return Response({'detail': pesan_netral}, status=status.HTTP_200_OK)
 
 
 @api_view(['POST'])
@@ -150,21 +182,21 @@ def verify_password_reset_otp_api(request):
 
     otp_obj = PasswordResetOTP.objects.filter(user=user, sudah_dipakai=False).order_by('-dibuat_pada').first()
     if not otp_obj:
-        return Response({'detail': 'Kode OTP tidak ditemukan atau sudah digunakan. Silakan minta kode baru.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
     if now() > otp_obj.kedaluwarsa_pada:
         otp_obj.sudah_dipakai = True
         otp_obj.save(update_fields=['sudah_dipakai'])
-        return Response({'detail': 'Kode OTP sudah kedaluwarsa (lebih dari 10 menit). Silakan minta kode baru.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    if otp_obj.kode != kode:
+    if not _cocokkan_otp(otp_obj, kode):
         otp_obj.percobaan_gagal += 1
         if otp_obj.percobaan_gagal >= 5:
             otp_obj.sudah_dipakai = True
             otp_obj.save(update_fields=['percobaan_gagal', 'sudah_dipakai'])
             return Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
         otp_obj.save(update_fields=['percobaan_gagal'])
-        return Response({'detail': 'Kode OTP tidak sesuai. Periksa kembali pesan WhatsApp Anda.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
     return Response({'detail': 'Kode OTP terverifikasi.'}, status=status.HTTP_200_OK)
 
@@ -172,6 +204,7 @@ def verify_password_reset_otp_api(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def confirm_password_reset_api(request):
+    from django.db import transaction
     from django.utils.timezone import now
 
     identitas = (request.data.get('no_wa') or '').strip()
@@ -182,6 +215,7 @@ def confirm_password_reset_api(request):
         return Response({'detail': 'Nomor WhatsApp wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
     if len(kode) != 6:
         return Response({'detail': 'Masukkan 6 digit kode OTP yang dikirim ke WhatsApp.'}, status=status.HTTP_400_BAD_REQUEST)
+
     user = _cari_user_dari_wa_atau_username(identitas)
     err_pw = validasi_password_kuat(password, user=user)
     if err_pw:
@@ -189,29 +223,37 @@ def confirm_password_reset_api(request):
     if not user:
         return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    otp_obj = PasswordResetOTP.objects.filter(user=user, sudah_dipakai=False).order_by('-dibuat_pada').first()
-    if not otp_obj:
-        return Response({'detail': 'Kode OTP tidak ditemukan atau sudah digunakan. Silakan minta kode baru.'}, status=status.HTTP_400_BAD_REQUEST)
+    with transaction.atomic():
+        user_locked = User.objects.select_for_update().get(pk=user.pk)
+        otp_obj = (
+            PasswordResetOTP.objects.select_for_update()
+            .filter(user=user_locked, sudah_dipakai=False)
+            .order_by('-dibuat_pada')
+            .first()
+        )
+        if not otp_obj:
+            return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    if now() > otp_obj.kedaluwarsa_pada:
+        if now() > otp_obj.kedaluwarsa_pada:
+            otp_obj.sudah_dipakai = True
+            otp_obj.save(update_fields=['sudah_dipakai'])
+            return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not _cocokkan_otp(otp_obj, kode):
+            otp_obj.percobaan_gagal += 1
+            if otp_obj.percobaan_gagal >= 5:
+                otp_obj.sudah_dipakai = True
+                otp_obj.save(update_fields=['percobaan_gagal', 'sudah_dipakai'])
+                return Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
+            otp_obj.save(update_fields=['percobaan_gagal'])
+            return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
+
         otp_obj.sudah_dipakai = True
         otp_obj.save(update_fields=['sudah_dipakai'])
-        return Response({'detail': 'Kode OTP sudah kedaluwarsa (lebih dari 10 menit). Silakan minta kode baru.'}, status=status.HTTP_400_BAD_REQUEST)
+        PasswordResetOTP.objects.filter(user=user_locked, sudah_dipakai=False).update(sudah_dipakai=True)
 
-    if otp_obj.kode != kode:
-        otp_obj.percobaan_gagal += 1
-        if otp_obj.percobaan_gagal >= 5:
-            otp_obj.sudah_dipakai = True
-            otp_obj.save(update_fields=['percobaan_gagal', 'sudah_dipakai'])
-            return Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
-        otp_obj.save(update_fields=['percobaan_gagal'])
-        return Response({'detail': 'Kode OTP tidak sesuai. Periksa kembali pesan WhatsApp Anda.'}, status=status.HTTP_400_BAD_REQUEST)
-
-    otp_obj.sudah_dipakai = True
-    otp_obj.save(update_fields=['sudah_dipakai'])
-
-    user.set_password(password)
-    user.save()
+        user_locked.set_password(password)
+        user_locked.save(update_fields=['password'])
 
     return Response({'detail': 'Kata sandi berhasil diperbarui.'}, status=status.HTTP_200_OK)
 
