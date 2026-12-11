@@ -28,6 +28,7 @@ import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Pagination from "../../components/admin/Pagination";
 import SearchInput from "../../components/admin/SearchInput";
 import EmptyState from "../../components/admin/EmptyState";
+import SegmentToggle from "../../components/admin/SegmentToggle";
 import {
   inputCls,
   labelCls,
@@ -218,9 +219,9 @@ export default function DataKamar() {
       <PageHeader
         crumbs={[
           { label: "Beranda", to: "/dashboard" },
-          { label: tab === "denah" ? "Denah Kamar" : "Daftar Kamar" },
+          { label: "Kamar" },
         ]}
-        title={tab === "denah" ? "Denah Kamar" : "Daftar Kamar"}
+        title="Kamar"
         subtitle={
           tab === "denah"
             ? "Lihat status tiap kamar, penghuni, dan tagihan langsung di denah."
@@ -231,6 +232,23 @@ export default function DataKamar() {
             <PlusIcon size={17} /> Tambah Kamar
           </button>
         }
+      />
+
+      <SegmentToggle
+        ariaLabel="Tampilan kamar"
+        value={tab}
+        onChange={(k) => {
+          const next = new URLSearchParams(params);
+          next.delete("tambah");
+          next.delete("nomor");
+          if (k === "denah") next.set("tab", "denah");
+          else next.delete("tab");
+          setParams(next, { replace: true });
+        }}
+        opsi={[
+          { key: "daftar", label: "Daftar" },
+          { key: "denah", label: "Denah" },
+        ]}
       />
 
       {tab === "denah" ? (
@@ -585,4 +603,4 @@ export default function DataKamar() {
       />
     </div>
   );
-}
+}

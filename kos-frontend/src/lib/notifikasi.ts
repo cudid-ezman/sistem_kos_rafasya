@@ -176,7 +176,7 @@ export function buatNotifikasiPengurus(
         " ",
       ),
       time: tglAngka(b.tanggal_bayar),
-      to: "/dashboard/verifikasi",
+      to: "/dashboard/tagihan?tab=verifikasi",
       linkLabel: "Verifikasi Pembayaran",
     });
   }

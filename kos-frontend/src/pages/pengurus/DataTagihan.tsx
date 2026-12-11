@@ -24,6 +24,8 @@ import Modal from "../../components/admin/Modal";
 import Pagination from "../../components/admin/Pagination";
 import SearchInput from "../../components/admin/SearchInput";
 import FilterTabs from "../../components/admin/FilterTabs";
+import SegmentToggle from "../../components/admin/SegmentToggle";
+import VerifikasiPembayaran from "./VerifikasiPembayaran";
 import EmptyState from "../../components/admin/EmptyState";
 import {
   inputCls,
@@ -45,7 +47,8 @@ const PER_HALAMAN = 10;
 
 export default function DataTagihan() {
   const toast = useToast();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const tampilan = params.get("tab") === "verifikasi" ? "verifikasi" : "tagihan";
   const [list, setList] = useState<Tagihan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("semua");
@@ -194,6 +197,38 @@ export default function DataTagihan() {
     );
   }
 
+  if (tampilan === "verifikasi") {
+    return (
+      <div>
+        <PageHeader
+          crumbs={[
+            { label: "Beranda", to: "/dashboard" },
+            { label: "Data Tagihan" },
+          ]}
+          title="Manajemen Tagihan Sewa"
+          subtitle="Periksa dan validasi bukti pembayaran yang diunggah penghuni."
+        />
+        <SegmentToggle
+          ariaLabel="Tampilan tagihan"
+          value={tampilan}
+          onChange={(k) => {
+            const next = new URLSearchParams(params);
+            if (k === "verifikasi") next.set("tab", "verifikasi");
+            else next.delete("tab");
+            setParams(next, { replace: true });
+            if (k === "tagihan") void fetchTagihan();
+          }}
+          opsi={[
+            { key: "tagihan", label: "Tagihan" },
+            { key: "verifikasi", label: "Perlu diverifikasi", count: hitung.menunggu_verifikasi },
+          ]}
+        />
+
+        <VerifikasiPembayaran tertanam onUbah={() => void fetchTagihan()} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
@@ -212,6 +247,22 @@ export default function DataTagihan() {
             <PlusIcon size={17} /> Generate Tagihan Bulanan
           </button>
         }
+      />
+
+      <SegmentToggle
+        ariaLabel="Tampilan tagihan"
+        value={tampilan}
+        onChange={(k) => {
+          const next = new URLSearchParams(params);
+          if (k === "verifikasi") next.set("tab", "verifikasi");
+          else next.delete("tab");
+          setParams(next, { replace: true });
+          if (k === "tagihan") void fetchTagihan();
+        }}
+        opsi={[
+          { key: "tagihan", label: "Tagihan" },
+          { key: "verifikasi", label: "Perlu diverifikasi", count: hitung.menunggu_verifikasi },
+        ]}
       />
 
       <div className="mb-5 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
