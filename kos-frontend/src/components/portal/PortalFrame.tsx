@@ -228,7 +228,7 @@ export default function PortalFrame({
                   <n.icon size={18} />
                   {n.label}
                   {!!n.badge && n.badge > 0 && (
-                    <span className="rounded-md bg-emas px-1.5 py-px text-[11px] font-bold text-gerbang">
+                    <span className="rounded-md bg-emas px-1.5 py-px text-xs font-bold text-gerbang">
                       {n.badge}
                     </span>
                   )}

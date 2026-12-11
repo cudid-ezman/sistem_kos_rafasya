@@ -314,7 +314,7 @@ export default function DataTagihan() {
                       <td className={`${tdCls} tabular-nums`}>
                         <p className="font-semibold">{rupiah(t.nominal)}</p>
                         {denda > 0 && (
-                          <p className="text-[11px] font-medium text-orange-600">
+                          <p className="text-xs font-medium text-orange-600">
                             + denda {rupiah(denda)}
                           </p>
                         )}
@@ -325,7 +325,7 @@ export default function DataTagihan() {
                         </div>
                         {t.status_perpanjangan === "menunggu" &&
                           t.tanggal_perpanjangan && (
-                            <div className="mt-1.5 max-w-[230px] rounded-lg border border-sky-200 bg-sky-50 p-2 text-[11px] text-sky-900">
+                            <div className="mt-1.5 max-w-[230px] rounded-lg border border-sky-200 bg-sky-50 p-2 text-xs text-sky-900">
                               <p className="font-semibold">
                                 Minta undur s/d{" "}
                                 {tglPendek(t.tanggal_perpanjangan)}
@@ -359,14 +359,14 @@ export default function DataTagihan() {
                           t.tanggal_perpanjangan && (
                             <span
                               title={t.alasan_perpanjangan || ""}
-                              className="mt-1 inline-block rounded-md bg-emerald-100/80 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"
+                              className="mt-1 inline-block rounded-md bg-emerald-100/80 px-2 py-0.5 text-xs font-semibold text-emerald-800"
                             >
                               Diperpanjang s/d{" "}
                               {tglPendek(t.tanggal_perpanjangan)}
                             </span>
                           )}
                         {t.status_perpanjangan === "ditolak" && (
-                          <span className="mt-1 inline-block rounded-md bg-rose-100/80 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                          <span className="mt-1 inline-block rounded-md bg-rose-100/80 px-2 py-0.5 text-xs font-semibold text-rose-700">
                             Dispensasi ditolak
                           </span>
                         )}
@@ -380,7 +380,7 @@ export default function DataTagihan() {
                                 type="button"
                                 disabled={mengingatkanId === t.id}
                                 onClick={() => ingatkanWA(t)}
-                                className="mt-0.5 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                                className="mt-0.5 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
                               >
                                 {mengingatkanId === t.id ? <><Spinner className="mr-1.5" />Mengirim...</> : "Ingatkan WA"}
                               </button>

@@ -286,7 +286,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
               <button type="button" onClick={cetakBukti} className={`${btnPrimary} mt-4 w-full`}>
                 <DownloadIcon size={17} /> Download Bukti PDF
               </button>
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-emerald-800/60">
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-emerald-800/60">
                 <PrinterIcon size={13} /> Pilih “Simpan sebagai PDF” pada jendela cetak
               </p>
             </div>
@@ -376,7 +376,7 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                       onChange={setTglPerpanjangan}
                       className="h-10 w-full rounded-lg border border-field-line px-3 text-sm text-ink outline-none"
                     />
-                    <p className="mt-1 text-[11px] text-ink-soft">
+                    <p className="mt-1 text-xs text-ink-soft">
                       Bisa lebih cepat (1–6 hari) atau maksimal hingga {tglPendek(maksPerpanjangan)}.
                     </p>
                   </div>

@@ -141,7 +141,7 @@ export default function UploadBukti() {
                 <QrIcon size={36} className="text-slate-300" />
                 <p className="mt-3 text-sm font-semibold text-ink">QRIS belum dipasang</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                  Simpan foto QRIS sebagai <code className="rounded bg-field px-1 py-0.5 text-[11px]">public/qris.png</code>
+                  Simpan foto QRIS sebagai <code className="rounded bg-field px-1 py-0.5 text-xs">public/qris.png</code>
                 </p>
               </div>
             )}
@@ -157,7 +157,7 @@ export default function UploadBukti() {
           </p>
 
           <div className="mt-5 rounded-2xl border border-kos-100 bg-kos-100/25 p-4">
-            <p className="text-[11px] font-semibold text-kos-700">Total yang harus dibayar</p>
+            <p className="text-xs font-semibold text-kos-700">Total yang harus dibayar</p>
             <div className="mt-1 flex items-center justify-between gap-3">
               <p className="text-3xl font-bold text-kos-950 tabular-nums">{rupiah(total)}</p>
               <button

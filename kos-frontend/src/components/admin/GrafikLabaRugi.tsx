@@ -135,7 +135,7 @@ export default function GrafikLabaRugi({
                   stroke="#E5E7EB"
                   strokeDasharray={r === 0 ? undefined : '4 4'}
                 />
-                <text x={padKiri - 8} y={y + 3.5} textAnchor="end" className="fill-slate-500 text-[11px] tabular-nums">
+                <text x={padKiri - 8} y={y + 3.5} textAnchor="end" className="fill-slate-500 text-xs tabular-nums">
                   {rpRingkas(atas * r)}
                 </text>
               </g>
@@ -196,7 +196,7 @@ export default function GrafikLabaRugi({
                   x={xTitik(i)}
                   y={yDasar + 19}
                   textAnchor="middle"
-                  className={`text-[11px] ${disorot ? 'fill-slate-900 font-bold' : 'fill-slate-500'}`}
+                  className={`text-xs ${disorot ? 'fill-slate-900 font-bold' : 'fill-slate-500'}`}
                 >
                   {d.label}
                 </text>

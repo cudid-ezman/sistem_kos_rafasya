@@ -210,7 +210,7 @@ export default function TagihanSaya() {
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[2fr_1.1fr_1.1fr_1.3fr_auto] gap-4 px-6 py-2.5 text-[11px] font-semibold text-ink-soft md:grid">
+            <div className="hidden grid-cols-[2fr_1.1fr_1.1fr_1.3fr_auto] gap-4 px-6 py-2.5 text-xs font-semibold text-ink-soft md:grid">
               <span>Periode</span>
               <span>Nominal</span>
               <span>Jatuh tempo</span>
@@ -285,7 +285,7 @@ function BarisTagihan({ t }: { t: Tagihan }) {
         <span className="text-xs text-ink-soft md:hidden">Nominal</span>
         <div>
           <p className="font-semibold text-ink tabular-nums">{rupiah(t.nominal)}</p>
-          {denda > 0 && <p className="text-[11px] font-medium text-orange-600">+ denda {rupiah(denda)}</p>}
+          {denda > 0 && <p className="text-xs font-medium text-orange-600">+ denda {rupiah(denda)}</p>}
         </div>
       </div>
 

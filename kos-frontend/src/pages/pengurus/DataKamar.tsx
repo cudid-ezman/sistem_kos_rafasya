@@ -328,7 +328,7 @@ export default function DataKamar() {
                           </td>
                           <td className={`${tdCls} whitespace-nowrap`}>
                             <span className="capitalize">{k.tipe}</span>
-                            <span className="ml-1.5 inline-block whitespace-nowrap rounded-md bg-cream px-2 py-0.5 text-[11px] font-semibold text-gerbang">
+                            <span className="ml-1.5 inline-block whitespace-nowrap rounded-md bg-cream px-2 py-0.5 text-xs font-semibold text-gerbang">
                               {jml}/2 org
                             </span>
                           </td>
@@ -353,7 +353,7 @@ export default function DataKamar() {
                               {rupiah(k.harga_sewa)}
                             </div>
                             {(k.biaya_fasilitas ?? 0) > 0 && (
-                              <span className="text-[11px] font-medium text-kos-700">
+                              <span className="text-xs font-medium text-kos-700">
                                 + {rupiah(k.biaya_fasilitas)} fasilitas
                                 {jml === 0 ? " (saat terisi)" : ""}
                               </span>

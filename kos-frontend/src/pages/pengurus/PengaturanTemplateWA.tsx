@@ -225,7 +225,7 @@ export default function PengaturanTemplateWA() {
                 }
                 className="mt-1.5 w-full rounded-xl border border-field-line bg-cream/30 p-3.5 font-mono text-xs leading-relaxed text-ink focus:border-kos-600 focus:bg-white focus:outline-none"
               />
-              <p className="mt-1.5 text-[11px] text-ink-soft">
+              <p className="mt-1.5 text-xs text-ink-soft">
                 Gunakan tanda bintang <code>*teks*</code> untuk huruf tebal di WhatsApp.
               </p>
             </div>
