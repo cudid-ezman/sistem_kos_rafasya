@@ -40,21 +40,47 @@ const IKON_INFO: Record<string, typeof BookIcon> = {
   umum: InfoCircleIcon,
 };
 
-/** Foto contoh kamar di kartu "Kamarmu". Disembunyikan sendiri bila file fotonya tidak ada. */
+/**
+ * Foto contoh kamar di kartu "Kamarmu". Disembunyikan sendiri bila file fotonya tidak ada.
+ * Foto tegak (potret) ditampilkan utuh di atas latar buram dirinya sendiri, supaya tidak terpotong
+ * jadi dinding polos. Foto lebar tetap memenuhi kotak.
+ */
 function FotoKamar({ berfasilitas }: { berfasilitas: boolean }) {
   const [gagal, setGagal] = useState(false);
-  const foto = berfasilitas ? PROFIL_KOS.foto?.[0] : PROFIL_KOS.latar;
+  const [tegak, setTegak] = useState(false);
+  // Ada fasilitas: foto kamar berisi (kamar-individu). Tanpa fasilitas: foto kamar kosong.
+  // Lorong hanya cadangan terakhir kalau kedua foto tidak ada.
+  const foto = berfasilitas
+    ? (PROFIL_KOS.foto?.[0] ?? PROFIL_KOS.latar)
+    : (PROFIL_KOS.foto?.[1] ?? PROFIL_KOS.latar);
   if (!foto || gagal) return null;
   return (
     <div className="relative px-5 pb-4">
-      <figure className="relative h-32 overflow-hidden rounded-xl bg-kos-900 ring-1 ring-cream/15 sm:h-40 lg:h-36">
+      <figure
+        className={`relative overflow-hidden rounded-xl bg-kos-900 ring-1 ring-cream/15 ${
+          tegak ? "h-48 sm:h-56 lg:h-52" : "h-32 sm:h-40 lg:h-36"
+        }`}
+      >
+        {tegak && (
+          <img
+            src={foto.src}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-xl"
+          />
+        )}
         <img
           src={foto.src}
           alt={foto.alt}
           loading="lazy"
           decoding="async"
+          onLoad={(e) =>
+            setTegak(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)
+          }
           onError={() => setGagal(true)}
-          className="absolute inset-0 h-full w-full object-cover"
+          className={`absolute inset-0 h-full w-full ${
+            tegak ? "object-contain" : "object-cover"
+          }`}
         />
         {/* gradasi tipis supaya foto menyatu dengan kartu */}
         <div
@@ -293,7 +319,7 @@ export default function BerandaPenghuni() {
                   {rupiah(totalBayar)}
                 </p>
                 {totalDenda > 0 && (
-                  <p className="mt-0.5 text-[11px] text-emas/80">
+                  <p className="mt-0.5 text-[11px] text-emas">
                     termasuk denda {rupiah(totalDenda)}
                   </p>
                 )}
