@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from django.db import transaction
 from django.db.models import Q
-from django.utils.timezone import now
+from django.utils.timezone import localdate
 from rest_framework import generics, serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -67,7 +67,7 @@ def generate_tagihan_bulanan(request):
     kamar_terisi = Kamar.objects.filter(penghuni__status_aktif=True).distinct().order_by('nomor_kamar')
     created_count = 0
     skipped_count = 0
-    hari_ini = now().date()
+    hari_ini = localdate()
 
     with transaction.atomic():
         for kamar in kamar_terisi:
@@ -180,19 +180,28 @@ class BuktiPembayaranListCreateAPI(generics.ListCreateAPIView):
             if not punya_akses:
                 raise serializers.ValidationError({'detail': 'Anda tidak memiliki akses ke tagihan ini.'})
 
-        if tagihan.status == 'lunas':
-            raise serializers.ValidationError({'detail': 'Tagihan ini sudah berstatus lunas.'})
+        tanggal_bayar = serializer.validated_data.get('tanggal_bayar')
+        if tanggal_bayar and tanggal_bayar > localdate():
+            raise serializers.ValidationError({'tanggal_bayar': 'Tanggal pembayaran tidak boleh melebihi hari ini.'})
 
         with transaction.atomic():
-            bukti = serializer.save(status='menunggu_verifikasi', diunggah_oleh=pengunggah)
-            hari_telat, nominal_denda = tagihan.hitung_denda_pada(bukti.tanggal_bayar)
-            tagihan.hari_terlambat = hari_telat
-            tagihan.denda = nominal_denda
-            tagihan.status = 'menunggu_verifikasi'
-            tagihan.save(update_fields=['hari_terlambat', 'denda', 'status'])
+            tagihan_locked = Tagihan.objects.select_for_update().get(pk=tagihan.pk)
+            if tagihan_locked.status == 'lunas':
+                raise serializers.ValidationError({'detail': 'Tagihan ini sudah berstatus lunas.'})
+            if tagihan_locked.status == 'menunggu_verifikasi' or BuktiPembayaran.objects.filter(
+                tagihan=tagihan_locked, status__in=['menunggu_verifikasi', 'diterima']
+            ).exists():
+                raise serializers.ValidationError({'detail': 'Tagihan ini sudah memiliki bukti pembayaran yang menunggu verifikasi atau telah diterima.'})
+
+            bukti = serializer.save(tagihan=tagihan_locked, status='menunggu_verifikasi', diunggah_oleh=pengunggah)
+            hari_telat, nominal_denda = tagihan_locked.hitung_denda_pada(bukti.tanggal_bayar)
+            tagihan_locked.hari_terlambat = hari_telat
+            tagihan_locked.denda = nominal_denda
+            tagihan_locked.status = 'menunggu_verifikasi'
+            tagihan_locked.save(update_fields=['hari_terlambat', 'denda', 'status'])
             if nominal_denda > 0:
                 Denda.objects.update_or_create(
-                    tagihan=tagihan,
+                    tagihan=tagihan_locked,
                     defaults={'jumlah_hari': hari_telat, 'nominal': nominal_denda},
                 )
             transaction.on_commit(lambda: wa_bukti_diunggah(bukti))
@@ -204,13 +213,26 @@ def proses_verifikasi_api(request, bukti_id):
     aksi = request.data.get('aksi')
     catatan = request.data.get('catatan_penolakan', '')
 
-    try:
-        bukti = BuktiPembayaran.objects.get(id=bukti_id)
-    except BuktiPembayaran.DoesNotExist:
-        return Response({'detail': 'Bukti pembayaran tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
+    if aksi not in ['terima', 'tolak']:
+        return Response({'detail': 'Aksi tidak valid.'}, status=status.HTTP_400_BAD_REQUEST)
 
     with transaction.atomic():
-        tagihan = bukti.tagihan
+        bukti = BuktiPembayaran.objects.select_for_update().filter(id=bukti_id).first()
+        if not bukti:
+            return Response({'detail': 'Bukti pembayaran tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
+
+        tagihan = Tagihan.objects.select_for_update().get(pk=bukti.tagihan_id)
+        if bukti.status != 'menunggu_verifikasi':
+            return Response(
+                {'detail': 'Bukti pembayaran ini sudah diproses sebelumnya.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if tagihan.status == 'lunas':
+            return Response(
+                {'detail': 'Tagihan ini sudah berstatus lunas dan tidak dapat diubah.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         if aksi == 'terima':
             bukti.status = 'diterima'
             hari_telat, nominal_denda = tagihan.hitung_denda_pada(bukti.tanggal_bayar)
@@ -225,17 +247,15 @@ def proses_verifikasi_api(request, bukti_id):
                     tagihan=tagihan,
                     defaults={'jumlah_hari': hari_telat, 'nominal': nominal_denda},
                 )
-        elif aksi == 'tolak':
+        else:
             bukti.status = 'ditolak'
             bukti.catatan_penolakan = catatan
             hari_telat, nominal_denda = tagihan.hitung_denda_pada()
             tagihan.hari_terlambat = hari_telat
             tagihan.denda = nominal_denda
             tagihan.status = 'ditolak'
-        else:
-            return Response({'detail': 'Aksi tidak valid.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        bukti.tanggal_verifikasi = now().date()
+        bukti.tanggal_verifikasi = localdate()
         bukti.verifikator = request.user
         bukti.save()
         tagihan.save()
@@ -267,7 +287,7 @@ def ajukan_perpanjangan_api(request, pk):
     if tagihan.status_perpanjangan != 'tidak_ada':
         return Response({'detail': 'Pengajuan perpanjangan hanya dapat dilakukan 1 kali per tagihan.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    hari_ini = date.today()
+    hari_ini = localdate()
     if hari_ini > tagihan.jatuh_tempo + timedelta(days=1):
         return Response(
             {'detail': 'Batas pengajuan perpanjangan sudah lewat (maksimal H+1 dari tanggal jatuh tempo).'},

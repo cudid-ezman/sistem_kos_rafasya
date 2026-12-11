@@ -4,6 +4,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -19,15 +20,33 @@ if os.path.exists(env_path):
                 os.environ.setdefault(k.strip(), val)
 
 
-SECRET_KEY = os.environ.get(
-    'SECRET_KEY',
-    'django-insecure-^0c3&cebqn0_++ue54l$ypsz+z_zd9^d(3u2&^36e4pbrz9d0a',
-)
+IS_TESTING = 'test' in sys.argv
+DEBUG = os.environ.get('DEBUG', 'False').strip().lower() in ('1', 'true', 'yes')
 
-DEBUG = os.environ.get('DEBUG', 'True').strip().lower() in ('1', 'true', 'yes')
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
+if not SECRET_KEY or SECRET_KEY.startswith('django-insecure-'):
+    if DEBUG or IS_TESTING:
+        SECRET_KEY = 'dev-only-insecure-secret-key-jangan-dipakai-di-produksi-2026'
+    else:
+        raise ImproperlyConfigured(
+            'SECRET_KEY wajib diisi di environment (.env) dengan kunci acak yang kuat saat DEBUG=False.'
+        )
 
-_raw_hosts = os.environ.get('ALLOWED_HOSTS', '*')
-ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(',') if h.strip()]
+_raw_hosts = os.environ.get('ALLOWED_HOSTS', '').strip()
+if not _raw_hosts:
+    if DEBUG or IS_TESTING:
+        ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+    else:
+        raise ImproperlyConfigured(
+            'ALLOWED_HOSTS wajib diisi secara eksplisit di environment (.env) saat DEBUG=False.'
+        )
+else:
+    ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(',') if h.strip()]
+    if not DEBUG and '*' in ALLOWED_HOSTS:
+        raise ImproperlyConfigured('ALLOWED_HOSTS tidak boleh menggunakan wildcard "*" saat DEBUG=False.')
+
+if IS_TESTING and 'testserver' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('testserver')
 
 
 INSTALLED_APPS = [
@@ -155,10 +174,14 @@ WA_PENGURUS = os.environ.get('WA_PENGURUS', '').strip()
 WA_PEMILIK = os.environ.get('WA_PEMILIK', '').strip()
 
 
-# Keamanan tambahan saat berjalan di VPS Produksi (DEBUG=False)
+# Keamanan tambahan saat berjalan di Produksi (DEBUG=False)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
-if not DEBUG:
+if not DEBUG and not IS_TESTING:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-    SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'True').lower() in ('1', 'true', 'yes')
-    CSRF_COOKIE_SECURE = os.environ.get('CSRF_COOKIE_SECURE', 'True').lower() in ('1', 'true', 'yes')
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').strip().lower() in ('1', 'true', 'yes')
+    SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'True').strip().lower() in ('1', 'true', 'yes')
+    CSRF_COOKIE_SECURE = os.environ.get('CSRF_COOKIE_SECURE', 'True').strip().lower() in ('1', 'true', 'yes')
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True

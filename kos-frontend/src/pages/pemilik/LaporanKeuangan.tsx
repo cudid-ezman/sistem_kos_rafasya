@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
 import { tagihanService } from '../../services/tagihanService';
 import type {
   KategoriPengeluaran,
@@ -89,7 +88,10 @@ export default function LaporanKeuangan() {
 
   const muatLaporan = useCallback(
     (silent = false) => {
-      if (!silent) setIsLoading(true);
+      if (!silent) {
+        setIsLoading(true);
+        setGalat(false);
+      }
       return tagihanService
         .getLaporanKeuangan(bulanAktif)
         .then((res) => {
@@ -106,8 +108,26 @@ export default function LaporanKeuangan() {
   );
 
   useEffect(() => {
-    muatLaporan();
-  }, [muatLaporan, percobaan]);
+    let batal = false;
+    tagihanService
+      .getLaporanKeuangan(bulanAktif)
+      .then((res) => {
+        if (batal) return;
+        setTransaksi(res.data.transaksi || []);
+        setPengeluaran(res.data.pengeluaran || []);
+        setGalat(false);
+      })
+      .catch((error) => {
+        console.error('Gagal memuat laporan keuangan', error);
+        if (!batal) setGalat(true);
+      })
+      .finally(() => {
+        if (!batal) setIsLoading(false);
+      });
+    return () => {
+      batal = true;
+    };
+  }, [bulanAktif, percobaan]);
 
   useEffect(() => {
     if (!menuCetakTerbuka) return;
@@ -296,10 +316,11 @@ export default function LaporanKeuangan() {
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     setMenuCetakTerbuka(false);
     const teksPeriode = labelPeriode(mode, anchor);
     const tanggalCetak = tglAngka(hariIniISO());
+    const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
 
     // Sheet 1: Ringkasan Laba Rugi

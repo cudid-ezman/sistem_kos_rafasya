@@ -84,13 +84,15 @@ export default function DataKamar() {
   }, []);
 
   useEffect(() => {
-    if (params.get("tambah") === "1") {
-      const nomorParam = (params.get("nomor") || "").trim().toUpperCase();
+    if (params.get("tambah") !== "1") return;
+    const nomorParam = (params.get("nomor") || "").trim().toUpperCase();
+    const timer = window.setTimeout(() => {
       setEditingId(null);
       setEditingJumlahPenghuni(0);
       setForm({ ...KOSONG, nomor_kamar: nomorParam });
       setFormOpen(true);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [params]);
 
   const ringkas = useMemo(

@@ -2,7 +2,7 @@ import re
 from rest_framework import serializers
 from administrasi.models import (
     Kamar, Penghuni, Tagihan, BuktiPembayaran, Keluhan, KategoriKeluhan, RiwayatStatusKeluhan, Informasi,
-    Pengeluaran, PemasukanLain
+    Pengeluaran,
 )
 from django.contrib.auth.models import User
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -284,21 +284,4 @@ class PengeluaranSerializer(serializers.ModelSerializer):
         teks = (value or '').strip()
         if not teks:
             raise serializers.ValidationError("Keterangan pengeluaran wajib diisi.")
-        return teks
-
-
-class PemasukanLainSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PemasukanLain
-        fields = ['id', 'tanggal', 'keterangan', 'nominal']
-
-    def validate_nominal(self, value):
-        if value is None or float(value) <= 0:
-            raise serializers.ValidationError("Nominal pemasukan lain harus lebih dari 0.")
-        return float(value)
-
-    def validate_keterangan(self, value):
-        teks = (value or '').strip()
-        if not teks:
-            raise serializers.ValidationError("Keterangan pemasukan wajib diisi.")
         return teks

@@ -1,37 +1,37 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "./services/api";
 import type { UserProfile } from "./types/auth";
 
 // Komponen
 import Login from "./pages/Login";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
+const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
 import DashboardLayout from "./layouts/DashboardLayout";
 import PenghuniLayout from "./layouts/PenghuniLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PwaUpdatePrompt from "./components/common/PwaUpdatePrompt";
-import BerandaPenghuni from "./pages/penghuni/BerandaPenghuni";
-import TagihanSaya from "./pages/penghuni/TagihanSaya";
-import RincianTagihan from "./pages/penghuni/RincianTagihan";
-import UploadBukti from "./pages/penghuni/UploadBukti";
-import PusatInformasi from "./pages/penghuni/PusatInformasi";
-import DetailInformasi from "./pages/penghuni/DetailInformasi";
-import KeluhanSaya from "./pages/penghuni/KeluhanSaya";
-import BuatKeluhan from "./pages/penghuni/BuatKeluhan";
-import DetailKeluhan from "./pages/penghuni/DetailKeluhan";
-import VerifikasiPembayaran from "./pages/pengurus/VerifikasiPembayaran";
-import DataKamar from "./pages/pengurus/DataKamar";
-import DataPenghuni from "./pages/pengurus/DataPenghuni";
-import DataTagihan from "./pages/pengurus/DataTagihan";
-import DaftarKeluhan from "./pages/pengurus/DaftarKeluhan";
-import KelolaInformasi from "./pages/pengurus/KelolaInformasi";
-import PengaturanTemplateWA from "./pages/pengurus/PengaturanTemplateWA";
-import Beranda from "./pages/Beranda";
-import ProfilKos from "./pages/ProfilKos";
-import LaporanKeuangan from "./pages/pemilik/LaporanKeuangan";
-import KeluhanPemilik from "./pages/pemilik/KeluhanPemilik";
-import KelolaAkun from "./pages/pemilik/KelolaAkun";
+const BerandaPenghuni = lazy(() => import("./pages/penghuni/BerandaPenghuni"));
+const TagihanSaya = lazy(() => import("./pages/penghuni/TagihanSaya"));
+const RincianTagihan = lazy(() => import("./pages/penghuni/RincianTagihan"));
+const UploadBukti = lazy(() => import("./pages/penghuni/UploadBukti"));
+const PusatInformasi = lazy(() => import("./pages/penghuni/PusatInformasi"));
+const DetailInformasi = lazy(() => import("./pages/penghuni/DetailInformasi"));
+const KeluhanSaya = lazy(() => import("./pages/penghuni/KeluhanSaya"));
+const BuatKeluhan = lazy(() => import("./pages/penghuni/BuatKeluhan"));
+const DetailKeluhan = lazy(() => import("./pages/penghuni/DetailKeluhan"));
+const VerifikasiPembayaran = lazy(() => import("./pages/pengurus/VerifikasiPembayaran"));
+const DataKamar = lazy(() => import("./pages/pengurus/DataKamar"));
+const DataPenghuni = lazy(() => import("./pages/pengurus/DataPenghuni"));
+const DataTagihan = lazy(() => import("./pages/pengurus/DataTagihan"));
+const DaftarKeluhan = lazy(() => import("./pages/pengurus/DaftarKeluhan"));
+const KelolaInformasi = lazy(() => import("./pages/pengurus/KelolaInformasi"));
+const PengaturanTemplateWA = lazy(() => import("./pages/pengurus/PengaturanTemplateWA"));
+const Beranda = lazy(() => import("./pages/Beranda"));
+const ProfilKos = lazy(() => import("./pages/ProfilKos"));
+const LaporanKeuangan = lazy(() => import("./pages/pemilik/LaporanKeuangan"));
+const KeluhanPemilik = lazy(() => import("./pages/pemilik/KeluhanPemilik"));
+const KelolaAkun = lazy(() => import("./pages/pemilik/KelolaAkun"));
 
 // Halaman Profil Kos tampil sekali per sesi, sebelum pengguna masuk ke data apa pun.
 const KUNCI_PROFIL = "kos:profil-dilihat";
@@ -128,6 +128,7 @@ function App() {
   return (
     <>
       <PwaUpdatePrompt />
+      <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center text-sm text-ink-soft">Memuat halaman...</div>}>
       <Routes>
       {/* Route Publik */}
       <Route
@@ -275,6 +276,7 @@ function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
     </>
   );
 }

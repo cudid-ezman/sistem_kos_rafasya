@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from django.utils.timezone import now
+from django.utils.timezone import localdate, now
 from administrasi.models import Tagihan
 from administrasi.whatsapp import _penerima_kamar, _rp, kirim_wa_async
 
@@ -8,7 +8,7 @@ class Command(BaseCommand):
     help = "Mengirim pengingat jatuh tempo (H-3) dan peringatan denda keterlambatan via WhatsApp"
 
     def handle(self, *args, **options):
-        hari_ini = now().date()
+        hari_ini = localdate()
         tagihan_aktif = Tagihan.objects.select_related("kamar", "penghuni__user", "penghuni__kamar").filter(
             status__in=["belum_dibayar", "terlambat", "ditolak"]
         )

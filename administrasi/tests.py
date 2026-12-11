@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from administrasi.models import (
+    BuktiPembayaran,
     Kamar,
     KategoriKeluhan,
     Keluhan,
@@ -254,3 +255,203 @@ class LaporanLabaRugiAPITests(APITestCase):
         self.assertEqual(float(data2['total_pemasukan']), 1600000.0)
         self.assertEqual(float(data2['total_pengeluaran']), 1300000.0)
         self.assertEqual(float(data2['laba_rugi']), 300000.0)
+
+
+class TagihanBuktiDanZonaWaktuTests(APITestCase):
+    def setUp(self):
+        self.pengurus = User.objects.create_user(
+            username='08190000001', password='password123', first_name='Pengurus Uji'
+        )
+        ProfilUser.objects.create(user=self.pengurus, role='pengurus')
+
+        self.penghuni_user = User.objects.create_user(
+            username='08190000002', password='password123', first_name='Penghuni Uji'
+        )
+        ProfilUser.objects.create(user=self.penghuni_user, role='penghuni')
+
+        self.kamar = Kamar.objects.create(
+            nomor_kamar='B01', tipe='individu', harga_individu=600000, harga_berdua=850000, biaya_fasilitas=0
+        )
+        self.penghuni = Penghuni.objects.create(
+            user=self.penghuni_user,
+            kamar=self.kamar,
+            no_identitas='999888777',
+            no_kontak='08190000002',
+            tanggal_masuk=localdate() - timedelta(days=15),
+        )
+        self.tagihan = Tagihan.objects.create(
+            penghuni=self.penghuni,
+            kamar=self.kamar,
+            periode='Desember 2026',
+            nominal=600000,
+            jatuh_tempo=localdate() + timedelta(days=5),
+            status='belum_dibayar',
+        )
+
+    def _gambar_dummy(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        buf = BytesIO()
+        Image.new('RGB', (10, 10), color='green').save(buf, format='PNG')
+        return SimpleUploadedFile('bukti.png', buf.getvalue(), content_type='image/png')
+
+    def test_tolak_tanggal_bayar_masa_depan(self):
+        self.client.force_authenticate(user=self.penghuni_user)
+        besok = (localdate() + timedelta(days=1)).isoformat()
+        res = self.client.post(
+            '/api/bukti-pembayaran/',
+            {'tagihan': self.tagihan.id, 'tanggal_bayar': besok, 'berkas': self._gambar_dummy()},
+            format='multipart',
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('tanggal_bayar', res.json())
+
+    def test_satu_bukti_aktif_dan_lunas_tidak_bisa_dibatalkan_bukti_lain(self):
+        self.client.force_authenticate(user=self.penghuni_user)
+        hari_ini = localdate().isoformat()
+        res1 = self.client.post(
+            '/api/bukti-pembayaran/',
+            {'tagihan': self.tagihan.id, 'tanggal_bayar': hari_ini, 'berkas': self._gambar_dummy()},
+            format='multipart',
+        )
+        self.assertEqual(res1.status_code, 201)
+        bukti1_id = res1.json()['id']
+
+        # Unggahan kedua saat menunggu verifikasi harus ditolak
+        res2 = self.client.post(
+            '/api/bukti-pembayaran/',
+            {'tagihan': self.tagihan.id, 'tanggal_bayar': hari_ini, 'berkas': self._gambar_dummy()},
+            format='multipart',
+        )
+        self.assertEqual(res2.status_code, 400)
+
+        # Simulasikan ada bukti kedua yang tersisa di DB sebelum pengetatan, lalu bukti pertama diterima
+        bukti2 = BuktiPembayaran.objects.create(
+            tagihan=self.tagihan,
+            diunggah_oleh=self.penghuni,
+            tanggal_bayar=localdate(),
+            status='menunggu_verifikasi',
+        )
+        self.client.force_authenticate(user=self.pengurus)
+        verif1 = self.client.post(f'/api/verifikasi/{bukti1_id}/', {'aksi': 'terima'}, format='json')
+        self.assertEqual(verif1.status_code, 200)
+        self.tagihan.refresh_from_db()
+        self.assertEqual(self.tagihan.status, 'lunas')
+
+        # Menolak bukti kedua setelah tagihan lunas harus gagal dan tagihan tetap lunas
+        verif2 = self.client.post(
+            f'/api/verifikasi/{bukti2.id}/',
+            {'aksi': 'tolak', 'catatan_penolakan': 'Duplikat'},
+            format='json',
+        )
+        self.assertEqual(verif2.status_code, 400)
+        self.tagihan.refresh_from_db()
+        self.assertEqual(self.tagihan.status, 'lunas')
+
+    def test_batas_dispensasi_tengah_malam_jakarta(self):
+        from datetime import datetime
+        from unittest.mock import patch
+        from zoneinfo import ZoneInfo
+
+        tz_jkt = ZoneInfo('Asia/Jakarta')
+        # Jatuh tempo kemarin (batas H+1 adalah hari ini sampai 23:59 WIB)
+        self.tagihan.jatuh_tempo = localdate() - timedelta(days=1)
+        self.tagihan.save(update_fields=['jatuh_tempo'])
+
+        # Pada pukul 23:55 WIB di hari H+1 (UTC masih jam 16:55 hari yang sama), masih valid
+        waktu_2355_wib = datetime.combine(localdate(), datetime.min.time(), tzinfo=tz_jkt).replace(hour=23, minute=55)
+        self.client.force_authenticate(user=self.penghuni_user)
+        with patch('django.utils.timezone.now', return_value=waktu_2355_wib):
+            res_ok = self.client.post(
+                f'/api/tagihan/{self.tagihan.id}/ajukan-perpanjangan/',
+                {
+                    'tanggal_perpanjangan': (self.tagihan.jatuh_tempo + timedelta(days=3)).isoformat(),
+                    'alasan_perpanjangan': 'Menunggu kiriman orang tua besok pagi',
+                },
+                format='json',
+            )
+            self.assertEqual(res_ok.status_code, 200)
+
+
+class KamarProteksiDanPasswordPolicyTests(APITestCase):
+    def setUp(self):
+        self.pemilik = User.objects.create_user(
+            username='08191111111', password='PasswordKuat#99', first_name='Pak Pemilik'
+        )
+        ProfilUser.objects.create(user=self.pemilik, role='pemilik')
+
+        self.pengurus = User.objects.create_user(
+            username='08192222222', password='PasswordKuat#99', first_name='Bu Pengurus'
+        )
+        ProfilUser.objects.create(user=self.pengurus, role='pengurus')
+
+        self.kamar_isi = Kamar.objects.create(
+            nomor_kamar='C01', tipe='individu', harga_individu=600000, harga_berdua=850000, biaya_fasilitas=0
+        )
+        self.kamar_kosong = Kamar.objects.create(
+            nomor_kamar='C02', tipe='individu', harga_individu=600000, harga_berdua=850000, biaya_fasilitas=0
+        )
+        self.user_penghuni = User.objects.create_user(
+            username='08193333333', password='PasswordKuat#99', first_name='Rudi Penghuni'
+        )
+        ProfilUser.objects.create(user=self.user_penghuni, role='penghuni')
+        self.penghuni = Penghuni.objects.create(
+            user=self.user_penghuni,
+            kamar=self.kamar_isi,
+            no_identitas='333444555',
+            no_kontak='08193333333',
+            tanggal_masuk=localdate(),
+            status_aktif=True,
+        )
+
+    def test_tolak_hapus_kamar_berpenghuni_dan_izinkan_kamar_kosong_baru(self):
+        self.client.force_authenticate(user=self.pengurus)
+        res_isi = self.client.delete(f'/api/kamar/{self.kamar_isi.id}/')
+        self.assertEqual(res_isi.status_code, 400)
+        self.assertTrue(Kamar.objects.filter(id=self.kamar_isi.id).exists())
+
+        res_kosong = self.client.delete(f'/api/kamar/{self.kamar_kosong.id}/')
+        self.assertEqual(res_kosong.status_code, 204)
+        self.assertFalse(Kamar.objects.filter(id=self.kamar_kosong.id).exists())
+
+    def test_validasi_password_kuat_di_semua_endpoint(self):
+        # 1. Buat akun staf dengan password numerik / umum harus ditolak
+        self.client.force_authenticate(user=self.pemilik)
+        for pw_lemah in ['12345678', 'password', '08194444444']:
+            res = self.client.post(
+                '/api/kelola-akun/',
+                {'nama_lengkap': 'Staf Baru', 'no_wa': '08194444444', 'password': pw_lemah},
+                format='json',
+            )
+            self.assertEqual(res.status_code, 400)
+
+        # 2. Tambah penghuni dengan password umum harus ditolak
+        self.client.force_authenticate(user=self.pengurus)
+        res_p = self.client.post(
+            '/api/penghuni/',
+            {
+                'nama_lengkap': 'Penghuni Baru',
+                'no_kontak': '08195555555',
+                'password': 'password123',
+                'tanggal_masuk': localdate().isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(res_p.status_code, 400)
+
+        # 3. Ganti password dengan password numerik harus ditolak, kombinasi kuat diterima
+        self.client.force_authenticate(user=self.user_penghuni)
+        res_gagal = self.client.post(
+            '/api/ganti-password/',
+            {'password_lama': 'PasswordKuat#99', 'password_baru': '12345678'},
+            format='json',
+        )
+        self.assertEqual(res_gagal.status_code, 400)
+
+        res_ok = self.client.post(
+            '/api/ganti-password/',
+            {'password_lama': 'PasswordKuat#99', 'password_baru': 'RaffasyaKos#2026'},
+            format='json',
+        )
+        self.assertEqual(res_ok.status_code, 200)

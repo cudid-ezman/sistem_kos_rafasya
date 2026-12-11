@@ -227,3 +227,29 @@ def _rapikan_nama_kategori(raw: str) -> str:
     if not bersih:
         return ''
     return ' '.join(w if w.isupper() and len(w) <= 4 else w.capitalize() for w in bersih.split(' '))
+
+
+def validasi_password_kuat(password: str, user=None):
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError as DjangoValidationError
+
+    if not password or len(password) < 8:
+        return 'Kata sandi minimal 8 karakter.'
+    try:
+        validate_password(password, user=user)
+    except DjangoValidationError as exc:
+        pesan_list = []
+        for err in exc.error_list:
+            code = getattr(err, 'code', '')
+            if code == 'password_too_short':
+                pesan_list.append('Kata sandi minimal 8 karakter.')
+            elif code == 'password_too_common':
+                pesan_list.append('Kata sandi terlalu umum dan mudah ditebak. Gunakan kombinasi huruf dan angka yang lebih unik.')
+            elif code == 'password_entirely_numeric':
+                pesan_list.append('Kata sandi tidak boleh hanya berisi angka. Campurkan dengan huruf.')
+            elif code == 'password_too_similar':
+                pesan_list.append('Kata sandi terlalu mirip dengan nama atau nomor WhatsApp akun Anda.')
+            else:
+                pesan_list.append(str(err.message))
+        return pesan_list[0] if pesan_list else 'Kata sandi tidak memenuhi standar keamanan.'
+    return None

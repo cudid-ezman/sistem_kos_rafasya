@@ -1,3 +1,4 @@
+from administrasi.services import validasi_password_kuat
 import re
 import secrets
 from datetime import timedelta
@@ -69,8 +70,9 @@ def ganti_password_api(request):
 
     if not request.user.check_password(password_lama):
         return Response({'detail': 'Kata sandi saat ini salah.'}, status=status.HTTP_400_BAD_REQUEST)
-    if len(password_baru) < 8:
-        return Response({'detail': 'Kata sandi baru minimal 8 karakter.'}, status=status.HTTP_400_BAD_REQUEST)
+    err_pw = validasi_password_kuat(password_baru, user=request.user)
+    if err_pw:
+        return Response({'detail': err_pw}, status=status.HTTP_400_BAD_REQUEST)
 
     request.user.set_password(password_baru)
     request.user.save()
@@ -180,10 +182,10 @@ def confirm_password_reset_api(request):
         return Response({'detail': 'Nomor WhatsApp wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
     if len(kode) != 6:
         return Response({'detail': 'Masukkan 6 digit kode OTP yang dikirim ke WhatsApp.'}, status=status.HTTP_400_BAD_REQUEST)
-    if len(password) < 8:
-        return Response({'password': ['Kata sandi minimal 8 karakter.']}, status=status.HTTP_400_BAD_REQUEST)
-
     user = _cari_user_dari_wa_atau_username(identitas)
+    err_pw = validasi_password_kuat(password, user=user)
+    if err_pw:
+        return Response({'password': [err_pw], 'detail': err_pw}, status=status.HTTP_400_BAD_REQUEST)
     if not user:
         return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -245,8 +247,9 @@ def kelola_akun_staff_api(request):
         return Response({'detail': 'Nama lengkap, nomor WhatsApp, dan kata sandi awal wajib diisi.'}, status=status.HTTP_400_BAD_REQUEST)
     if len(no_wa) < 9:
         return Response({'detail': 'Nomor WhatsApp tidak valid (minimal 9 digit).'}, status=status.HTTP_400_BAD_REQUEST)
-    if len(password) < 8:
-        return Response({'detail': 'Kata sandi awal minimal 8 karakter.'}, status=status.HTTP_400_BAD_REQUEST)
+    err_pw = validasi_password_kuat(password, user=User(username=no_wa, first_name=nama))
+    if err_pw:
+        return Response({'detail': err_pw}, status=status.HTTP_400_BAD_REQUEST)
     if User.objects.filter(username=no_wa).exists() or Penghuni.objects.filter(no_kontak=no_wa).exists():
         return Response({'detail': 'Nomor WhatsApp sudah digunakan oleh akun lain.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -304,6 +307,9 @@ def hapus_akun_staff_api(request, user_id):
         if '@' in (target_user.email or ''):
             target_user.email = ''
         if password:
+            err_pw = validasi_password_kuat(password, user=target_user)
+            if err_pw:
+                return Response({'detail': err_pw}, status=status.HTTP_400_BAD_REQUEST)
             target_user.set_password(password)
         target_user.save()
 

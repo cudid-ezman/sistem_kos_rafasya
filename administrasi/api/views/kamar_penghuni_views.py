@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Q
-from django.utils.timezone import now
+from django.utils.timezone import localdate, now
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -17,6 +17,7 @@ from administrasi.services import (
     _pastikan_tagihan_kamar_aktif,
     _sinkron_status_kamar,
     _tanggal_siklus_pada_bulan,
+    validasi_password_kuat,
 )
 from ..permissions import IsPengurus
 from ..serializers import KamarSerializer, PenghuniSerializer
@@ -55,6 +56,20 @@ class KamarDetailAPI(generics.RetrieveUpdateDestroyAPIView):
         kamar = serializer.save()
         _sinkron_status_kamar(kamar)
 
+    def destroy(self, request, *args, **kwargs):
+        kamar = self.get_object()
+        if Penghuni.objects.filter(kamar=kamar, status_aktif=True).exists():
+            return Response(
+                {'detail': 'Kamar tidak dapat dihapus karena masih ditempati penghuni aktif.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if Tagihan.objects.filter(kamar=kamar).exclude(status='lunas').exists():
+            return Response(
+                {'detail': 'Kamar tidak dapat dihapus karena masih memiliki tagihan yang belum lunas.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return super().destroy(request, *args, **kwargs)
+
 
 class PenghuniListCreateAPI(generics.ListCreateAPIView):
     queryset = Penghuni.objects.all().order_by('-id')
@@ -80,11 +95,10 @@ class PenghuniListCreateAPI(generics.ListCreateAPIView):
                 {'detail': 'Nomor WhatsApp tidak valid (minimal 9 digit).'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if len(password) < 8:
-            return Response(
-                {'detail': 'Kata sandi awal minimal 8 karakter.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        calon_user = User(username=no_kontak, first_name=nama)
+        err_pw = validasi_password_kuat(password, user=calon_user)
+        if err_pw:
+            return Response({'detail': err_pw}, status=status.HTTP_400_BAD_REQUEST)
         penghuni_aktif_sama = Penghuni.objects.filter(no_kontak=no_kontak, status_aktif=True).first()
         if penghuni_aktif_sama:
             return Response(
@@ -236,7 +250,7 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
                             pindah_berdua_ke_sendiri = (penghuni_lama_aktif >= 2 and penghuni_baru_aktif == 0)
 
                             if lama_fasilitas != baru_fasilitas or pindah_berdua_ke_sendiri:
-                                hari_ini = now().date()
+                                hari_ini = localdate()
                                 filter_tagihan_kamar = (
                                     Q(penghuni=penghuni, kamar=kamar_lama)
                                     | Q(penghuni=penghuni, kamar__isnull=True)
@@ -338,7 +352,7 @@ class PenghuniDetailAPI(generics.RetrieveUpdateAPIView):
                     .order_by('tanggal_masuk', 'id')
                     .first()
                 )
-                hari_ini = now().date()
+                hari_ini = localdate()
                 periode_ini = f"{NAMA_BULAN_ID[hari_ini.month]} {hari_ini.year}"
 
                 if penghuni_sisa:

@@ -62,8 +62,6 @@ export default function PusatInformasi() {
 
   useEffect(() => {
     let batal = false;
-    setLoading(true);
-    setGalat(false);
     informasiService
       .getAll()
       .then((res) => {
@@ -88,7 +86,7 @@ export default function PusatInformasi() {
       <div className="mx-auto mt-10 max-w-md rounded-2xl border border-field-line bg-field p-8 text-center">
         <h2 className="text-lg font-bold text-ink">Informasi belum bisa dimuat</h2>
         <p className="mt-1 text-sm text-ink-soft">Periksa koneksi internetmu lalu coba lagi.</p>
-        <button type="button" onClick={() => setPercobaan((n) => n + 1)} className={`${btnPrimary} mt-5`}>
+        <button type="button" onClick={() => { setLoading(true); setGalat(false); setPercobaan((n) => n + 1); }} className={`${btnPrimary} mt-5`}>
           Coba lagi
         </button>
       </div>

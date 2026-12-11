@@ -28,12 +28,8 @@ export default function DetailInformasi() {
   const [loading, setLoading] = useState(Boolean(slug));
 
   useEffect(() => {
-    if (!slug) {
-      setLoading(false);
-      return;
-    }
+    if (!slug) return;
     let batal = false;
-    setLoading(true);
     informasiService
       .getById(slug)
       .then((res) => {

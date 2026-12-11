@@ -391,6 +391,7 @@ class Pengeluaran(models.Model):
         return hasil
 
 
+# Model cadangan (belum diaktifkan pada laporan laba-rugi; pemasukan hanya dihitung dari Tagihan lunas).
 class PemasukanLain(models.Model):
     tanggal = models.DateField(db_index=True)
     keterangan = models.CharField(max_length=255)
