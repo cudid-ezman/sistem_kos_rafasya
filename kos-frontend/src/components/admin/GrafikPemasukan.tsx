@@ -38,7 +38,7 @@ export default function GrafikPemasukan({ data, judul, pesanKosong = 'Belum ada 
                   style={{ height: d.nilai > 0 ? `${Math.max(4, (d.nilai / maks) * 100)}%` : 2 }}
                 />
               </div>
-              <span className="h-4 text-[11px] whitespace-nowrap text-ink-soft">{d.label}</span>
+              <span className="h-4 text-xs whitespace-nowrap text-ink-soft">{d.label}</span>
             </div>
           ))}
         </div>

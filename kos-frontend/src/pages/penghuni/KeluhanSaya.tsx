@@ -69,7 +69,7 @@ export default function KeluhanSaya() {
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[1.1fr_2.2fr_1fr_1.2fr_auto] gap-4 px-6 py-2.5 text-[11px] font-semibold text-ink-soft md:grid">
+            <div className="hidden grid-cols-[1.1fr_2.2fr_1fr_1.2fr_auto] gap-4 px-6 py-2.5 text-xs font-semibold text-ink-soft md:grid">
               <span>Kategori</span>
               <span>Deskripsi</span>
               <span>Tanggal</span>

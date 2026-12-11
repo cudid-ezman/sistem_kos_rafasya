@@ -15,7 +15,7 @@
   --color-kos-400: #6cc58a;
   --color-kos-100: #dbf1e2;
 
-  /* Token lama untuk layout pengurus/pemilik (dulu di tailwind.config.js, yang diabaikan Tailwind v4) */
+  /* Token untuk layout pengurus/pemilik */
   --color-primary: #1f8a43;
   --color-primary-light: #dbf1e2;
   --color-primary-dark: #1a7237;

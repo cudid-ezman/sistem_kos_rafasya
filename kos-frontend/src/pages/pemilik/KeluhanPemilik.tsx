@@ -167,7 +167,7 @@ export default function KeluhanPemilik() {
         <div className="min-w-0 rounded-2xl border border-field-line bg-field p-3 sm:p-5">
           <p className="text-xs font-semibold text-ink-soft">Diajukan</p>
           <p className="mt-1 whitespace-nowrap font-bold text-ink tabular-nums sm:mt-2">
-            <span className="text-[11px] font-semibold text-ink-soft sm:text-sm">Rp </span>
+            <span className="text-xs font-semibold text-ink-soft sm:text-sm">Rp </span>
             <span className="text-sm sm:text-3xl">{angkaID(ringkasan.totalAjuan)}</span>
           </p>
           <p className="mt-0.5 hidden text-xs text-ink-soft sm:block">Estimasi biaya dari pengurus</p>
@@ -175,7 +175,7 @@ export default function KeluhanPemilik() {
         <div className="min-w-0 rounded-2xl border border-field-line bg-field p-3 sm:p-5">
           <p className="text-xs font-semibold text-ink-soft">Dicairkan</p>
           <p className="mt-1 whitespace-nowrap font-bold text-emerald-700 tabular-nums sm:mt-2">
-            <span className="text-[11px] font-semibold text-emerald-700/70 sm:text-sm">Rp </span>
+            <span className="text-xs font-semibold text-emerald-700/70 sm:text-sm">Rp </span>
             <span className="text-sm sm:text-3xl">{angkaID(ringkasan.totalCair)}</span>
           </p>
           <p className="mt-0.5 hidden text-xs text-ink-soft sm:block">Transfer manual ke pengurus</p>
@@ -249,7 +249,7 @@ export default function KeluhanPemilik() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${badge.cls}`}>
+                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${badge.cls}`}>
                         {badge.label}
                       </span>
                       {cair > 0 && (
@@ -319,7 +319,7 @@ export default function KeluhanPemilik() {
                         )}
                       </td>
                       <td className={`${tdCls} max-w-[240px]`}>
-                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${badge.cls}`}>
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${badge.cls}`}>
                           {badge.label}
                         </span>
                         {cair > 0 && (
@@ -329,7 +329,7 @@ export default function KeluhanPemilik() {
                           <p className="mt-1 text-xs text-ink-soft">{k.catatan_pemilik}</p>
                         )}
                         {k.tanggal_pencairan && (
-                          <p className="mt-1 text-[11px] text-slate-400">Ditanggapi {tglAngka(k.tanggal_pencairan)}</p>
+                          <p className="mt-1 text-xs text-slate-400">Ditanggapi {tglAngka(k.tanggal_pencairan)}</p>
                         )}
                       </td>
                       <td className={`${tdCls} text-right`}>

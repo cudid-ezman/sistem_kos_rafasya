@@ -273,7 +273,7 @@ export default function KelolaInformasi() {
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-bold text-ink">{item.kategori}</p>
                         <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
                             terisi
                               ? "bg-emerald-50 text-emerald-700"
                               : "bg-amber-50 text-amber-700"
@@ -288,7 +288,7 @@ export default function KelolaInformasi() {
                       <p className="mt-0.5 line-clamp-2 text-xs text-ink-soft">
                         {terisi ? item.isi : "Belum ada isi detail yang ditulis pengurus."}
                       </p>
-                      <p className="mt-2 text-[11px] text-ink-soft">
+                      <p className="mt-2 text-xs text-ink-soft">
                         Diperbarui {tglPendek(item.tanggal_pembaruan)}
                       </p>
                     </div>

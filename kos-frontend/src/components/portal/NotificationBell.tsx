@@ -92,7 +92,7 @@ export default function NotificationBell() {
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-ink">Notifikasi</h2>
               {belumDibaca.length > 0 && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
                   {belumDibaca.length} Baru
                 </span>
               )}
@@ -161,7 +161,7 @@ export default function NotificationBell() {
                             {baru && <span className="h-2 w-2 shrink-0 rounded-full bg-sky-500" />}
                             {n.title}
                           </span>
-                          {n.time && <span className="shrink-0 text-[11px] text-ink-soft">{n.time}</span>}
+                          {n.time && <span className="shrink-0 text-xs text-ink-soft">{n.time}</span>}
                         </span>
                         <span className="mt-0.5 block text-[13px] leading-snug text-ink-soft">{n.text}</span>
                         <span className={`mt-1.5 inline-flex items-center gap-1 text-xs font-semibold ${t.link}`}>

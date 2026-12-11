@@ -92,7 +92,7 @@ export default function DetailKeluhan() {
 
           <dl className="grid gap-5 sm:grid-cols-2">
             <div>
-              <dt className="text-[11px] font-semibold text-ink-soft">
+              <dt className="text-xs font-semibold text-ink-soft">
                 Kategori
               </dt>
               <dd className="mt-1 font-semibold text-ink">
@@ -100,7 +100,7 @@ export default function DetailKeluhan() {
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-semibold text-ink-soft">
+              <dt className="text-xs font-semibold text-ink-soft">
                 Kamar
               </dt>
               <dd className="mt-1 font-semibold text-ink">
@@ -108,7 +108,7 @@ export default function DetailKeluhan() {
               </dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-[11px] font-semibold text-ink-soft">
+              <dt className="text-xs font-semibold text-ink-soft">
                 Deskripsi
               </dt>
               <dd className="mt-1 rounded-2xl bg-slate-50 p-4 text-sm leading-relaxed text-ink">
@@ -116,7 +116,7 @@ export default function DetailKeluhan() {
               </dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-[11px] font-semibold text-ink-soft">
+              <dt className="text-xs font-semibold text-ink-soft">
                 Foto lampiran
               </dt>
               <dd className="mt-2">
@@ -237,12 +237,12 @@ export default function DetailKeluhan() {
                   Catatan Tindak Lanjut
                 </h2>
                 {k.tanggal_diperbarui && (
-                  <p className="mt-0.5 text-[11px] font-medium text-ink-soft">
+                  <p className="mt-0.5 text-xs font-medium text-ink-soft">
                     Diperbarui pada {tglWaktu(k.tanggal_diperbarui)}
                   </p>
                 )}
               </div>
-              <span className="rounded-full bg-kos-100/60 px-2.5 py-0.5 text-[11px] font-semibold text-kos-700">
+              <span className="rounded-full bg-kos-100/60 px-2.5 py-0.5 text-xs font-semibold text-kos-700">
                 Pengurus
               </span>
             </div>
@@ -258,7 +258,7 @@ export default function DetailKeluhan() {
 
             {(k.riwayat_status?.filter((r) => isCatatanPublik(r.catatan)).length ?? 0) > 1 && (
               <div className="mt-4 border-t border-field-line pt-3">
-                <p className="mb-2 text-[11px] font-bold text-ink-soft">
+                <p className="mb-2 text-xs font-bold text-ink-soft">
                   Riwayat Pembaruan Pengurus
                 </p>
                 <ul className="space-y-2">
@@ -270,7 +270,7 @@ export default function DetailKeluhan() {
                         key={r.id}
                         className="rounded-lg bg-slate-50 px-3 py-2 text-xs"
                       >
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-ink-soft">
+                        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-ink-soft">
                           <span className="capitalize text-kos-700">
                             {r.status}
                           </span>

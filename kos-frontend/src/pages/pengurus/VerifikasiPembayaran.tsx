@@ -215,7 +215,7 @@ export default function VerifikasiPembayaran() {
                     ...(dipilih.tanggal_verifikasi ? [['Diverifikasi', tglAngka(dipilih.tanggal_verifikasi)]] : []),
                   ].map(([k, v]) => (
                     <div key={k}>
-                      <dt className="text-[11px] font-semibold text-ink-soft">{k}</dt>
+                      <dt className="text-xs font-semibold text-ink-soft">{k}</dt>
                       <dd className="mt-0.5 font-semibold text-ink tabular-nums">{v}</dd>
                     </div>
                   ))}

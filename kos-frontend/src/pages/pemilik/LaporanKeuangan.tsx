@@ -477,7 +477,7 @@ export default function LaporanKeuangan() {
                     <DownloadIcon size={17} className="mt-0.5 shrink-0 text-emerald-700" />
                     <div>
                       <p className="text-xs font-bold text-ink">Simpan Excel (.xlsx)</p>
-                      <p className="text-[11px] text-ink-soft">
+                      <p className="text-xs text-ink-soft">
                         3 sheet: Laba Rugi, Pemasukan &amp; Pengeluaran
                       </p>
                     </div>
@@ -490,7 +490,7 @@ export default function LaporanKeuangan() {
                     <PrinterIcon size={17} className="mt-0.5 shrink-0 text-kos-700" />
                     <div>
                       <p className="text-xs font-bold text-ink">Cetak / Simpan PDF</p>
-                      <p className="text-[11px] text-ink-soft">
+                      <p className="text-xs text-ink-soft">
                         Laporan resmi Laba Rugi siap cetak
                       </p>
                     </div>
@@ -515,7 +515,7 @@ export default function LaporanKeuangan() {
                   {labelPeriode(mode, anchor)}
                 </span>
                 {isRugi && (
-                  <span className="rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-bold text-gerbang">
+                  <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-bold text-gerbang">
                     Pengeluaran lebih besar dari pemasukan
                   </span>
                 )}
@@ -546,14 +546,14 @@ export default function LaporanKeuangan() {
                 <p className="mt-1 whitespace-nowrap text-lg font-extrabold text-emerald-700 tabular-nums">
                   {rupiah(totalPemasukan)}
                 </p>
-                <p className="text-[11px] text-emerald-900/70">{terfilterSewa.length} tagihan lunas</p>
+                <p className="text-xs text-emerald-900/70">{terfilterSewa.length} tagihan lunas</p>
               </div>
               <div className="min-w-0 rounded-xl border border-amber-300/80 bg-amber-50/70 px-4 py-3">
                 <p className="text-xs font-semibold text-amber-900">Total pengeluaran</p>
                 <p className="mt-1 whitespace-nowrap text-lg font-extrabold text-[#9A6B16] tabular-nums">
                   {rupiah(totalPengeluaran)}
                 </p>
-                <p className="text-[11px] text-amber-900/75">{terfilterPengeluaran.length} pos biaya</p>
+                <p className="text-xs text-amber-900/75">{terfilterPengeluaran.length} pos biaya</p>
               </div>
             </div>
           </div>
@@ -622,7 +622,7 @@ export default function LaporanKeuangan() {
                           )}
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-ink-soft">{item.keterangan}</p>
-                        <p className="mt-1 text-[11px] text-ink-soft tabular-nums">{tglAngka(item.tanggal)}</p>
+                        <p className="mt-1 text-xs text-ink-soft tabular-nums">{tglAngka(item.tanggal)}</p>
                       </div>
                       <p className="shrink-0 text-sm font-extrabold text-[#9A6B16] tabular-nums">
                         {rupiah(item.nominal)}
@@ -694,7 +694,7 @@ export default function LaporanKeuangan() {
                         </td>
                         <td className={`${tdCls} text-right whitespace-nowrap`}>
                           {item.readonly ? (
-                            <span className="text-[11px] text-ink-soft">Sinkron Keluhan</span>
+                            <span className="text-xs text-ink-soft">Sinkron Keluhan</span>
                           ) : (
                             <div className="inline-flex items-center gap-1.5">
                               <button
@@ -776,7 +776,7 @@ export default function LaporanKeuangan() {
                       <StatusPill status={t.status} />
                     </div>
                     <div className="flex items-baseline justify-between gap-2 pt-0.5">
-                      <span className="text-[11px] text-ink-soft tabular-nums">
+                      <span className="text-xs text-ink-soft tabular-nums">
                         Bayar {tglAngka(t.tanggal_bayar || t.tanggal_verifikasi || t.jatuh_tempo)}
                       </span>
                       <div className="text-right">
@@ -823,7 +823,7 @@ export default function LaporanKeuangan() {
                         <td className={`${tdCls} text-right font-bold text-emerald-700 tabular-nums`}>
                           <div>{rupiah(Number(t.nominal || 0) + Number(t.denda || 0))}</div>
                           {Number(t.denda || 0) > 0 && (
-                            <div className="text-[11px] font-medium text-ink-soft">
+                            <div className="text-xs font-medium text-ink-soft">
                               Pokok {rupiah(t.nominal)} + denda {rupiah(t.denda || 0)}
                             </div>
                           )}
@@ -961,7 +961,7 @@ export default function LaporanKeuangan() {
         <div className="mb-4 border-b-2 border-slate-900 pb-3">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
                 Dokumen Administrasi &amp; Keuangan
               </p>
               <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-slate-900">
@@ -1025,7 +1025,7 @@ export default function LaporanKeuangan() {
         <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
           I. Rincian Pemasukan Sewa
         </p>
-        <table className="mb-5 w-full border-collapse border border-slate-400 text-[11px]">
+        <table className="mb-5 w-full border-collapse border border-slate-400 text-xs">
           <thead>
             <tr className="bg-slate-100">
               <th className="border border-slate-400 px-2 py-1 text-center font-bold">No</th>
@@ -1084,7 +1084,7 @@ export default function LaporanKeuangan() {
         <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
           II. Rincian Pengeluaran
         </p>
-        <table className="w-full border-collapse border border-slate-400 text-[11px]">
+        <table className="w-full border-collapse border border-slate-400 text-xs">
           <thead>
             <tr className="bg-slate-100">
               <th className="border border-slate-400 px-2 py-1 text-center font-bold">No</th>

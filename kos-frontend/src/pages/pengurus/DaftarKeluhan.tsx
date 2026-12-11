@@ -346,7 +346,7 @@ export default function DaftarKeluhan() {
                                   Cair: {rupiah(k.nominal_pencairan || 0)}
                                 </p>
                               )}
-                              {k.catatan_pemilik && <p className="mt-0.5 text-[11px] text-ink-soft">Pemilik: {k.catatan_pemilik}</p>}
+                              {k.catatan_pemilik && <p className="mt-0.5 text-xs text-ink-soft">Pemilik: {k.catatan_pemilik}</p>}
                             </div>
                           )}
                         </td>
@@ -413,7 +413,7 @@ export default function DaftarKeluhan() {
                             Cair: {rupiah(k.nominal_pencairan || 0)}
                           </p>
                         )}
-                        {k.catatan_pemilik && <p className="mt-0.5 text-[11px] text-ink-soft">Pemilik: {k.catatan_pemilik}</p>}
+                        {k.catatan_pemilik && <p className="mt-0.5 text-xs text-ink-soft">Pemilik: {k.catatan_pemilik}</p>}
                       </div>
                     )}
 
@@ -443,7 +443,7 @@ export default function DaftarKeluhan() {
                 <a href={terpilih.foto} target="_blank" rel="noopener noreferrer">
                   <img src={terpilih.foto} alt="Foto keluhan" className="max-h-44 w-full rounded-lg object-cover ring-1 ring-slate-200" />
                 </a>
-                <p className="mt-1.5 text-[11px] text-ink-soft">Klik gambar untuk membuka ukuran penuh.</p>
+                <p className="mt-1.5 text-xs text-ink-soft">Klik gambar untuk membuka ukuran penuh.</p>
               </div>
             )}
 
@@ -517,7 +517,7 @@ export default function DaftarKeluhan() {
                       key={preset}
                       type="button"
                       onClick={() => setCatatan(preset)}
-                      className="cursor-pointer rounded-md bg-cream px-2.5 py-1 text-[11px] font-medium text-gerbang transition hover:bg-kos-100"
+                      className="cursor-pointer rounded-md bg-cream px-2.5 py-1 text-xs font-medium text-gerbang transition hover:bg-kos-100"
                     >
                       {preset}
                     </button>

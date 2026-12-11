@@ -153,7 +153,7 @@ export default function AdminNotificationBell({
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-ink">Notifikasi</h2>
               {belumDibaca.length > 0 && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
                   {belumDibaca.length} Baru
                 </span>
               )}
@@ -235,7 +235,7 @@ export default function AdminNotificationBell({
                             {n.title}
                           </span>
                           {n.time && (
-                            <span className="shrink-0 text-[11px] text-ink-soft">
+                            <span className="shrink-0 text-xs text-ink-soft">
                               {n.time}
                             </span>
                           )}

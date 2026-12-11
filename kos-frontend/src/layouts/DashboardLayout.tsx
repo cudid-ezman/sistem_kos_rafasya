@@ -348,7 +348,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                       <n.icon size={19} />
                       <span className="flex-1 whitespace-nowrap">{n.label}</span>
                       {!dalamBagian && badge > 0 && (
-                        <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-bold text-gerbang">
+                        <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-gerbang">
                           {badge}
                         </span>
                       )}
@@ -399,7 +399,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                       <span className="flex-1 whitespace-nowrap">{n.label}</span>
                       {badge > 0 && (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                             isActive
                               ? "bg-white/25 text-white"
                               : "bg-cream text-gerbang"
