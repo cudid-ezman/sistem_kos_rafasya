@@ -790,3 +790,42 @@ class HardeningBatch5Tests(TestCase):
         self.assertEqual(LogNotifikasiWA.objects.filter(referensi_kode='test-outbox-c01').count(), 1)
         log.refresh_from_db()
         self.assertIn(log.status_kirim, ['simulasi', 'terkirim', 'gagal'])
+
+    def test_wa_outbox_klaim_atomik_isi_6_digit_dan_retry_gagal(self):
+        from unittest.mock import patch
+        from django.test import override_settings
+        from administrasi.models import LogNotifikasiWA
+        from administrasi.whatsapp import kirim_wa_async, _klaim_log_outbox, proses_antrean_wa_tertunda
+
+        pesan_asli = 'Tagihan Kamar C01 sebesar Rp 750000 jatuh tempo besok.'
+        log_id = kirim_wa_async(
+            'penghuni',
+            '08123450001',
+            'pengingat_tagihan_manual',
+            pesan_asli,
+            referensi_kode='test-claim-6digit',
+            spawn_worker=False,
+        )
+        log = LogNotifikasiWA.objects.get(pk=log_id)
+        # Log tersensor menyimpan ******, sedangkan pesan_pengiriman menyimpan teks asli 750000
+        self.assertIn('******', log.pesan)
+        self.assertEqual(log.pesan_pengiriman, pesan_asli)
+
+        # Klaim atomik hanya berhasil sekali; klaim kedua saat status 'memproses' ditolak
+        klaim1 = _klaim_log_outbox(log_id, abaikan_jeda=True)
+        klaim2 = _klaim_log_outbox(log_id, abaikan_jeda=True)
+        self.assertIsNotNone(klaim1)
+        self.assertIsNone(klaim2)
+
+        # Kembalikan ke dijadwalkan untuk menguji retry otomatis saat gateway error lalu pulih
+        LogNotifikasiWA.objects.filter(pk=log_id).update(status_kirim='dijadwalkan', jumlah_percobaan=0, terakhir_dicoba=None)
+
+        with override_settings(WA_GATEWAY_URL='https://api.fonnte.com/send', WA_GATEWAY_TOKEN='dummy-token'):
+            with patch('urllib.request.urlopen', side_effect=RuntimeError('Gateway timeout')):
+                proses_antrean_wa_tertunda(abaikan_jeda=True)
+
+            log.refresh_from_db()
+            # Gagal ke-1 otomatis kembali dijadwalkan untuk retry dan pesan_pengiriman masih utuh
+            self.assertEqual(log.status_kirim, 'dijadwalkan')
+            self.assertEqual(log.jumlah_percobaan, 1)
+            self.assertEqual(log.pesan_pengiriman, pesan_asli)

@@ -209,6 +209,7 @@ def _auto_sinkron_kamar_saat_hapus(sender, instance, **kwargs):
 class LogNotifikasiWA(models.Model):
     STATUS_CHOICES = (
         ('dijadwalkan', 'Dijadwalkan'),
+        ('memproses', 'Sedang Diproses'),
         ('simulasi', 'Simulasi (Token Belum Diisi)'),
         ('terkirim', 'Terkirim'),
         ('gagal', 'Gagal'),
@@ -218,7 +219,10 @@ class LogNotifikasiWA(models.Model):
     jenis_event = models.CharField(max_length=50)
     referensi_kode = models.CharField(max_length=100, blank=True, default='', db_index=True)
     pesan = models.TextField()
+    pesan_pengiriman = models.TextField(blank=True, default='')
     status_kirim = models.CharField(max_length=20, choices=STATUS_CHOICES, default='simulasi')
+    jumlah_percobaan = models.PositiveSmallIntegerField(default=0)
+    terakhir_dicoba = models.DateTimeField(null=True, blank=True)
     respons_gateway = models.TextField(blank=True, default='')
     waktu_kirim = models.DateTimeField(auto_now_add=True)
 

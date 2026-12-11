@@ -6,8 +6,11 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import timedelta
 from django.conf import settings
-from django.db import close_old_connections
+from django.db import close_old_connections, transaction
+from django.db.models import Q
+from django.utils.timezone import now
 from .models import LogNotifikasiWA, Penghuni
 
 logger = logging.getLogger(__name__)
@@ -55,22 +58,83 @@ def _sensor_pesan_log(jenis_event: str, pesan: str) -> str:
     return re.sub(r"\b\d{6}\b", "******", pesan)
 
 
-def _simpan_hasil_log(log_id: int | None, tujuan_role: str, nomor_wa: str, jenis_event: str, referensi_kode: str, pesan_log: str, status_kirim: str, respons_gateway: str) -> None:
-    if log_id:
-        updated = LogNotifikasiWA.objects.filter(pk=log_id).update(
-            status_kirim=status_kirim,
-            respons_gateway=respons_gateway,
+MAX_RETRY_WA = 3
+RETRY_COOLDOWN_DETIK = 60
+STALE_PROCESSING_DETIK = 300
+
+
+def _klaim_log_outbox(log_id: int, abaikan_jeda: bool = False) -> LogNotifikasiWA | None:
+    """Klaim baris outbox secara atomik agar tidak diproses ganda oleh worker & cron."""
+    waktu_sekarang = now()
+    batas_retry = waktu_sekarang - timedelta(seconds=RETRY_COOLDOWN_DETIK)
+    batas_macet = waktu_sekarang - timedelta(seconds=STALE_PROCESSING_DETIK)
+
+    with transaction.atomic():
+        qs = LogNotifikasiWA.objects.select_for_update().filter(
+            pk=log_id,
+            jumlah_percobaan__lt=MAX_RETRY_WA,
         )
-        if updated:
+        if abaikan_jeda:
+            qs = qs.filter(
+                Q(status_kirim="dijadwalkan")
+                | Q(status_kirim="memproses", terakhir_dicoba__lte=batas_macet)
+            )
+        else:
+            qs = qs.filter(
+                Q(status_kirim="dijadwalkan", terakhir_dicoba__isnull=True)
+                | Q(status_kirim="dijadwalkan", terakhir_dicoba__lte=batas_retry)
+                | Q(status_kirim="memproses", terakhir_dicoba__lte=batas_macet)
+            )
+
+        log_obj = qs.first()
+        if not log_obj:
+            return None
+
+        log_obj.status_kirim = "memproses"
+        log_obj.jumlah_percobaan = (log_obj.jumlah_percobaan or 0) + 1
+        log_obj.terakhir_dicoba = waktu_sekarang
+        log_obj.save(update_fields=["status_kirim", "jumlah_percobaan", "terakhir_dicoba"])
+        return log_obj
+
+
+def _simpan_hasil_log(
+    log_id: int | None,
+    tujuan_role: str,
+    nomor_wa: str,
+    jenis_event: str,
+    referensi_kode: str,
+    pesan_log: str,
+    status_kirim: str,
+    respons_gateway: str,
+) -> None:
+    if log_id:
+        log_obj = LogNotifikasiWA.objects.filter(pk=log_id).first()
+        if log_obj:
+            percobaan = log_obj.jumlah_percobaan or 1
+            if status_kirim == "gagal" and percobaan < MAX_RETRY_WA:
+                # Jadwalkan ulang untuk retry otomatis hingga batas MAX_RETRY_WA
+                log_obj.status_kirim = "dijadwalkan"
+                log_obj.respons_gateway = f"[Percobaan {percobaan}/{MAX_RETRY_WA} gagal] {respons_gateway}"[:1000]
+                log_obj.save(update_fields=["status_kirim", "respons_gateway"])
+            else:
+                log_obj.status_kirim = status_kirim
+                log_obj.respons_gateway = respons_gateway[:1000]
+                # Bersihkan payload pengiriman mentah setelah status final tercapai
+                log_obj.pesan_pengiriman = ""
+                log_obj.save(update_fields=["status_kirim", "respons_gateway", "pesan_pengiriman"])
             return
+
     LogNotifikasiWA.objects.create(
         tujuan_role=tujuan_role,
         nomor_tujuan=nomor_wa,
         jenis_event=jenis_event,
         referensi_kode=referensi_kode,
         pesan=pesan_log,
+        pesan_pengiriman="",
         status_kirim=status_kirim,
-        respons_gateway=respons_gateway,
+        jumlah_percobaan=1,
+        terakhir_dicoba=now(),
+        respons_gateway=respons_gateway[:1000],
     )
 
 
@@ -81,8 +145,21 @@ def _eksekusi_kirim(
     pesan: str,
     referensi_kode: str = "",
     log_id: int | None = None,
+    abaikan_jeda: bool = False,
 ) -> bool:
     close_old_connections()
+
+    if log_id is not None:
+        log_diklaim = _klaim_log_outbox(log_id, abaikan_jeda=abaikan_jeda)
+        if not log_diklaim:
+            # Sudah diklaim worker lain, belum melewati jeda retry, atau batas retry tercapai
+            return False
+        tujuan_role = log_diklaim.tujuan_role
+        nomor_wa = log_diklaim.nomor_tujuan
+        jenis_event = log_diklaim.jenis_event
+        referensi_kode = log_diklaim.referensi_kode
+        pesan = log_diklaim.pesan_pengiriman or pesan or log_diklaim.pesan
+
     url = getattr(settings, "WA_GATEWAY_URL", "").strip()
     token = getattr(settings, "WA_GATEWAY_TOKEN", "").strip()
     pesan_log = _sensor_pesan_log(jenis_event, pesan)
@@ -158,16 +235,16 @@ def kirim_wa_async(
     if referensi_kode and LogNotifikasiWA.objects.filter(
         nomor_tujuan=nomor_wa,
         referensi_kode=referensi_kode,
-        status_kirim__in=["dijadwalkan", "simulasi", "terkirim"],
+        status_kirim__in=["dijadwalkan", "memproses", "simulasi", "terkirim"],
     ).exists():
         return None
 
-    # OTP tidak disimpan mentah ke database; dikirim langsung secara sinkron
+    # OTP tidak pernah disimpan ke outbox database; dikirim langsung secara sinkron
     if jenis_event == "reset_password_otp" or sync or ('test' in sys.argv and spawn_worker and sync):
         _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode)
         return None
 
-    # Transactional Outbox persisten di database sebelum worker dijalankan
+    # Transactional Outbox persisten: simpan pesan_pengiriman utuh & pesan log tersensor terpisah
     pesan_log = _sensor_pesan_log(jenis_event, pesan)
     log_entry = LogNotifikasiWA.objects.create(
         tujuan_role=tujuan_role,
@@ -175,6 +252,7 @@ def kirim_wa_async(
         jenis_event=jenis_event,
         referensi_kode=referensi_kode,
         pesan=pesan_log,
+        pesan_pengiriman=pesan,
         status_kirim="dijadwalkan",
         respons_gateway="Menunggu pengiriman ke WhatsApp Gateway.",
     )
@@ -183,38 +261,104 @@ def kirim_wa_async(
         return log_entry.id
 
     if 'test' in sys.argv:
-        _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode, log_id=log_entry.id)
+        _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode, log_id=log_entry.id, abaikan_jeda=True)
     else:
         t = threading.Thread(
             target=_eksekusi_kirim,
-            args=(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode, log_entry.id),
+            args=(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode, log_entry.id, True),
             daemon=False,
         )
         t.start()
     return log_entry.id
 
 
-def proses_antrean_wa_tertunda(limit: int = 50) -> int:
-    """Memproses ulang antrean outbox LogNotifikasiWA yang masih berstatus 'dijadwalkan'."""
-    antrean = list(
-        LogNotifikasiWA.objects.filter(status_kirim="dijadwalkan")
+def proses_antrean_wa_tertunda(limit: int = 50, abaikan_jeda: bool = False) -> int:
+    """Memproses antrean outbox LogNotifikasiWA (dijadwalkan / retry gagal / memproses macet)."""
+    waktu_sekarang = now()
+    batas_retry = waktu_sekarang - timedelta(seconds=RETRY_COOLDOWN_DETIK)
+    batas_macet = waktu_sekarang - timedelta(seconds=STALE_PROCESSING_DETIK)
+
+    qs = (
+        LogNotifikasiWA.objects.filter(jumlah_percobaan__lt=MAX_RETRY_WA)
         .exclude(jenis_event="reset_password_otp")
-        .order_by("waktu_kirim", "id")[:limit]
     )
-    diproses = 0
-    for item in antrean:
-        _eksekusi_kirim(
-            item.tujuan_role,
-            item.nomor_tujuan,
-            item.jenis_event,
-            item.pesan,
-            item.referensi_kode,
-            log_id=item.id,
+    if abaikan_jeda:
+        qs = qs.filter(
+            Q(status_kirim="dijadwalkan")
+            | Q(status_kirim="memproses", terakhir_dicoba__lte=batas_macet)
         )
-        diproses += 1
+    else:
+        qs = qs.filter(
+            Q(status_kirim="dijadwalkan", terakhir_dicoba__isnull=True)
+            | Q(status_kirim="dijadwalkan", terakhir_dicoba__lte=batas_retry)
+            | Q(status_kirim="memproses", terakhir_dicoba__lte=batas_macet)
+        )
+
+    kandidat_ids = list(qs.order_by("waktu_kirim", "id").values_list("id", flat=True)[:limit])
+    diproses = 0
+    for log_id in kandidat_ids:
+        if _klaim_log_outbox(log_id, abaikan_jeda=abaikan_jeda):
+            # Kembalikan status sementara ke dijadwalkan sebelum _eksekusi_kirim mengklaimnya secara penuh,
+            # atau jalankan pengiriman langsung dengan payload dari log yang sudah diklaim:
+            log_obj = LogNotifikasiWA.objects.get(pk=log_id)
+            _eksekusi_kirim_terklaim(log_obj)
+            diproses += 1
     return diproses
 
 
+def _eksekusi_kirim_terklaim(log_obj: LogNotifikasiWA) -> bool:
+    close_old_connections()
+    url = getattr(settings, "WA_GATEWAY_URL", "").strip()
+    token = getattr(settings, "WA_GATEWAY_TOKEN", "").strip()
+    pesan = log_obj.pesan_pengiriman or log_obj.pesan
+    pesan_log = _sensor_pesan_log(log_obj.jenis_event, pesan)
+
+    if not token or not url:
+        _simpan_hasil_log(
+            log_obj.id,
+            log_obj.tujuan_role,
+            log_obj.nomor_tujuan,
+            log_obj.jenis_event,
+            log_obj.referensi_kode,
+            pesan_log,
+            "simulasi",
+            "WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi - tidak terkirim ke WA).",
+        )
+        return False
+
+    try:
+        if "fonnte.com" in url.lower():
+            payload = urllib.parse.urlencode({"target": log_obj.nomor_tujuan, "message": pesan}).encode("utf-8")
+            req = urllib.request.Request(url, data=payload, headers={"Authorization": token}, method="POST")
+        else:
+            body = json.dumps({"chatId": f"{log_obj.nomor_tujuan}@c.us", "phone": log_obj.nomor_tujuan, "text": pesan, "message": pesan}).encode("utf-8")
+            headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}", "X-Api-Key": token}
+            req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resp_text = resp.read().decode("utf-8", errors="ignore")[:1000]
+            status_kirim = "terkirim" if 200 <= resp.status < 300 else "gagal"
+            try:
+                parsed = json.loads(resp_text)
+                if isinstance(parsed, dict) and parsed.get("status") is False:
+                    status_kirim = "gagal"
+            except Exception:
+                pass
+    except Exception as exc:
+        resp_text = str(exc)[:1000]
+        status_kirim = "gagal"
+
+    _simpan_hasil_log(
+        log_obj.id,
+        log_obj.tujuan_role,
+        log_obj.nomor_tujuan,
+        log_obj.jenis_event,
+        log_obj.referensi_kode,
+        pesan_log,
+        status_kirim,
+        resp_text,
+    )
+    return status_kirim == "terkirim"
 
 
 def _render_template_db(kode: str, default_judul: str, default_isi: str, context: dict) -> str:
