@@ -103,37 +103,39 @@ export default function TagihanSaya() {
       <section className={panelCls} aria-label="Ringkasan tagihan">
         <Atap tone={ditolak > 0 || adaDenda ? 'aksen' : 'tenang'} />
         <div>
-          <div className="bg-cream p-6 lg:p-8">
-            <p className="text-sm font-medium text-gerbang/70">Total yang harus dibayar</p>
+          <div className="p-6 lg:p-8">
+            <p className="text-sm font-medium text-ink-soft">Total yang harus dibayar</p>
             {harusBayar.length > 0 ? (
-              <>
-                <p className="mt-2 font-display text-4xl font-extrabold tracking-tight text-gerbang tabular-nums sm:text-5xl">{rupiah(total)}</p>
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-2 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p className="font-display text-4xl font-extrabold tracking-tight text-ink tabular-nums sm:text-5xl">{rupiah(total)}</p>
+                  {adaDenda && <p className="mt-1.5 text-[13px] text-ink-soft">Sudah termasuk denda keterlambatan</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {ditolak > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
+                      {ditolak} bukti ditolak, unggah ulang
+                    </span>
+                  )}
                   {terdekat && (
                     <Link to={`/dashboard/tagihan-saya/${terdekat.id}/upload`} className={btnPrimary}>
                       Unggah bukti
                     </Link>
                   )}
-                  {ditolak > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-gerbang px-2.5 py-1.5 text-xs font-semibold text-cream">
-                      {ditolak} bukti ditolak, unggah ulang
-                    </span>
-                  )}
-                  {adaDenda && <span className="text-[13px] text-gerbang/75">Sudah termasuk denda keterlambatan</span>}
                 </div>
-              </>
+              </div>
             ) : (
               <div className="mt-3 flex items-center gap-3">
                 <CheckCircleIcon size={38} className="shrink-0 text-kos-600" />
                 <div>
-                  <p className="font-display text-2xl font-extrabold text-gerbang">Semua tagihan beres</p>
-                  <p className="mt-0.5 text-sm text-gerbang/75">Tidak ada pembayaran yang perlu dilakukan saat ini.</p>
+                  <p className="font-display text-2xl font-extrabold text-ink">Semua tagihan beres</p>
+                  <p className="mt-0.5 text-sm text-ink-soft">Tidak ada pembayaran yang perlu dilakukan saat ini.</p>
                 </div>
               </div>
             )}
           </div>
 
-          <dl className="grid grid-cols-2 divide-x divide-field-line border-t border-field-line">
+          <dl className="grid grid-cols-2 divide-x divide-field-line border-t border-field-line bg-cream/30">
             <div className="p-4 sm:p-6">
               <dt className="text-[13px] text-ink-soft">Jatuh tempo</dt>
               <dd className={`mt-1 font-display text-xl font-bold sm:text-2xl ${terlambatHari > 0 ? 'text-amber-800' : 'text-ink'}`}>
@@ -144,7 +146,7 @@ export default function TagihanSaya() {
                   terlambatHari > 0 ? (
                     <span className="text-orange-700">Terlambat {terlambatHari} hari</span>
                   ) : (
-                    <span className="text-emerald-700">{sisaHari === 0 ? 'Jatuh tempo hari ini' : `${sisaHari} hari lagi`}</span>
+                    <span className={sisaHari === 0 ? 'text-amber-800' : 'text-emerald-700'}>{sisaHari === 0 ? 'Jatuh tempo hari ini' : `${sisaHari} hari lagi`}</span>
                   )
                 ) : (
                   <span className="text-emerald-700">Tidak ada tenggat</span>

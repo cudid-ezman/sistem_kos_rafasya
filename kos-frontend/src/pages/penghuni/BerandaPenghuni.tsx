@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { informasiService } from "../../services/informasiService";
-import type { InformasiItem, Tagihan } from "../../types/kos";
+import type { Tagihan } from "../../types/kos";
 import {
   hariSelisih,
   hitungDenda,
+  namaRapi,
   parseTanggal,
   rupiah,
   statusTampil,
@@ -20,23 +20,12 @@ import { PageSkeleton } from "../../components/portal/Skeleton";
 import { btnOutline, btnPrimary } from "../../components/portal/buttons";
 import {
   ArrowRightIcon,
-  BookIcon,
   CheckCircleIcon,
-  ClockIcon,
-  InfoCircleIcon,
   PlusIcon,
-  WifiIcon,
   WrenchIcon,
 } from "../../components/portal/icons";
 
 const PERLU_BAYAR = ["belum_dibayar", "ditolak", "terlambat"];
-
-const IKON_INFO: Record<string, typeof BookIcon> = {
-  "aturan-kos": BookIcon,
-  "jadwal-gerbang": ClockIcon,
-  wifi: WifiIcon,
-  umum: InfoCircleIcon,
-};
 
 function sapaan(jam: number) {
   if (jam < 11) return "Selamat pagi";
@@ -47,20 +36,6 @@ function sapaan(jam: number) {
 
 export default function BerandaPenghuni() {
   const { user, kamar, tagihan, keluhan, loading } = usePortal();
-  const [info, setInfo] = useState<InformasiItem[]>([]);
-
-  useEffect(() => {
-    let batal = false;
-    informasiService
-      .getAll()
-      .then((res) => {
-        if (!batal) setInfo(res.data);
-      })
-      .catch((err) => console.error("Gagal memuat informasi", err));
-    return () => {
-      batal = true;
-    };
-  }, []);
 
   const tagihanTerbit = useMemo(() => {
     const terlamaId = [...tagihan].sort((a, b) => a.id - b.id)[0]?.id;
@@ -70,7 +45,9 @@ export default function BerandaPenghuni() {
   }, [tagihan]);
 
   const ringkas = useMemo(() => {
-    const harusBayar = tagihanTerbit.filter((t) => PERLU_BAYAR.includes(t.status));
+    const harusBayar = tagihanTerbit.filter((t) =>
+      PERLU_BAYAR.includes(t.status),
+    );
     const terdekat: Tagihan | undefined = [...harusBayar].sort(
       (a, b) =>
         parseTanggal(a.jatuh_tempo).getTime() -
@@ -87,6 +64,7 @@ export default function BerandaPenghuni() {
 
   if (loading) return <PageSkeleton />;
 
+  const nama = user.nama_lengkap || user.username;
   const { harusBayar, terdekat, diperiksa, terakhirLunas } = ringkas;
   const keluhanAktif = keluhan.filter((k) => k.status !== "selesai");
   const fasilitas = (user.kamar?.fasilitas ?? "")
@@ -96,13 +74,18 @@ export default function BerandaPenghuni() {
 
   const telat = terdekat ? hitungDenda(terdekat).hari : 0;
   const tenggatEfektif =
-    terdekat?.status_perpanjangan === "disetujui" && terdekat.tanggal_perpanjangan
+    terdekat?.status_perpanjangan === "disetujui" &&
+    terdekat.tanggal_perpanjangan
       ? terdekat.tanggal_perpanjangan
       : terdekat?.jatuh_tempo;
   const sisaHari = tenggatEfektif
     ? Math.max(0, hariSelisih(new Date(), parseTanggal(tenggatEfektif)))
     : 0;
-  const terpakai = telat > 0 ? 100 : Math.min(100, Math.max(6, ((30 - sisaHari) / 30) * 100));
+  const mendesak = telat > 0 || sisaHari === 0;
+  const terpakai =
+    telat > 0
+      ? 100
+      : Math.min(100, Math.max(6, ((30 - sisaHari) / 30) * 100));
   const totalBayar = harusBayar.reduce((s, t) => s + totalTagihan(t), 0);
 
   return (
@@ -113,15 +96,15 @@ export default function BerandaPenghuni() {
         </h1>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_1.15fr]">
-        {/* Tagihan */}
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
+        {/* Tagihan: di desktop menjangkau 2 baris dan ikut setinggi kolom kiri */}
         <section
           aria-label="Tagihan"
-          className={`${panelCls} order-2 lg:order-none lg:col-start-2 lg:row-start-1 lg:self-start`}
+          className={`${panelCls} order-2 flex flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1`}
         >
-          <Atap tone={telat > 0 ? "aksen" : "tenang"} />
+          <Atap tone={mendesak ? "aksen" : "tenang"} />
           {terdekat ? (
-            <div className="p-5 lg:p-6">
+            <div className="flex flex-1 flex-col p-5 lg:p-6">
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                 <div>
                   <p className="text-sm font-medium text-ink-soft">
@@ -147,16 +130,21 @@ export default function BerandaPenghuni() {
                   }
                 >
                   <div
-                    className={`h-full rounded-full ${telat > 0 ? "bg-emas" : "hatch bg-kos-500"}`}
+                    className={`h-full rounded-full ${
+                      mendesak ? "bg-emas" : "hatch bg-kos-500"
+                    }`}
                     style={{ width: `${terpakai}%` }}
                   />
                 </div>
                 <p className="mt-2 flex justify-between text-[13px] text-ink-soft">
                   <span>
-                    Periode <span className="capitalize">{terdekat.periode}</span>
+                    Periode{" "}
+                    <span className="capitalize">{terdekat.periode}</span>
                   </span>
                   <span
-                    className={`font-semibold ${telat > 0 ? "text-amber-800" : "text-kos-700"}`}
+                    className={`font-semibold ${
+                      mendesak ? "text-amber-800" : "text-kos-700"
+                    }`}
                   >
                     {telat > 0
                       ? `Terlambat ${telat} hari`
@@ -167,7 +155,37 @@ export default function BerandaPenghuni() {
                 </p>
               </div>
 
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <div className="mt-5 rounded-xl border border-field-line bg-cream/40">
+                <p className="border-b border-field-line px-4 py-2.5 text-[13px] font-semibold text-ink">
+                  Rincian tagihan
+                </p>
+                <ul className="divide-y divide-field-line">
+                  {harusBayar.map((t) => (
+                    <li
+                      key={t.id}
+                      className="flex items-center justify-between gap-3 px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold capitalize text-ink">
+                          {t.periode}
+                        </p>
+                        <p className="text-xs text-ink-soft">
+                          Jatuh tempo {tglPendek(t.jatuh_tempo)}
+                        </p>
+                      </div>
+                      <span className="text-sm font-bold tabular-nums text-ink">
+                        {rupiah(totalTagihan(t))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <p className="mt-3 text-xs text-ink-soft">
+                Transfer sesuai nominal, lalu unggah bukti. Pengurus akan
+                memeriksanya.
+              </p>
+
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row lg:mt-auto lg:pt-5">
                 <Link
                   to={`/dashboard/tagihan-saya/${terdekat.id}/upload`}
                   className={`${btnPrimary} flex-1`}
@@ -183,7 +201,7 @@ export default function BerandaPenghuni() {
               </div>
             </div>
           ) : (
-            <div className="p-5 lg:p-6">
+            <div className="flex flex-1 flex-col p-5 lg:p-6">
               <div className="flex items-center gap-3">
                 <CheckCircleIcon size={40} className="shrink-0 text-kos-600" />
                 <div>
@@ -203,7 +221,7 @@ export default function BerandaPenghuni() {
               </div>
               <Link
                 to="/dashboard/tagihan-saya"
-                className={`${btnOutline} mt-5 w-full`}
+                className={`${btnOutline} mt-5 w-full lg:mt-auto`}
               >
                 Lihat riwayat tagihan
               </Link>
@@ -214,7 +232,7 @@ export default function BerandaPenghuni() {
         {/* Plat kamar */}
         <section
           aria-label="Kamar"
-          className="relative order-1 flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#14502b] via-[#0a2e18] to-[#061f10] text-cream shadow-[0_12px_32px_-12px_rgba(10,41,22,0.6)] lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1"
+          className="relative order-1 flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#14502b] via-[#0a2e18] to-[#061f10] text-cream shadow-[0_12px_32px_-12px_rgba(10,41,22,0.6)] lg:order-none lg:col-start-1 lg:row-start-1 lg:self-start"
         >
           {/* Glow hijau di pojok kanan atas */}
           <div
@@ -248,35 +266,8 @@ export default function BerandaPenghuni() {
                 </p>
               </div>
             </div>
-
-            {/* Pemisah emas tipis */}
-            <div className="mt-4 h-px bg-gradient-to-r from-cream/35 via-cream/10 to-transparent" />
-
-            {/* Status tagihan TANPA nominal — biar nggak double */}
-            {terdekat && (
-              <div className="mt-4 flex items-center justify-between">
-                <p className="text-[11px] text-cream/70">Status tagihan</p>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold ${
-                    telat > 0
-                      ? "bg-emas text-gerbang"
-                      : "bg-cream/15 text-cream ring-1 ring-cream/25"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      telat > 0 ? "bg-terracotta" : "bg-kos-400"
-                    }`}
-                  />
-                  {telat > 0
-                    ? `Telat ${telat} hari`
-                    : `Bayar ${tglPendek(tenggatEfektif)}`}
-                </span>
-              </div>
-            )}
           </div>
 
-          {/* Chip fasilitas */}
           {fasilitas.length > 0 && (
             <ul
               className="relative flex flex-wrap gap-1.5 px-5 pb-5"
@@ -292,53 +283,20 @@ export default function BerandaPenghuni() {
               ))}
             </ul>
           )}
-        </section>
 
-        {/* Informasi */}
-        {info.length > 0 && (
-          <section
-            aria-label="Informasi kos"
-            className={`${panelCls} order-4 lg:order-none lg:col-span-2 lg:row-start-3`}
-          >
-            <div className="flex items-center justify-between border-b border-field-line px-5 py-3.5">
-              <h2 className="text-base font-bold text-ink">Yang perlu kamu tahu</h2>
-              <Link
-                to="/dashboard/informasi"
-                className="inline-flex items-center gap-1 text-[13px] font-semibold text-kos-700 hover:underline"
-              >
-                Semua info <ArrowRightIcon size={14} />
-              </Link>
-            </div>
-            <ul className="divide-y divide-field-line">
-              {info.slice(0, 3).map((i) => {
-                const Ikon = IKON_INFO[i.ikon] ?? BookIcon;
-                return (
-                  <li key={i.id}>
-                    <Link
-                      to={`/dashboard/informasi/${i.id}`}
-                      className="flex h-full gap-3 px-5 py-4 transition hover:bg-cream/40"
-                    >
-                      <Ikon size={20} className="mt-0.5 shrink-0 text-kos-700" />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-bold text-ink">
-                          {i.kategori}
-                        </span>
-                        <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-soft">
-                          {i.ringkasan || "Baca selengkapnya."}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
+          {/* Baris penghuni: mengisi ruang kosong kartu */}
+          <div className="relative flex items-center justify-between gap-3 border-t border-cream/15 px-5 py-3 text-xs text-cream/80">
+            <span>Penghuni</span>
+            <span className="truncate font-semibold text-cream">
+              {namaRapi(nama)}
+            </span>
+          </div>
+        </section>
 
         {/* Keluhan */}
         <section
           aria-label="Keluhan"
-          className={`${panelCls} order-3 lg:order-none lg:col-start-2 lg:row-start-2`}
+          className={`${panelCls} order-3 lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start`}
         >
           <div className="flex items-center justify-between border-b border-field-line px-5 py-3.5">
             <h2 className="text-base font-bold text-ink">Keluhan</h2>
@@ -387,7 +345,10 @@ export default function BerandaPenghuni() {
             </div>
           )}
           <div className="border-t border-field-line p-4">
-            <Link to="/dashboard/keluhan-saya/baru" className={`${btnOutline} w-full`}>
+            <Link
+              to="/dashboard/keluhan-saya/baru"
+              className={`${btnOutline} w-full`}
+            >
               <PlusIcon size={17} /> Buat keluhan
             </Link>
           </div>
