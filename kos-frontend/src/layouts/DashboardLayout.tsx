@@ -9,7 +9,6 @@ import PortalFrame, { type PortalNavItem } from "../components/portal/PortalFram
 import {
   ChartIcon,
   DoorIcon,
-  GridIcon,
   InfoCircleIcon,
   LockIcon,
   LogoutIcon,
@@ -25,7 +24,8 @@ import {
 import type { BuktiPembayaran, Keluhan, Tagihan } from "../types/kos";
 import AdminNotificationBell from "../components/admin/AdminNotificationBell";
 import { BrandName, LogoMark } from "../components/brand/BrandLogo";
-import { inisial, namaRapi } from "../lib/format";
+import { namaRapi } from "../lib/format";
+import AvatarCewekMelambai from "../components/portal/AvatarCewekMelambai";
 
 // Pilihan sidebar (lebar / ringkas) diingat di perangkat ini.
 const KUNCI_SIDEBAR = "kos:sidebar-ringkas";
@@ -519,12 +519,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
           ringkasMode ? "justify-center py-1.5" : "gap-3 px-2 py-2"
         }`}
       >
-        <span
-          aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream text-[13px] font-bold text-gerbang"
-        >
-          {inisial(nama)}
-        </span>
+        <AvatarCewekMelambai size={36} />
         {!ringkasMode && (
           <>
             <span className="min-w-0 flex-1 leading-tight">
@@ -557,29 +552,17 @@ export default function DashboardLayout({ user, onLogout }: Props) {
   const isPengurus = !isSuperadmin;
   const navBawah = [
     { to: "/dashboard", label: "Beranda", icon: MenuHomeIcon, end: true, badge: 0 },
-    { to: "/dashboard/tagihan", label: "Tagihan", icon: ReceiptIcon, end: false, badge: 0 },
-    { to: "/dashboard/verifikasi", label: "Verifikasi", icon: ShieldCheckIcon, end: false, badge: antrean },
+    // Antrean verifikasi ada di dalam Tagihan, jadi badge-nya ikut di sini.
+    { to: "/dashboard/tagihan", label: "Tagihan", icon: ReceiptIcon, end: false, badge: antrean },
+    { to: "/dashboard/penghuni", label: "Penghuni", icon: UsersIcon, end: false, badge: 0 },
     { to: "/dashboard/keluhan", label: "Keluhan", icon: WarningIcon, end: false, badge: keluhanAktif },
   ];
-  const tabKamar = paramUrl.get("tab") === "denah" ? "denah" : "daftar";
   const itemLainnya = [
     {
       to: "/dashboard/kamar",
-      label: "Daftar kamar",
+      label: "Kamar",
       icon: DoorIcon,
-      aktif: location.pathname === "/dashboard/kamar" && tabKamar === "daftar",
-    },
-    {
-      to: "/dashboard/kamar?tab=denah",
-      label: "Denah kamar",
-      icon: GridIcon,
-      aktif: location.pathname === "/dashboard/kamar" && tabKamar === "denah",
-    },
-    {
-      to: "/dashboard/penghuni",
-      label: "Penghuni",
-      icon: UsersIcon,
-      aktif: location.pathname.startsWith("/dashboard/penghuni"),
+      aktif: location.pathname.startsWith("/dashboard/kamar"),
     },
     {
       to: "/dashboard/informasi-kelola",
@@ -671,9 +654,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                       aria-label="Menu akun"
                       className="flex h-10 cursor-pointer items-center rounded-lg px-1 transition hover:bg-cream/70 focus-visible:outline-2 focus-visible:outline-kos-600"
                     >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-kos-100 text-xs font-bold text-kos-700">
-                        {inisial(nama)}
-                      </span>
+                      <AvatarCewekMelambai size={36} />
                     </button>
                     {akunBuka && (
                       <>
@@ -791,8 +772,10 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                   end={n.end}
                   onClick={() => setLainnyaBuka(false)}
                   className={({ isActive }) =>
-                    `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
-                      isActive ? "bg-kos-600 text-white" : "text-ink-soft"
+                    `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
+                      isActive || (n.to === "/dashboard/tagihan" && location.pathname.startsWith("/dashboard/verifikasi"))
+                        ? "bg-kos-600 text-white"
+                        : "text-ink-soft"
                     }`
                   }
                 >
@@ -810,7 +793,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                 onClick={() => setLainnyaBuka((v) => !v)}
                 aria-haspopup="dialog"
                 aria-expanded={lainnyaBuka}
-                className={`relative flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
+                className={`relative flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
                   lainnyaAktif || lainnyaBuka ? "bg-kos-600 text-white" : "text-ink-soft"
                 }`}
               >
@@ -862,4 +845,4 @@ export default function DashboardLayout({ user, onLogout }: Props) {
       </div>
     </ToastProvider>
   );
-}
+}

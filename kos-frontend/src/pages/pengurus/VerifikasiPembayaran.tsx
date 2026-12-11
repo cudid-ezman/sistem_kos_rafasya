@@ -21,7 +21,14 @@ const ALASAN_CEPAT = ['Bukti buram / tidak terbaca', 'Nominal tidak sesuai tagih
 
 const statusPill = (s: BuktiPembayaran['status']) => (s === 'diterima' ? 'disetujui' : s);
 
-export default function VerifikasiPembayaran() {
+interface Props {
+  /** Dipakai di dalam halaman Tagihan: tanpa judul halaman sendiri. */
+  tertanam?: boolean;
+  /** Dipanggil setelah bukti disetujui/ditolak, agar halaman induk ikut menyegarkan datanya. */
+  onUbah?: () => void;
+}
+
+export default function VerifikasiPembayaran({ tertanam = false, onUbah }: Props = {}) {
   const toast = useToast();
   const [list, setList] = useState<BuktiPembayaran[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,6 +74,8 @@ export default function VerifikasiPembayaran() {
       setTolakOpen(false);
       setAlasan('');
       await fetchData();
+      onUbah?.();
+      window.dispatchEvent(new Event('kos:refresh-badge'));
     } catch (error) {
       console.error('Gagal memverifikasi', error);
       toast.error('Gagal memproses verifikasi. Coba lagi.');
@@ -93,11 +102,13 @@ export default function VerifikasiPembayaran() {
 
   return (
     <div>
-      <PageHeader
-        crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Verifikasi Pembayaran' }]}
-        title="Verifikasi Pembayaran"
-        subtitle="Periksa dan validasi bukti pembayaran yang diunggah penghuni."
-      />
+      {!tertanam && (
+        <PageHeader
+          crumbs={[{ label: 'Beranda', to: '/dashboard' }, { label: 'Verifikasi Pembayaran' }]}
+          title="Verifikasi Pembayaran"
+          subtitle="Periksa dan validasi bukti pembayaran yang diunggah penghuni."
+        />
+      )}
 
       <div className="mb-5">
         <FilterTabs

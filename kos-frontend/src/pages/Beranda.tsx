@@ -142,12 +142,12 @@ function BerandaPengurus({ nama }: { nama: string }) {
     .slice(0, 5);
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-3 sm:gap-5">
       <Hero
         nama={nama}
         role="Pengurus"
         ringkasan={ringkasanHari}
-        bawah={ringkas.total > 0 ? <DeretanKamar kamar={kamar} /> : undefined}
+        bawah={ringkas.total > 0 ? <div className="hidden sm:block"><DeretanKamar kamar={kamar} /></div> : undefined}
       >
         <Link to="/dashboard/penghuni?tambah=1" className={heroBtn}>
           <PlusIcon size={16} /> Tambah penghuni
@@ -157,14 +157,14 @@ function BerandaPengurus({ nama }: { nama: string }) {
         </Link>
       </Hero>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard
-          to="/dashboard/kamar"
-          label="Kamar kosong"
-          value={ringkas.tersedia}
-          hint={`dari ${ringkas.total} kamar, ${Math.round(ringkas.okupansi)}% terisi`}
-          icon={<DoorIcon size={20} />}
-          tone="emerald"
+          to="/dashboard/tagihan?tab=verifikasi"
+          label="Antrean verifikasi"
+          value={ringkas.antrean.length}
+          hint="Menunggu diperiksa"
+          icon={<ShieldCheckIcon size={18} />}
+          tone="sky"
         />
         <StatCard
           to="/dashboard/tagihan"
@@ -175,34 +175,34 @@ function BerandaPengurus({ nama }: { nama: string }) {
               ? `${rupiah(ringkas.totalTunggakan)}, ${ringkas.terlambat.length} terlambat`
               : rupiah(ringkas.totalTunggakan)
           }
-          icon={<ReceiptIcon size={20} />}
+          icon={<ReceiptIcon size={18} />}
           tone="rose"
-        />
-        <StatCard
-          to="/dashboard/verifikasi"
-          label="Antrean verifikasi"
-          value={ringkas.antrean.length}
-          hint="Bukti menunggu diperiksa"
-          icon={<ShieldCheckIcon size={20} />}
-          tone="sky"
         />
         <StatCard
           to="/dashboard/keluhan"
           label="Keluhan aktif"
           value={ringkas.keluhanAktif.length}
           hint="Perlu ditindaklanjuti"
-          icon={<WarningIcon size={20} />}
+          icon={<WarningIcon size={18} />}
           tone="rose"
+        />
+        <StatCard
+          to="/dashboard/kamar"
+          label="Kamar kosong"
+          value={ringkas.tersedia}
+          hint={`dari ${ringkas.total} kamar, ${Math.round(ringkas.okupansi)}% terisi`}
+          icon={<DoorIcon size={18} />}
+          tone="emerald"
         />
       </div>
 
-      <section className={`${panelCls} p-5 lg:p-6`} aria-label="Pemasukan bulan ini">
+      <section className={`${panelCls} order-last p-4 sm:p-5 lg:order-none lg:p-6`} aria-label="Pemasukan bulan ini">
         {pemasukan.ada ? (
           <>
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
               <div>
                 <p className="text-sm font-medium text-ink-soft">Pemasukan {pemasukan.periode}</p>
-                <p className="mt-1 font-display text-3xl font-extrabold tracking-tight text-ink tabular-nums">
+                <p className="mt-1 font-display text-2xl font-extrabold tracking-tight text-ink tabular-nums sm:text-3xl">
                   {rupiah(pemasukan.terkumpul)}{' '}
                   <span className="text-base font-semibold text-ink-soft">dari {rupiah(pemasukan.ditagih)}</span>
                 </p>
@@ -236,7 +236,35 @@ function BerandaPengurus({ nama }: { nama: string }) {
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className={`grid gap-3 sm:gap-4 ${ringkas.antrean.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+        {/* Panel antrean hanya tampil kalau ada isinya; kartu statistik di atas sudah menunjukkan antrean kosong. */}
+        {ringkas.antrean.length > 0 && (
+        <section className={panelCls}>
+          <div className={panelHeadCls}>
+            <h3 className={panelTitleCls}>Antrean verifikasi</h3>
+            <Link to="/dashboard/tagihan?tab=verifikasi" className="text-[13px] font-semibold text-kos-700 hover:underline">
+              Buka antrean
+            </Link>
+          </div>
+          <ul className="divide-y divide-field-line">
+            {ringkas.antrean.slice(0, 5).map((b) => (
+              <li key={b.id} className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
+                <IkonKotak tone="sky">
+                  <ShieldCheckIcon size={19} />
+                </IkonKotak>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink">{namaRapi(b.nama_penghuni) || '-'}</p>
+                  <p className="text-xs text-ink-soft capitalize">
+                    Kamar {b.nomor_kamar || '-'} • {b.periode_tagihan} • {tglAngka(b.tanggal_bayar)}
+                  </p>
+                </div>
+                <p className="text-sm font-bold text-ink tabular-nums">{rupiah(b.nominal_tagihan)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+        )}
+
         <section className={panelCls}>
           <div className={panelHeadCls}>
             <h3 className={panelTitleCls}>Perlu ditagih</h3>
@@ -245,15 +273,15 @@ function BerandaPengurus({ nama }: { nama: string }) {
             </Link>
           </div>
           {perluDitagih.length === 0 ? (
-            <div className="px-6 py-10 text-center">
+            <div className="px-4 py-6 text-center sm:px-6 sm:py-10">
               <CheckCircleIcon size={30} className="mx-auto text-kos-600" />
               <p className="mt-2 text-sm font-semibold text-ink">Semua tagihan sudah lunas</p>
               <p className="text-xs text-ink-soft">Tidak ada penghuni yang menunggak.</p>
             </div>
           ) : (
             <ul className="divide-y divide-field-line">
-              {perluDitagih.map((t) => (
-                <li key={t.id} className="flex items-center gap-4 px-6 py-3.5">
+              {perluDitagih.map((t, i) => (
+                <li key={t.id} className={`items-center gap-3 px-4 py-3 sm:flex sm:gap-4 sm:px-6 sm:py-3.5 ${i >= 3 ? 'hidden' : 'flex'}`}>
                   <IkonKotak tone="rose">
                     <ReceiptIcon size={19} />
                   </IkonKotak>
@@ -274,54 +302,19 @@ function BerandaPengurus({ nama }: { nama: string }) {
             </ul>
           )}
         </section>
-
-        <section className={panelCls}>
-          <div className={panelHeadCls}>
-            <h3 className={panelTitleCls}>Antrean verifikasi</h3>
-            <Link to="/dashboard/verifikasi" className="text-[13px] font-semibold text-kos-700 hover:underline">
-              Buka antrean
-            </Link>
-          </div>
-          {ringkas.antrean.length === 0 ? (
-            <div className="px-6 py-10 text-center">
-              <CheckCircleIcon size={30} className="mx-auto text-kos-600" />
-              <p className="mt-2 text-sm font-semibold text-ink">Antrean kosong</p>
-              <p className="text-xs text-ink-soft">Semua bukti pembayaran sudah diperiksa.</p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-field-line">
-              {ringkas.antrean.slice(0, 5).map((b) => (
-                <li key={b.id} className="flex items-center gap-4 px-6 py-3.5">
-                  <IkonKotak tone="sky">
-                    <ShieldCheckIcon size={19} />
-                  </IkonKotak>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{namaRapi(b.nama_penghuni) || '-'}</p>
-                    <p className="text-xs text-ink-soft capitalize">
-                      Kamar {b.nomor_kamar || '-'} • {b.periode_tagihan} • {tglAngka(b.tanggal_bayar)}
-                    </p>
-                  </div>
-                  <p className="text-sm font-bold text-ink tabular-nums">{rupiah(b.nominal_tagihan)}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
 
-      <section className={panelCls}>
-        <div className={panelHeadCls}>
-          <h3 className={panelTitleCls}>Keluhan terbaru</h3>
-          <Link to="/dashboard/keluhan" className={`${btnPrimary} h-9 text-[13px]`}>
-            Kelola keluhan
-          </Link>
-        </div>
-        {ringkas.keluhanAktif.length === 0 ? (
-          <p className="px-6 py-10 text-center text-sm text-ink-soft">Tidak ada keluhan yang perlu ditangani.</p>
-        ) : (
+      {ringkas.keluhanAktif.length > 0 && (
+        <section className={panelCls}>
+          <div className={panelHeadCls}>
+            <h3 className={panelTitleCls}>Keluhan terbaru</h3>
+            <Link to="/dashboard/keluhan" className="text-[13px] font-semibold text-kos-700 hover:underline">
+              Kelola keluhan
+            </Link>
+          </div>
           <ul className="divide-y divide-field-line">
             {ringkas.keluhanAktif.slice(0, 5).map((k) => (
-              <li key={k.id} className="flex items-center gap-4 px-6 py-3.5">
+              <li key={k.id} className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
                 <IkonKotak tone="rose">
                   <WarningIcon size={19} />
                 </IkonKotak>
@@ -335,8 +328,8 @@ function BerandaPengurus({ nama }: { nama: string }) {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

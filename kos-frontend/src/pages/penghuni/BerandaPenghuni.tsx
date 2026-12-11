@@ -5,7 +5,6 @@ import type { InformasiItem, Tagihan } from "../../types/kos";
 import {
   hariSelisih,
   hitungDenda,
-  namaRapi,
   parseTanggal,
   rupiah,
   statusTampil,
@@ -16,8 +15,6 @@ import {
 import { usePortal } from "../../components/portal/portalContext";
 import { Atap, panelCls } from "../../components/admin/DashboardParts";
 import IkonKategori from "../../components/portal/IkonKategori";
-import AvatarMelambai from "../../components/portal/AvatarMelambai";
-import { PROFIL_KOS } from "../../config/profilKos";
 import StatusPill from "../../components/portal/StatusPill";
 import { PageSkeleton } from "../../components/portal/Skeleton";
 import { btnOutline, btnPrimary } from "../../components/portal/buttons";
@@ -40,29 +37,6 @@ const IKON_INFO: Record<string, typeof BookIcon> = {
   wifi: WifiIcon,
   umum: InfoCircleIcon,
 };
-
-/** Foto contoh kamar di kartu "Kamarmu". Disembunyikan sendiri bila file fotonya tidak ada. */
-function FotoKamar({ berfasilitas }: { berfasilitas: boolean }) {
-  const [gagal, setGagal] = useState(false);
-  // Kamar kosong hanya berupa dinding hijau, jadi untuk kamar tanpa fasilitas dipakai foto lorong.
-  const foto = berfasilitas ? PROFIL_KOS.foto?.[0] : PROFIL_KOS.latar;
-  if (!foto || gagal) return null;
-  return (
-    <figure className="relative h-32 overflow-hidden rounded-lg bg-kos-900 sm:h-40 lg:h-36">
-      <img
-        src={foto.src}
-        alt={foto.alt}
-        loading="lazy"
-        decoding="async"
-        onError={() => setGagal(true)}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8 text-xs font-medium leading-tight text-white">
-        <span className="line-clamp-1">{foto.keterangan}</span>
-      </figcaption>
-    </figure>
-  );
-}
 
 function sapaan(jam: number) {
   if (jam < 11) return "Selamat pagi";
@@ -113,8 +87,6 @@ export default function BerandaPenghuni() {
 
   if (loading) return <PageSkeleton />;
 
-  const nama = user.nama_lengkap || user.username;
-  const namaDepan = namaRapi(nama).split(" ")[0];
   const { harusBayar, terdekat, diperiksa, terakhirLunas } = ringkas;
   const keluhanAktif = keluhan.filter((k) => k.status !== "selesai");
   const fasilitas = (user.kamar?.fasilitas ?? "")
@@ -242,43 +214,84 @@ export default function BerandaPenghuni() {
         {/* Plat kamar */}
         <section
           aria-label="Kamar"
-          className="order-1 flex flex-col overflow-hidden rounded-2xl border border-hijau-tua/30 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1"
+          className="relative order-1 flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#14502b] via-[#0a2e18] to-[#061f10] text-cream shadow-[0_12px_32px_-12px_rgba(10,41,22,0.6)] lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1"
         >
-          <div className="flex flex-1 flex-col bg-hijau-tua p-3">
-            <div className="flex flex-1 flex-col gap-4 rounded-lg border border-cream/30 p-4">
-              <div className="flex items-center gap-3.5">
-                <AvatarMelambai size={52} />
-                                <div className="min-w-0">
-                  <p className="truncate text-lg font-extrabold text-cream">
-                    Halo, {namaDepan}
-                  </p>
-                  <p className="text-sm text-cream/70">Kamarmu</p>
-                </div>
-              </div>
-              <div className="flex items-end justify-between gap-3">
-                <p className="font-display text-5xl font-extrabold leading-none sm:text-6xl tracking-tight text-cream">
+          {/* Glow hijau di pojok kanan atas */}
+          <div
+            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(52,168,83,0.35)_0%,transparent_70%)]"
+            aria-hidden="true"
+          />
+          {/* Glow emas samar di kiri bawah */}
+          <div
+            className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-[radial-gradient(circle,rgba(233,185,50,0.12)_0%,transparent_70%)]"
+            aria-hidden="true"
+          />
+          {/* Garis emas di tepi atas */}
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-emas/0 via-emas to-emas/0" />
+
+          <div className="relative p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emas">
+                  Kamarmu
+                </p>
+                <p className="mt-1 font-display text-5xl font-extrabold leading-none tracking-tight text-cream sm:text-6xl">
                   {kamar?.nomor ?? "-"}
                 </p>
-                <p className="pb-1 text-right text-sm leading-snug text-cream/80">
-                  {kamar?.blok && <span className="block">Blok {kamar.blok}</span>}
-                  {kamar?.tipe && <span className="block capitalize">{kamar.tipe}</span>}
+              </div>
+              <div className="shrink-0 rounded-lg border border-cream/30 bg-cream/10 px-3 py-1.5 text-right backdrop-blur-sm">
+                <p className="text-[11px] text-cream/80">
+                  {kamar?.blok ? `Blok ${kamar.blok}` : "-"}
+                </p>
+                <p className="text-xs font-bold capitalize text-cream">
+                  {kamar?.tipe ?? "-"}
                 </p>
               </div>
-              <FotoKamar berfasilitas={fasilitas.length > 0} />
-              {fasilitas.length > 0 && (
-                <ul className="flex flex-wrap gap-1.5" aria-label="Fasilitas kamar">
-                  {fasilitas.map((f, idx) => (
-                    <li
-                      key={`${f}-${idx}`}
-                      className="rounded-md bg-cream px-2 py-1 text-xs font-semibold text-gerbang first-letter:uppercase"
-                    >
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
+
+            {/* Pemisah emas tipis */}
+            <div className="mt-4 h-px bg-gradient-to-r from-cream/35 via-cream/10 to-transparent" />
+
+            {/* Status tagihan TANPA nominal — biar nggak double */}
+            {terdekat && (
+              <div className="mt-4 flex items-center justify-between">
+                <p className="text-[11px] text-cream/70">Status tagihan</p>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold ${
+                    telat > 0
+                      ? "bg-emas text-gerbang"
+                      : "bg-cream/15 text-cream ring-1 ring-cream/25"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      telat > 0 ? "bg-terracotta" : "bg-kos-400"
+                    }`}
+                  />
+                  {telat > 0
+                    ? `Telat ${telat} hari`
+                    : `Bayar ${tglPendek(tenggatEfektif)}`}
+                </span>
+              </div>
+            )}
           </div>
+
+          {/* Chip fasilitas */}
+          {fasilitas.length > 0 && (
+            <ul
+              className="relative flex flex-wrap gap-1.5 px-5 pb-5"
+              aria-label="Fasilitas kamar"
+            >
+              {fasilitas.map((f, idx) => (
+                <li
+                  key={`${f}-${idx}`}
+                  className="rounded-md bg-cream px-2 py-1 text-xs font-semibold text-gerbang first-letter:uppercase"
+                >
+                  {f}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {/* Informasi */}
@@ -321,6 +334,7 @@ export default function BerandaPenghuni() {
             </ul>
           </section>
         )}
+
         {/* Keluhan */}
         <section
           aria-label="Keluhan"
@@ -378,8 +392,6 @@ export default function BerandaPenghuni() {
             </Link>
           </div>
         </section>
-
-
       </div>
     </div>
   );
