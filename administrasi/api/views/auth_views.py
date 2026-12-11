@@ -81,6 +81,7 @@ def ganti_password_api(request):
 
 def _cek_rate_limit_otp(request, identitas: str) -> bool:
     from django.core.cache import cache
+    from django.db import DatabaseError
 
     ip_klien = (
         request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
@@ -89,11 +90,19 @@ def _cek_rate_limit_otp(request, identitas: str) -> bool:
     kunci_ip = f"otp_rl_ip:{ip_klien}"
     identitas_bersih = re.sub(r'\W+', '', identitas.lower())
     kunci_id = f"otp_rl_id:{identitas_bersih}"
-    for kunci, batas in ((kunci_ip, 5), (kunci_id, 3)):
-        jumlah = cache.get(kunci, 0)
-        if jumlah >= batas:
-            return False
-        cache.set(kunci, jumlah + 1, timeout=600)
+    try:
+        for kunci, batas in ((kunci_ip, 5), (kunci_id, 3)):
+            if cache.add(kunci, 1, timeout=600):
+                continue
+            try:
+                jumlah = cache.incr(kunci)
+            except ValueError:
+                cache.set(kunci, 1, timeout=600)
+                jumlah = 1
+            if jumlah > batas:
+                return False
+    except DatabaseError:
+        logger.warning("Tabel cache belum siap untuk rate-limit OTP.")
     return True
 
 
@@ -164,11 +173,47 @@ def request_password_reset_api(request):
     return Response({'detail': pesan_netral}, status=status.HTTP_200_OK)
 
 
+def _verifikasi_otp_terkunci(user, kode: str, tandai_terpakai: bool = False):
+    from django.db import transaction
+    from django.db.models import F
+    from django.utils.timezone import now
+
+    with transaction.atomic():
+        user_locked = User.objects.select_for_update().get(pk=user.pk)
+        otp_obj = (
+            PasswordResetOTP.objects.select_for_update()
+            .filter(user=user_locked, sudah_dipakai=False)
+            .order_by('-dibuat_pada')
+            .first()
+        )
+        if not otp_obj:
+            return None, Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if now() > otp_obj.kedaluwarsa_pada:
+            otp_obj.sudah_dipakai = True
+            otp_obj.save(update_fields=['sudah_dipakai'])
+            return None, Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not _cocokkan_otp(otp_obj, kode):
+            PasswordResetOTP.objects.filter(pk=otp_obj.pk).update(percobaan_gagal=F('percobaan_gagal') + 1)
+            otp_obj.refresh_from_db(fields=['percobaan_gagal'])
+            if otp_obj.percobaan_gagal >= 5:
+                otp_obj.sudah_dipakai = True
+                otp_obj.save(update_fields=['sudah_dipakai'])
+                return None, Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
+            return None, Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if tandai_terpakai:
+            otp_obj.sudah_dipakai = True
+            otp_obj.save(update_fields=['sudah_dipakai'])
+            PasswordResetOTP.objects.filter(user=user_locked, sudah_dipakai=False).update(sudah_dipakai=True)
+
+        return user_locked, None
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def verify_password_reset_otp_api(request):
-    from django.utils.timezone import now
-
     identitas = (request.data.get('no_wa') or '').strip()
     kode = re.sub(r'\D', '', str(request.data.get('otp') or ''))
 
@@ -181,23 +226,9 @@ def verify_password_reset_otp_api(request):
     if not user:
         return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    otp_obj = PasswordResetOTP.objects.filter(user=user, sudah_dipakai=False).order_by('-dibuat_pada').first()
-    if not otp_obj:
-        return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
-
-    if now() > otp_obj.kedaluwarsa_pada:
-        otp_obj.sudah_dipakai = True
-        otp_obj.save(update_fields=['sudah_dipakai'])
-        return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
-
-    if not _cocokkan_otp(otp_obj, kode):
-        otp_obj.percobaan_gagal += 1
-        if otp_obj.percobaan_gagal >= 5:
-            otp_obj.sudah_dipakai = True
-            otp_obj.save(update_fields=['percobaan_gagal', 'sudah_dipakai'])
-            return Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
-        otp_obj.save(update_fields=['percobaan_gagal'])
-        return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
+    _, err_resp = _verifikasi_otp_terkunci(user, kode, tandai_terpakai=False)
+    if err_resp:
+        return err_resp
 
     return Response({'detail': 'Kode OTP terverifikasi.'}, status=status.HTTP_200_OK)
 
@@ -206,7 +237,6 @@ def verify_password_reset_otp_api(request):
 @permission_classes([AllowAny])
 def confirm_password_reset_api(request):
     from django.db import transaction
-    from django.utils.timezone import now
 
     identitas = (request.data.get('no_wa') or '').strip()
     kode = re.sub(r'\D', '', str(request.data.get('otp') or ''))
@@ -225,34 +255,9 @@ def confirm_password_reset_api(request):
         return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
 
     with transaction.atomic():
-        user_locked = User.objects.select_for_update().get(pk=user.pk)
-        otp_obj = (
-            PasswordResetOTP.objects.select_for_update()
-            .filter(user=user_locked, sudah_dipakai=False)
-            .order_by('-dibuat_pada')
-            .first()
-        )
-        if not otp_obj:
-            return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        if now() > otp_obj.kedaluwarsa_pada:
-            otp_obj.sudah_dipakai = True
-            otp_obj.save(update_fields=['sudah_dipakai'])
-            return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        if not _cocokkan_otp(otp_obj, kode):
-            otp_obj.percobaan_gagal += 1
-            if otp_obj.percobaan_gagal >= 5:
-                otp_obj.sudah_dipakai = True
-                otp_obj.save(update_fields=['percobaan_gagal', 'sudah_dipakai'])
-                return Response({'detail': 'Terlalu banyak percobaan salah. Silakan minta kode OTP baru.'}, status=status.HTTP_400_BAD_REQUEST)
-            otp_obj.save(update_fields=['percobaan_gagal'])
-            return Response({'detail': 'Kode OTP tidak valid atau sudah kedaluwarsa.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        otp_obj.sudah_dipakai = True
-        otp_obj.save(update_fields=['sudah_dipakai'])
-        PasswordResetOTP.objects.filter(user=user_locked, sudah_dipakai=False).update(sudah_dipakai=True)
-
+        user_locked, err_resp = _verifikasi_otp_terkunci(user, kode, tandai_terpakai=True)
+        if err_resp:
+            return err_resp
         user_locked.set_password(password)
         user_locked.save(update_fields=['password'])
 

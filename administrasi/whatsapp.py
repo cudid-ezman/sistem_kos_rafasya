@@ -49,13 +49,19 @@ def _penerima_kamar(tagihan):
     return []
 
 
-def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: str, referensi_kode: str = ""):
+def _sensor_pesan_log(jenis_event: str, pesan: str) -> str:
+    if jenis_event == "reset_password_otp":
+        return "[Pesan OTP dirahasiakan demi keamanan]"
+    return re.sub(r"\b\d{6}\b", "******", pesan)
+
+
+def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: str, referensi_kode: str = "") -> bool:
     close_old_connections()
     url = getattr(settings, "WA_GATEWAY_URL", "").strip()
     token = getattr(settings, "WA_GATEWAY_TOKEN", "").strip()
+    pesan_log = _sensor_pesan_log(jenis_event, pesan)
 
     if not token or not url:
-        pesan_log = "[Pesan OTP dirahasiakan demi keamanan]" if jenis_event == "reset_password_otp" else pesan
         LogNotifikasiWA.objects.create(
             tujuan_role=tujuan_role,
             nomor_tujuan=nomor_wa,
@@ -63,10 +69,10 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
             referensi_kode=referensi_kode,
             pesan=pesan_log,
             status_kirim="simulasi",
-            respons_gateway="WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi).",
+            respons_gateway="WA_GATEWAY_TOKEN belum diisi di .env (mode simulasi - tidak terkirim ke WA).",
         )
-        print(f"[WA SIMULASI -> {tujuan_role.upper()} {nomor_wa}] ({jenis_event})\n{pesan}\n")
-        return True
+        logger.info("[WA SIMULASI -> %s %s] (%s) %s", tujuan_role.upper(), nomor_wa, jenis_event, pesan_log)
+        return False
 
     try:
         if "fonnte.com" in url.lower():
@@ -97,7 +103,6 @@ def _eksekusi_kirim(tujuan_role: str, nomor_wa: str, jenis_event: str, pesan: st
         status_kirim = "gagal"
         logger.warning("Gagal mengirim WA ke %s: %s", nomor_wa, exc)
 
-    pesan_log = "[Pesan OTP dirahasiakan demi keamanan]" if jenis_event == "reset_password_otp" else pesan
     LogNotifikasiWA.objects.create(
         tujuan_role=tujuan_role,
         nomor_tujuan=nomor_wa,

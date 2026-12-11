@@ -174,6 +174,13 @@ SIMPLE_JWT = {
 }
 
 
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache_table',
+    }
+}
+
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173').strip()
 
 # Konfigurasi WhatsApp Gateway
