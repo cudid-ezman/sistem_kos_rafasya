@@ -1,3 +1,6 @@
+import logging
+
+logger = logging.getLogger(__name__)
 from administrasi.services import validasi_password_kuat
 import re
 import secrets
@@ -102,7 +105,8 @@ def _cek_rate_limit_otp(request, identitas: str) -> bool:
             if jumlah > batas:
                 return False
     except DatabaseError:
-        logger.warning("Tabel cache belum siap untuk rate-limit OTP.")
+        logger.error("Tabel cache belum siap atau gagal diakses untuk rate-limit OTP (fail-closed).")
+        return False
     return True
 
 

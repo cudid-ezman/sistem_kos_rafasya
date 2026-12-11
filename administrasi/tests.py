@@ -674,3 +674,10 @@ class HardeningBatch5Tests(TestCase):
             )
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn('DATABASE_URL wajib diatur', proc.stderr)
+
+    def test_otp_rate_limit_fail_closed_saat_cache_error(self):
+        from unittest.mock import patch
+        from django.db import DatabaseError
+        with patch('django.core.cache.cache.add', side_effect=DatabaseError('no such table: django_cache_table')):
+            resp = self.client.post('/api/password-reset/', {'no_wa': '081234567890'}, format='json')
+        self.assertEqual(resp.status_code, 429)
