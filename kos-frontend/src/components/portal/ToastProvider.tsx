@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ToastContext, type ToastApi, type ToastAksi } from './toastContext';
 import { CheckCircleIcon, WarningIcon, XIcon } from './icons';
 
@@ -12,14 +12,42 @@ interface ToastItem {
 export default function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const itemsRef = useRef<ToastItem[]>([]);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
-  const dismiss = useCallback((id: number) => setItems((cur) => cur.filter((t) => t.id !== id)), []);
+  const timers = useRef(new Map<number, number>());
+
+  const dismiss = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      timers.current.delete(id);
+    }
+    setItems((cur) => cur.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const aktif = timers.current;
+    return () => aktif.forEach((timer) => window.clearTimeout(timer));
+  }, []);
 
   const push = useCallback(
     (kind: ToastItem['kind'], message: string, aksi?: ToastAksi) => {
-      const id = nextId.current++;
-      setItems((cur) => [...cur, { id, kind, message, aksi }]);
-      window.setTimeout(() => dismiss(id), aksi ? 9000 : 4500);
+      const durasi = aksi ? 9000 : 4500;
+      // Pesan yang sama tidak ditumpuk: toast yang sudah tampil dipakai ulang dan timernya diulang.
+      const ada = itemsRef.current.find((t) => t.kind === kind && t.message === message);
+      const id = ada ? ada.id : nextId.current++;
+      if (ada) {
+        window.clearTimeout(timers.current.get(id));
+        setItems((cur) => cur.map((t) => (t.id === id ? { ...t, aksi } : t)));
+      } else {
+        const item = { id, kind, message, aksi };
+        itemsRef.current = [...itemsRef.current, item];
+        setItems((cur) => [...cur, item]);
+      }
+      timers.current.set(id, window.setTimeout(() => dismiss(id), durasi));
     },
     [dismiss]
   );

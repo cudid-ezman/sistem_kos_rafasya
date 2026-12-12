@@ -186,6 +186,12 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                 <span className="text-orange-600">{rupiah(denda)}</span>
               </Baris>
             )}
+                        <Baris
+              label="Aturan Denda"
+              sub={`Dihitung mulai sehari setelah jatuh tempo (${tglPendek(t.jatuh_tempo)}) sampai tagihan dibayar. Jika perpanjangan jatuh tempo disetujui pengurus, denda ditahan sampai tanggal perpanjangan.`}
+            >
+                            <span className="whitespace-nowrap">{rupiah(DENDA_PER_HARI)} / hari</span>
+            </Baris>
             <Baris
               label="Jatuh Tempo Pembayaran"
               sub={hari > 0 && t.status !== 'lunas' ? `Telah melewati batas jatuh tempo (${tglPendek(t.jatuh_tempo)})` : undefined}
