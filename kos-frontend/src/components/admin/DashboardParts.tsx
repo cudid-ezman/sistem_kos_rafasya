@@ -146,7 +146,7 @@ export function Hero({
 }
 
 export const heroBtn =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-[13px] font-semibold sm:h-10 sm:gap-2 sm:px-4 sm:text-sm text-white transition hover:bg-white/25 border border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-center text-[13px] font-semibold leading-tight sm:min-h-10 sm:gap-2 sm:px-4 sm:text-sm text-white transition hover:bg-white/25 border border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 /**
  * Deretan kamar seperti pintu-pintu di bangunan: terisi berwarna krem, kosong hanya garis.
