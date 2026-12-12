@@ -187,6 +187,10 @@ FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173').strip()
 # Konfigurasi WhatsApp Gateway
 WA_GATEWAY_URL = os.environ.get('WA_GATEWAY_URL', 'https://api.fonnte.com/send').strip()
 WA_GATEWAY_TOKEN = os.environ.get('WA_GATEWAY_TOKEN', '').strip()
+WA_SYNC_MODE = os.environ.get(
+    'WA_SYNC_MODE',
+    'True' if os.environ.get('PYTHONANYWHERE_DOMAIN') else 'False',
+).strip().lower() in ('1', 'true', 'yes')
 WA_PENGURUS = os.environ.get('WA_PENGURUS', '').strip()
 WA_PEMILIK = os.environ.get('WA_PEMILIK', '').strip()
 

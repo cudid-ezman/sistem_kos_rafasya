@@ -193,7 +193,7 @@ def _eksekusi_kirim(
             headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}", "X-Api-Key": token}
             req = urllib.request.Request(url, data=body, headers=headers, method="POST")
 
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:
             resp_text = resp.read().decode("utf-8", errors="ignore")[:1000]
             status_kirim = "terkirim" if 200 <= resp.status < 300 else "gagal"
             try:
@@ -260,7 +260,7 @@ def kirim_wa_async(
     if not spawn_worker:
         return log_entry.id
 
-    if 'test' in sys.argv:
+    if 'test' in sys.argv or getattr(settings, 'WA_SYNC_MODE', False):
         _eksekusi_kirim(tujuan_role, nomor_wa, jenis_event, pesan, referensi_kode, log_id=log_entry.id, abaikan_jeda=True)
     else:
         t = threading.Thread(
@@ -335,7 +335,7 @@ def _eksekusi_kirim_terklaim(log_obj: LogNotifikasiWA) -> bool:
             headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}", "X-Api-Key": token}
             req = urllib.request.Request(url, data=body, headers=headers, method="POST")
 
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:
             resp_text = resp.read().decode("utf-8", errors="ignore")[:1000]
             status_kirim = "terkirim" if 200 <= resp.status < 300 else "gagal"
             try:
