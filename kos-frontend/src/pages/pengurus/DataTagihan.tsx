@@ -68,6 +68,7 @@ export default function DataTagihan() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [memprosesDispensasiId, setMemprosesDispensasiId] = useState<number | null>(null);
   const [mengingatkanId, setMengingatkanId] = useState<number | null>(null);
+  const [sudahDiingatkanIds, setSudahDiingatkanIds] = useState<number[]>([]);
 
   const fetchTagihan = async () => {
     try {
@@ -127,6 +128,7 @@ export default function DataTagihan() {
     setMengingatkanId(t.id);
     try {
       const res = await tagihanService.ingatkanTagihan(t.id);
+      setSudahDiingatkanIds((prev) => (prev.includes(t.id) ? prev : [...prev, t.id]));
       toast.success(res.data?.detail || `Pengingat WA terkirim ke ${t.nama_penghuni || "penghuni"}.`);
     } catch (err) {
       toast.error(extractMessages(err, "Gagal mengirim pengingat WhatsApp.")[0]);
@@ -484,11 +486,11 @@ export default function DataTagihan() {
                             sudahTerbitH7(t) && (
                               <button
                                 type="button"
-                                disabled={mengingatkanId === t.id}
+                                disabled={mengingatkanId === t.id || sudahDiingatkanIds.includes(t.id)}
                                 onClick={() => ingatkanWA(t)}
                                 className="mt-0.5 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
                               >
-                                {mengingatkanId === t.id ? <><Spinner className="mr-1.5" />Mengirim...</> : "Ingatkan WA"}
+                                {mengingatkanId === t.id ? <><Spinner className="mr-1.5" />Mengirim...</> : sudahDiingatkanIds.includes(t.id) ? "Terkirim" : "Ingatkan WA"}
                               </button>
                             )}
                           {t.status === "belum_dibayar" && !sudahTerbitH7(t) && (

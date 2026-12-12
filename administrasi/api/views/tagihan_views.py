@@ -366,6 +366,11 @@ def ingatkan_tagihan_api(request, pk):
         return Response({'detail': 'Tagihan ini sudah berstatus lunas.'}, status=status.HTTP_400_BAD_REQUEST)
 
     jumlah = wa_pengingat_tagihan_manual(tagihan)
+    if jumlah < 0:
+        return Response(
+            {'detail': 'Pengingat untuk tagihan ini baru saja dikirim. Tunggu 15 menit sebelum mengirim ulang.'},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
     if jumlah == 0:
         return Response(
             {'detail': 'Nomor WhatsApp penghuni pada kamar ini belum terdaftar.'},

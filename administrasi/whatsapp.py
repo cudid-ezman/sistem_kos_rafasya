@@ -180,7 +180,7 @@ def _eksekusi_kirim(
 
     try:
         if "fonnte.com" in url.lower():
-            payload = urllib.parse.urlencode({"target": nomor_wa, "message": pesan}).encode("utf-8")
+            payload = urllib.parse.urlencode({"target": nomor_wa, "message": pesan, "delay": "2-5"}).encode("utf-8")
             req = urllib.request.Request(
                 url,
                 data=payload,
@@ -232,12 +232,16 @@ def kirim_wa_async(
     nomor_wa = normalisasi_nomor_wa(nomor_raw)
     if not nomor_wa:
         return None
-    if referensi_kode and LogNotifikasiWA.objects.filter(
-        nomor_tujuan=nomor_wa,
-        referensi_kode=referensi_kode,
-        status_kirim__in=["dijadwalkan", "memproses", "simulasi", "terkirim"],
-    ).exists():
-        return None
+    if referensi_kode:
+        qs_dup = LogNotifikasiWA.objects.filter(
+            nomor_tujuan=nomor_wa,
+            referensi_kode=referensi_kode,
+            status_kirim__in=["dijadwalkan", "memproses", "simulasi", "terkirim"],
+        )
+        if referensi_kode.startswith("manual:"):
+            qs_dup = qs_dup.filter(waktu_kirim__gte=now() - timedelta(seconds=MANUAL_REMINDER_COOLDOWN_DETIK))
+        if qs_dup.exists():
+            return None
 
     # OTP tidak pernah disimpan ke outbox database; dikirim langsung secara sinkron
     if jenis_event == "reset_password_otp" or sync or ('test' in sys.argv and spawn_worker and sync):
@@ -328,7 +332,7 @@ def _eksekusi_kirim_terklaim(log_obj: LogNotifikasiWA) -> bool:
 
     try:
         if "fonnte.com" in url.lower():
-            payload = urllib.parse.urlencode({"target": log_obj.nomor_tujuan, "message": pesan}).encode("utf-8")
+            payload = urllib.parse.urlencode({"target": log_obj.nomor_tujuan, "message": pesan, "delay": "2-5"}).encode("utf-8")
             req = urllib.request.Request(url, data=payload, headers={"Authorization": token}, method="POST")
         else:
             body = json.dumps({"chatId": f"{log_obj.nomor_tujuan}@c.us", "phone": log_obj.nomor_tujuan, "text": pesan, "message": pesan}).encode("utf-8")
@@ -555,7 +559,30 @@ def wa_keluhan_respon_pemilik(keluhan):
         kirim_wa_async("pengurus", no_pengurus, "respon_keluhan_pemilik", pesan)
 
 
+MANUAL_REMINDER_COOLDOWN_DETIK = 900  # 15 menit per tagihan
+
+
+def sisa_cooldown_pengingat_manual(tagihan_id: int) -> int:
+    batas = now() - timedelta(seconds=MANUAL_REMINDER_COOLDOWN_DETIK)
+    log_akhir = (
+        LogNotifikasiWA.objects.filter(
+            jenis_event="pengingat_tagihan_manual",
+            referensi_kode=f"manual:{tagihan_id}",
+            status_kirim__in=["dijadwalkan", "memproses", "simulasi", "terkirim"],
+            waktu_kirim__gte=batas,
+        )
+        .order_by("-waktu_kirim")
+        .first()
+    )
+    if not log_akhir:
+        return 0
+    sisa = int((log_akhir.waktu_kirim + timedelta(seconds=MANUAL_REMINDER_COOLDOWN_DETIK) - now()).total_seconds())
+    return max(0, sisa)
+
+
 def wa_pengingat_tagihan_manual(tagihan) -> int:
+    if sisa_cooldown_pengingat_manual(tagihan.id) > 0:
+        return -1
     kamar = tagihan.kamar.nomor_kamar if tagihan.kamar else "-"
     pokok = float(tagihan.nominal or 0)
     denda = float(tagihan.denda or 0)
@@ -589,6 +616,6 @@ def wa_pengingat_tagihan_manual(tagihan) -> int:
                 "link_login": link_login,
             },
         )
-        kirim_wa_async("penghuni", p.no_kontak, "pengingat_tagihan_manual", pesan)
+        kirim_wa_async("penghuni", p.no_kontak, "pengingat_tagihan_manual", pesan, referensi_kode=f"manual:{tagihan.id}")
         terkirim += 1
     return terkirim
