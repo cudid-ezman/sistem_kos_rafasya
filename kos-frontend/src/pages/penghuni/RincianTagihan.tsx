@@ -351,8 +351,8 @@ ${baris('Tanggal bayar', tglAngka(buktiDiterima?.tanggal_bayar))}${baris('Tangga
                 <div>
                   <h3 className="text-sm font-bold text-ink">Butuh kelonggaran waktu bayar?</h3>
                   <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                    Ajukan pengunduran jatuh tempo maksimal <strong>7 hari</strong> ({tglPendek(minPerpanjangan)} –{' '}
-                    {tglPendek(maksPerpanjangan)}) jika ada kendala mendesak.
+                    Ajukan pengunduran jatuh tempo <strong>1–7 hari</strong> ({tglPendek(minPerpanjangan)} –{' '}
+                    {tglPendek(maksPerpanjangan)}) paling lambat <strong>H+1 jatuh tempo ({tglPendek(batasPengajuan)})</strong>. Berlaku 1 kali per tagihan dan maksimal 2 kali disetujui dalam 6 bulan terakhir.
                   </p>
                 </div>
               </div>
