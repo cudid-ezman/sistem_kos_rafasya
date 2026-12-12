@@ -829,3 +829,40 @@ class HardeningBatch5Tests(TestCase):
             self.assertEqual(log.status_kirim, 'dijadwalkan')
             self.assertEqual(log.jumlah_percobaan, 1)
             self.assertEqual(log.pesan_pengiriman, pesan_asli)
+
+    def test_kirim_pengingat_wa_tidak_kirim_denda_0_hari_saat_perpanjangan_aktif(self):
+        from datetime import timedelta
+        from django.core.management import call_command
+        from django.utils.timezone import localdate
+        from administrasi.models import Kamar, Penghuni, Tagihan, LogNotifikasiWA
+
+        hari_ini = localdate()
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        user_uji, _ = User.objects.get_or_create(username='penghuni_perpanjangan_test', defaults={'first_name': 'Budi'})
+        kamar = getattr(self, 'kamar', None) or Kamar.objects.first()
+        if not kamar:
+            field_kamar = {f.name: 750000 for f in Kamar._meta.fields if 'harga' in f.name or 'tarif' in f.name}
+            kamar = Kamar.objects.create(nomor_kamar='Z99', **field_kamar)
+        penghuni = Penghuni.objects.create(
+            user=user_uji,
+            kamar=kamar,
+            no_kontak='081299998888',
+            tanggal_masuk=hari_ini - timedelta(days=35),
+        )
+        tagihan = Tagihan.objects.create(
+            kamar=kamar,
+            penghuni=penghuni,
+            periode='Desember 2026',
+            nominal=750000,
+            jatuh_tempo=hari_ini - timedelta(days=3),
+            status='belum_dibayar',
+            status_perpanjangan='disetujui',
+            tanggal_perpanjangan=hari_ini + timedelta(days=2),
+        )
+        call_command('kirim_pengingat_wa')
+        self.assertFalse(
+            LogNotifikasiWA.objects.filter(
+                referensi_kode=f'denda-{tagihan.id}-{hari_ini.isoformat()}'
+            ).exists()
+        )

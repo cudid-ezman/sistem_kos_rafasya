@@ -15,13 +15,18 @@ class Command(BaseCommand):
 
         terproses = 0
         for t in tagihan_aktif:
-            selisih = (t.jatuh_tempo - hari_ini).days
+            tenggat_efektif = (
+                t.tanggal_perpanjangan
+                if getattr(t, "status_perpanjangan", None) == "disetujui" and t.tanggal_perpanjangan
+                else t.jatuh_tempo
+            )
+            selisih = (tenggat_efektif - hari_ini).days
             kamar = t.kamar.nomor_kamar if t.kamar else "-"
             penerima = _penerima_kamar(t)
             if not penerima:
                 continue
 
-            # 1. Pengingat H-3 sebelum jatuh tempo
+            # 1. Pengingat H-3 sebelum jatuh tempo efektif
             if selisih == 3:
                 ref = f"h3-{t.id}-{hari_ini.isoformat()}"
                 for p in penerima:
@@ -29,7 +34,7 @@ class Command(BaseCommand):
                     pesan = (
                         f"*[Kos Putra Raffasya]*\n"
                         f"Halo {nama}, pengingat tagihan sewa *Kamar {kamar}* periode *{t.periode}* sebesar *{_rp(t.nominal)}* "
-                        f"akan jatuh tempo pada *{t.jatuh_tempo}* (3 hari lagi).\n"
+                        f"akan jatuh tempo pada *{tenggat_efektif}* (3 hari lagi).\n"
                         f"Mohon melakukan pembayaran tepat waktu agar terhindar dari denda keterlambatan."
                     )
                     kirim_wa_async("penghuni", p.no_kontak, "pengingat_h3", pesan, referensi_kode=ref, sync=True)
@@ -38,14 +43,14 @@ class Command(BaseCommand):
             # 2. Peringatan denda keterlambatan (H+1 dan setiap kelipatan 3 hari keterlambatan)
             elif selisih < 0:
                 hari_telat, nominal_denda = t.hitung_denda_pada(hari_ini)
-                if hari_telat == 1 or hari_telat % 3 == 0:
+                if hari_telat > 0 and (hari_telat == 1 or hari_telat % 3 == 0):
                     total = float(t.nominal or 0) + nominal_denda
                     ref = f"denda-{t.id}-{hari_ini.isoformat()}"
                     for p in penerima:
                         nama = p.user.first_name or p.user.username
                         pesan = (
                             f"*[Kos Putra Raffasya]*\n"
-                            f"Halo {nama}, tagihan sewa *Kamar {kamar}* periode *{t.periode}* telah melewati jatuh tempo (*{t.jatuh_tempo}*).\n"
+                            f"Halo {nama}, tagihan sewa *Kamar {kamar}* periode *{t.periode}* telah melewati jatuh tempo (*{tenggat_efektif}*).\n"
                             f"• Keterlambatan: *{hari_telat} hari*\n"
                             f"• Pokok Sewa: {_rp(t.nominal)}\n"
                             f"• Denda Berjalan: *{_rp(nominal_denda)}*\n"
