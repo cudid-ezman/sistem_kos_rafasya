@@ -222,7 +222,7 @@ export default function DataTagihan() {
           }}
           opsi={[
             { key: "tagihan", label: "Tagihan" },
-            { key: "verifikasi", label: "Perlu diverifikasi", count: hitung.menunggu_verifikasi },
+            { key: "verifikasi", label: "Verifikasi bayar", count: hitung.menunggu_verifikasi },
           ]}
         />
 
