@@ -118,7 +118,7 @@ export default function VerifikasiPembayaran({ tertanam = false, onUbah }: Props
             setTerpilih(null);
           }}
           tabs={[
-            { key: 'menunggu', label: 'Perlu Verifikasi', count: menunggu.length },
+            { key: 'menunggu', label: 'Menunggu', count: menunggu.length },
             { key: 'semua', label: 'Semua Riwayat', count: list.length },
           ]}
         />

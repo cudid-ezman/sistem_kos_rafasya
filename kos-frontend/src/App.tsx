@@ -20,7 +20,6 @@ const DetailInformasi = lazy(() => import("./pages/penghuni/DetailInformasi"));
 const KeluhanSaya = lazy(() => import("./pages/penghuni/KeluhanSaya"));
 const BuatKeluhan = lazy(() => import("./pages/penghuni/BuatKeluhan"));
 const DetailKeluhan = lazy(() => import("./pages/penghuni/DetailKeluhan"));
-const VerifikasiPembayaran = lazy(() => import("./pages/pengurus/VerifikasiPembayaran"));
 const DataKamar = lazy(() => import("./pages/pengurus/DataKamar"));
 const DataPenghuni = lazy(() => import("./pages/pengurus/DataPenghuni"));
 const DataTagihan = lazy(() => import("./pages/pengurus/DataTagihan"));
@@ -194,9 +193,9 @@ function App() {
           <Route path="/dashboard/kamar" element={<DataKamar />} />
           <Route path="/dashboard/penghuni" element={<DataPenghuni />} />
           <Route
-            path="/dashboard/verifikasi"
-            element={<VerifikasiPembayaran />}
-          />
+  path="/dashboard/verifikasi"
+  element={<Navigate to="/dashboard/tagihan?tab=verifikasi" replace />}
+/>
           <Route path="/dashboard/tagihan" element={<DataTagihan />} />
           <Route path="/dashboard/keluhan" element={<DaftarKeluhan />} />
           <Route

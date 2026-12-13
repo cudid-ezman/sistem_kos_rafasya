@@ -15,7 +15,6 @@ import {
   MenuHomeIcon,
   MenuIcon,
   ReceiptIcon,
-  ShieldCheckIcon,
   SidebarToggleIcon,
   UsersIcon,
   WarningIcon,
@@ -252,13 +251,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
               ],
             },
             { to: "/dashboard/penghuni", label: "Penghuni", icon: UsersIcon },
-            { to: "/dashboard/tagihan", label: "Tagihan", icon: ReceiptIcon },
-            {
-              to: "/dashboard/verifikasi",
-              label: "Verifikasi bayar",
-              icon: ShieldCheckIcon,
-              badge: antrean,
-            },
+            { to: "/dashboard/tagihan", label: "Tagihan", icon: ReceiptIcon, badge: antrean },
             {
               to: "/dashboard/keluhan",
               label: "Keluhan",
@@ -773,7 +766,7 @@ export default function DashboardLayout({ user, onLogout }: Props) {
                   onClick={() => setLainnyaBuka(false)}
                   className={({ isActive }) =>
                     `relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-kos-600 ${
-                      isActive || (n.to === "/dashboard/tagihan" && location.pathname.startsWith("/dashboard/verifikasi"))
+                      isActive
                         ? "bg-kos-600 text-white"
                         : "text-ink-soft"
                     }`
@@ -845,4 +838,4 @@ export default function DashboardLayout({ user, onLogout }: Props) {
       </div>
     </ToastProvider>
   );
-}
+}
