@@ -69,6 +69,14 @@ class Tagihan(models.Model):
     tanggal_perpanjangan = models.DateField(blank=True, null=True)
     alasan_perpanjangan = models.TextField(blank=True, null=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['penghuni', 'periode'],
+                name='unique_penghuni_periode_tagihan',
+            ),
+        ]
+
     def hitung_denda_pada(self, tanggal_acuan=None):
         from django.utils.timezone import localdate
         tgl = tanggal_acuan or localdate()
