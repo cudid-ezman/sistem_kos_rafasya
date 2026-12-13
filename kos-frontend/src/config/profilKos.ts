@@ -47,7 +47,7 @@ export const PROFIL_KOS = {
 
     /** Foto latar paling atas halaman selamat datang. */
   latar: {
-    src: '/galeri/lorong-koss.webp',
+    src: '/galeri/lorong-koss.jpeg',
     keterangan: 'Lorong kamar Kost Putra Raffasya.',
     alt: 'Lorong kos dengan pintu kamar hijau di kiri dan kanan',
   } as FotoKos,

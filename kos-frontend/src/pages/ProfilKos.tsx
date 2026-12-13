@@ -106,11 +106,10 @@ export default function ProfilKos({ user = null, onLanjut }: Props) {
     {
       judul: "Bayar",
       isi: (
-        <p className="text-[15px] leading-relaxed text-ink-soft">
-          Bayar lewat QRIS, lalu unggah bukti di aplikasi. Dianggap lunas setelah pengurus memeriksa bukti.
-          Telat tanpa kabar kena denda {rp(PROFIL_KOS.dendaPerHari)} per hari. Kalau butuh waktu,
-          ajukan perpanjangan dari halaman tagihan.
-        </p>
+        <p className="max-w-xl text-[15px] leading-relaxed text-ink-soft">
+  Bayar lewat QRIS, lalu unggah bukti di aplikasi. Dianggap lunas setelah pengurus memeriksa bukti.
+  Kalau butuh waktu, ajukan perpanjangan dari halaman tagihan.
+</p>
       ),
     },
     {
