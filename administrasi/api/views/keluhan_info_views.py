@@ -91,6 +91,36 @@ class KeluhanListCreateAPI(generics.ListCreateAPIView):
             )
         if not kategori:
             raise serializers.ValidationError({'kategori': 'Kategori keluhan wajib dipilih atau dibuat.'})
+
+        from datetime import timedelta
+        from django.utils import timezone
+
+        keluhan_aktif = Keluhan.objects.filter(
+            penghuni=penghuni,
+            status__in=['diterima', 'diproses'],
+        )
+        if keluhan_aktif.count() >= 3:
+            raise serializers.ValidationError({
+                'detail': 'Maksimal 3 keluhan aktif bersamaan. Tunggu salah satu selesai ditangani.'
+            })
+
+        terakhir = Keluhan.objects.filter(penghuni=penghuni).order_by('-tanggal_kirim').first()
+        if terakhir and timezone.now() - terakhir.tanggal_kirim < timedelta(minutes=5):
+            raise serializers.ValidationError({
+                'detail': 'Tunggu 5 menit sebelum mengirim keluhan baru lagi.'
+            })
+
+        deskripsi_baru = ' '.join((serializer.validated_data.get('deskripsi') or '').lower().split())
+        duplikat_aktif = any(
+            k.kategori_id == kategori.id
+            or ' '.join((k.deskripsi or '').lower().split()) == deskripsi_baru
+            for k in keluhan_aktif
+        )
+        if duplikat_aktif:
+            raise serializers.ValidationError({
+                'detail': 'Keluhan serupa pada kategori atau deskripsi ini masih aktif (Diterima/Diproses).'
+            })
+
         keluhan = serializer.save(penghuni=penghuni, kategori=kategori)
         RiwayatStatusKeluhan.objects.create(
             keluhan=keluhan,
